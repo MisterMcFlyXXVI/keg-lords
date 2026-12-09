@@ -19,6 +19,7 @@ import { getStorm, stormIntensityAt, eruptionHazardAt, getVolcanoState, getWorld
 import { hashString, hash01, hashInts, mulberry32, clamp, CELL } from './mathUtil.js';
 import petsData from '../data/pets.json';
 import shipsData from '../data/ships.json';
+import encounters from '../data/encounters.json';
 import * as crewSync from './crewSync.js';
 
 /** Find a pet variant (and its species/breed) by variant id. */
@@ -229,6 +230,106 @@ function pushEvent(v, kind, message, t) {
   if (v.events.length > MAX_EVENTS) v.events.splice(0, v.events.length - MAX_EVENTS);
 }
 
+// ───────────────────────────── Encounters ─────────────────────────────
+
+/** Combat engine plugs in here (keeps voyageEngine free of a circular import). */
+const combatHooks = {};
+export function setCombatHooks(h) { Object.assign(combatHooks, h); }
+
+/** Weighted ambush pick from encounters.json (megalodon variants by their own weights). */
+export function pickAmbush(seed) {
+  const rnd = mulberry32(seed);
+  const W = encounters.ambush.weights;
+  const total = Object.values(W).reduce((a, b) => a + b, 0);
+  let r = rnd() * total;
+  const arche = Object.keys(W).find((k) => (r -= W[k]) < 0) || Object.keys(W)[0];
+  const variant = arche === 'megalodon' ? pickMegVariant(rnd()) : null;
+  const name = variant ? variant.name : (encounters.naval[arche]?.name || encounters.megalodon.name);
+  return { arche, variant: variant?.id || null, name };
+}
+export function pickMegVariant(r01) {
+  const vs = encounters.megalodon.variants;
+  let r = r01 * vs.reduce((a, v) => a + v.weight, 0);
+  return vs.find((v) => (r -= v.weight) < 0) || vs[0];
+}
+
+/**
+ * Put the ship into Distress SOS: frozen in place with a grace window for guildmates to board
+ * and patch her. `cause` (optional) names the enemy that holed her.
+ */
+export function enterDistress(v, t, cause = null, frozen = null) {
+  v = structuredClone(v);
+  const pos = frozen || positionOnPlan(v.plan, t);
+  v.status = 'distressed';
+  v.distressed_at = t;
+  v.grace_until = t + graceWindowMs();
+  v.frozen = { x: pos.x, z: pos.z, heading: pos.heading, leg: pos.leg, travelled: pos.travelled, progress: pos.progress };
+  v.last_tick_at = t;
+  v.distress_cause = cause;
+  delete v.encounter;
+  const enemy = cause?.name;
+  const A = encounters.ambush;
+  const msg = cause?.offline
+    ? A.offline_message.replace('{enemy}', enemy).replace('{ship}', v.ship_name)
+    : enemy ? `${enemy} holed the hull! Patch the holes before she goes under.` : 'Hull breached! Patch the holes before she goes under.';
+  pushEvent(v, 'distress', msg, t);
+  upsertVoyage(v);
+  update((s) => { s.captains[s.session.captain_id].hull_hp = 0; }, 'distress');
+  insertLog({ kind: 'distress', message: enemy ? `${v.ship_name} was holed by ${enemy} and needs help!` : `${v.ship_name} is taking on water and needs help!` });
+  return v;
+}
+
+/** Combat damage (cannonballs, bites, slams). Food armor soaks part of it. */
+export function applyHullDamage(dmg, cause = null, now = Date.now()) {
+  const c = getCaptain();
+  const cb = c.food_buff?.combat;
+  const armor = cb && cb.expires_at > now ? cb.armor || 0 : 0;
+  const real = Math.max(0, Math.round(dmg * (1 - armor)));
+  const hull = Math.max(0, currentHull(c) - real);
+  update((s) => { s.captains[s.session.captain_id].hull_hp = hull; }, 'combat');
+  let distressed = false;
+  if (hull <= 0) {
+    const v = getActiveVoyage();
+    if (v?.status === 'sailing') { enterDistress(v, now, cause); distressed = true; }
+  }
+  return { dmg: real, armor, hull, distressed };
+}
+
+/** Restore hull directly (galley heal). */
+export function healHull(frac) {
+  update((s) => {
+    const cc = s.captains[s.session.captain_id];
+    cc.hull_hp = Math.min(maxHull(cc), currentHull(cc) + Math.round(maxHull(cc) * frac));
+  }, 'heal');
+}
+
+/** Mark a live battle on the voyage so an abandoned fight turns into distress on next launch. */
+export function markEncounter(enc) {
+  const v = getActiveVoyage();
+  if (!v || v.status !== 'sailing') return;
+  if (enc) upsertVoyage({ ...v, encounter: enc, last_encounter_at: Date.now() });
+  else if (v.encounter) { const { encounter, ...rest } = v; upsertVoyage(rest); }
+}
+
+/** World-event bosses (from encounters.json event_id) available at a location right now. */
+export function eventBattlesAt(locId, t = Date.now(), c = getCaptain()) {
+  return getWorldEvents(t).active
+    .filter((e) => e.location_id === locId && !(c.cleared_events || []).includes(e.key))
+    .map((e) => ({ event: e, boss: bossForEvent(e.type) }))
+    .filter((x) => x.boss);
+}
+export function bossForEvent(type) {
+  for (const [id, b] of Object.entries(encounters.bosses)) if (b.event_id === type) return { id, ...b };
+  if (encounters.megalodon.event_id === type) return { id: 'megalodon', ...encounters.megalodon };
+  return null;
+}
+export function markEventCleared(key) {
+  update((s) => {
+    const cc = s.captains[s.session.captain_id];
+    cc.cleared_events = [...(cc.cleared_events || []), key].slice(-30);
+  }, 'event_clear');
+}
+
 /**
  * Advance the active voyage to `now`: run hazard windows, handle distress/sinking and arrival.
  * Safe to call as often as you like (HUD calls it every second, and on app resume).
@@ -250,10 +351,24 @@ export function tick(now = Date.now()) {
   }
   if (v.status !== 'sailing') return v;
 
+  // A battle that was live when the app closed (no in-memory fight any more) counts as an
+  // unattended ambush: the ship drops into the Distress SOS grace window.
+  if (v.encounter && !combatHooks.isLive?.()) {
+    const enc = v.encounter;
+    delete v.encounter;
+    upsertVoyage(v);
+    enterDistress(v, Math.min(now, enc.ends_at || now), { arche: enc.arche, name: enc.name, offline: true });
+    return getActiveVoyage();
+  }
+
   const end = Math.min(now, v.plan.eta);
   let w = Math.floor(v.last_tick_at / CHECK_MS) + 1;
   const wEnd = Math.floor(end / CHECK_MS);
   let distressedAt = null;
+  let distressCause = null;
+  let liveAmbush = null;
+  const A = encounters.ambush;
+  const startedAt = Date.parse(v.created_at) || v.plan.departed_at || 0;
   // Nothing to resolve yet: no new hazard window and not arrived. Avoid rewriting storage every second.
   if (w > wEnd && now < v.plan.eta) return getActiveVoyage();
 
@@ -303,6 +418,21 @@ export function tick(now = Date.now()) {
         }
       }
     }
+    // Ambush roll (hash-deterministic): Reefed sails slip past, Full Billow draws aggro.
+    if (!liveAmbush && tw >= startedAt + A.grace_after_start_min * 60_000
+      && tw - (v.last_encounter_at || 0) >= A.min_gap_min * 60_000
+      && hash01(voySeed, w, 0xa3b) < A.chance_per_window * (A.pace_multiplier[v.pace] ?? 1)) {
+      const pick = pickAmbush(hashInts(voySeed, w, 0xa3c));
+      v.last_encounter_at = tw;
+      const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+      if (combatHooks.start && visible && now - tw < 45_000) {
+        liveAmbush = { ...pick, seed: hashInts(voySeed, w), at: tw };
+      } else {
+        // Unattended: the enemy holes her below the waterline and she settles into distress.
+        hull = 0;
+        distressCause = { arche: pick.arche, name: pick.name, offline: true };
+      }
+    }
     if (hull <= 0) {
       hull = 0;
       distressedAt = tw;
@@ -320,19 +450,16 @@ export function tick(now = Date.now()) {
   }, 'tick');
 
   if (distressedAt) {
-    v.status = 'distressed';
-    v.distressed_at = distressedAt;
-    v.grace_until = distressedAt + graceWindowMs();
-    pushEvent(v, 'distress', 'Hull breached! Patch the holes before she goes under.', distressedAt);
-    log.push({ kind: 'distress', message: `${v.ship_name} is taking on water and needs help!` });
-    upsertVoyage(v);
     log.forEach(insertLog);
-    if (now >= v.grace_until) return sink(v, v.grace_until);
-    return v;
+    enterDistress(v, distressedAt, distressCause, v.frozen);
+    const after = getActiveVoyage();
+    if (after && now >= after.grace_until) return sink(after, after.grace_until);
+    return after;
   }
 
   upsertVoyage(v);
   log.forEach(insertLog);
+  if (liveAmbush) combatHooks.start(liveAmbush);
   trackBilgeRat('storm', { intensity: v.storm_peak });
 
   if (now >= v.plan.eta) {
@@ -389,7 +516,7 @@ export function patchHull() {
     cc.hull_hp = Math.min(maxHull(cc), Math.max(cc.hull_hp ?? 0, 0) + Math.round(maxHull(cc) * 0.35));
   }, 'patch');
   if (v.status === 'distressed') {
-    const resumed = { ...v, status: 'sailing', distressed_at: null, grace_until: null };
+    const resumed = { ...v, status: 'sailing', distressed_at: null, grace_until: null, distress_cause: null };
     pushEvent(resumed, 'patched', 'Holes patched, water bailed. Back under way!', now);
     replanFrom(resumed, v.frozen || positionOnPlan(v.plan, now), now);
     const fresh = getActiveVoyage();
@@ -459,6 +586,7 @@ function clearWorldEvents(dest, t) {
   const c = getCaptain();
   for (const e of getWorldEvents(t).active.filter((ev) => ev.location_id === dest.id)) {
     if ((c.cleared_events || []).includes(e.key)) continue;
+    if (bossForEvent(e.type)) continue; // fought, not looted: see eventBattlesAt()
     update((s) => {
       const cc = s.captains[s.session.captain_id];
       cc.cleared_events = [...(cc.cleared_events || []), e.key].slice(-30);
@@ -568,6 +696,15 @@ export function sellCargo(itemUids = null) {
   return { ok: true, total, personal, guild: guildCut, count: quote.length, saviors, synced };
 }
 
+/** A legendary kill pays straight into the guild treasury (atomic on the server when online). */
+export function depositTreasuryBonus(amount, message) {
+  update((s) => { s.guilds[s.session.guild_id].treasury_gold += amount; }, 'treasury_bonus');
+  insertLog({ kind: 'legendary', message, gold_delta: amount });
+  if (!crewSync.inGuild()) return null;
+  const sale = { total: amount, personal: 0, guildCut: amount, message, saviors: [] };
+  return crewSync.recordSale(sale).catch(() => queuePendingSale(sale));
+}
+
 // ───────────────────────────── Hideout ─────────────────────────────
 
 export function upgradeCost(key, level) {
@@ -661,6 +798,27 @@ export function collectContractLoot() {
   if (loaded) insertLog({ kind: 'loot', message: `${c.name} hauled ${loaded} item${loaded === 1 ? '' : 's'} aboard at ${loc.name}. Worth nothing until sold!` });
   return { ok: true, loaded, deckFull: here.some((k) => getCaptain().active_contracts.find((x) => x.id === k.id)) };
 }
+
+/** Haul one contract's rewards aboard (after a won landfall or a contract hunt at sea). */
+export function completeContract(kId, how = 'landfall') {
+  const c = getCaptain();
+  const k = c.active_contracts.find((x) => x.id === kId);
+  if (!k) return { ok: false, reason: 'Contract gone' };
+  const leftover = loadCargo(k.remaining_rewards);
+  const loaded = k.remaining_rewards.length - leftover.length;
+  update((s) => {
+    const cc = s.captains[s.session.captain_id];
+    const kk = cc.active_contracts.find((x) => x.id === kId);
+    if (!kk) return;
+    kk.remaining_rewards = leftover;
+    if (!leftover.length) cc.active_contracts = cc.active_contracts.filter((x) => x.id !== kId);
+  }, 'contract');
+  const tpl = contractsData.contracts.find((x) => x.id === k.contract_id);
+  const loc = getLocation(k.target_location_id);
+  insertLog({ kind: 'landfall', message: `${c.name} ${how === 'hunt' ? 'won the hunt for' : 'made landfall for'} "${tpl?.title || 'a contract'}" at ${loc?.name || 'sea'} and hauled ${loaded} item${loaded === 1 ? '' : 's'} aboard.` });
+  return { ok: true, loaded, deckFull: leftover.length > 0 };
+}
+export const contractTemplate = (k) => contractsData.contracts.find((x) => x.id === k.contract_id);
 
 export function abandonContract(id) {
   update((s) => {
@@ -800,7 +958,7 @@ function applyCrewAction(a) {
         if (Date.now() >= v.grace_until) { sink(v, v.grace_until); return `${who} arrived too late. She sank.`; }
         update((s) => { const cc = s.captains[s.session.captain_id]; cc.hull_hp = Math.round(maxHull(cc) * 0.35); }, 'rescue');
         const now = Date.now();
-        const resumed = { ...v, status: 'sailing', distressed_at: null, grace_until: null };
+        const resumed = { ...v, status: 'sailing', distressed_at: null, grace_until: null, distress_cause: null };
         pushEvent(resumed, 'patched', `${who} came aboard and patched the hull!`, now);
         replanFrom(resumed, v.frozen || positionOnPlan(v.plan, now), now);
         upsertVoyage({ ...getActiveVoyage(), frozen: null });
@@ -894,4 +1052,4 @@ export function grantTestCargo() {
   return loadCargo(['gunpowder_keg', 'sailors_strongbox', 'weeping_chest']);
 }
 
-export { clamp, currentPosition };
+export { clamp, currentPosition, encounters as ENCOUNTERS };

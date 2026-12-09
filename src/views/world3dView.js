@@ -29,6 +29,8 @@ import { buildShip } from '../engine/shipMesh.js';
 import { buildIsland } from '../engine/islandMesh.js';
 import { mat, glow, box, cyl, cone, ball, mesh, disposeTree } from '../engine/lowpoly.js';
 import * as sfx from '../engine/sfx.js';
+import * as combat from '../engine/combatEngine.js';
+import { createCombatLayer } from './combatLayer.js';
 import { clamp, lerp, wrapAngle, dist, worldToGrid, CELL } from '../core/mathUtil.js';
 
 const LOAD_RADIUS = 5500;
@@ -162,7 +164,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
         <div class="deck3d__chip" data-ref="where"></div>
         <button class="deck3d__chip deck3d__btn deck3d__btn--home" data-act="disembark" hidden>⛵ My ship</button>
         <button class="deck3d__chip deck3d__btn" data-act="retro" aria-pressed="false">Retro px</button>
-        <button class="deck3d__chip deck3d__btn" data-act="mute">Sound on</button>
+        <button class="deck3d__chip deck3d__btn" data-act="mute">${sfx.isMuted() ? 'Sound off' : 'Sound on'}</button>
       </div>
       <div class="deck3d__taunt" data-ref="taunt" hidden></div>
       <div class="deck3d__panel" data-panel="helm">
@@ -195,6 +197,8 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
         <input type="range" class="spy-zoom" data-ref="zoom" min="1" max="8" step="0.1" value="1" aria-label="Spyglass zoom">
         <div class="deck3d__row deck3d__row--nest">
           <button class="btn-oak" data-act="harpoon" disabled>Harpoon</button>
+          <button class="btn-brass" data-act="spot" hidden>Spot weak spots</button>
+          <button class="btn-brass btn-brass--danger" data-act="snipe" hidden>Snipe keg</button>
           <button class="btn-brass btn-brass--go" data-act="board" hidden>Board</button>
           <button class="btn-brass btn-brass--danger" data-act="flare">Flare</button>
         </div>
@@ -225,6 +229,8 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   const sky = buildSky();
   const ocean = buildOcean();
   scene.add(sky, ocean);
+  const battleLayer = createCombatLayer({ scene, waveY, spawnSplash: (...a) => spawnSplash(...a), explosion: (...a) => explosion(...a), toast });
+  const inBattle = () => combat.isLive() && hostKey === 'me';
 
   // palette state (lerped toward the current region)
   const cur = { top: new THREE.Color(), horizon: new THREE.Color(), fog: new THREE.Color(), water: new THREE.Color(), ambient: new THREE.Color(), sun: new THREE.Color() };
@@ -520,7 +526,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       helpCrew('plank').then((r) => r.ok && toast(`Plank nailed on ${aboard()?.name || 'their'} hull. Savior's Multiplier earned!`));
       return renderPanels();
     }
-    const res = plankBreach();
+    const res = inBattle() ? combat.plank() : plankBreach();
     if (res.ok) { sfx.thunk(); toast('Plank nailed over the breach.'); } else toast(res.reason || 'Can\'t patch that.', 'is-bad');
     renderPanels();
   }
@@ -532,7 +538,8 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       helpCrew('bail', {}, 1500);
       return;
     }
-    const res = bailBucket();
+    if (inBattle()) combat.bail();
+    const res = inBattle() ? { ok: true } : bailBucket();
     if (res.ok) { sfx.splash(); spawnSplash(shipObj.group.localToWorld(new THREE.Vector3(shipObj.dims.W * 0.6, 1, 0)), '#bfe8ff'); }
     else toast(res.reason, 'is-bad');
     renderPanels();
@@ -554,6 +561,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     wheelDrag.a = a;
     ui.steer = ui.wheel / (Math.PI * 1.5) * (Math.PI / 2); // full lock = 90° turn
     wheelEl.style.transform = `rotate(${ui.wheel}rad)`;
+    if (inBattle()) { combat.steer(ui.wheel / (Math.PI * 1.5)); return; } // in battle the wheel is a live rudder
     const btn = $('[data-act="set-course"]');
     btn.hidden = Math.abs(ui.steer) < 0.09;
     btn.textContent = `Set course ${headingToCompass(lastPose.heading + ui.steer)} (${Math.round(((lastPose.heading + ui.steer) * 180) / Math.PI + 360) % 360}°)`;
@@ -615,6 +623,12 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   // ───────── actions ─────────
   function kegDrop() {
     const crew = aboard();
+    if (inBattle()) {
+      const r = combat.dropKeg();
+      if (!r.ok) return toast(r.reason, 'is-bad');
+      sfx.thunk();
+      return toast('Keg over the stern! It blows when something comes close, or shoot it.');
+    }
     if (crew) {
       if (!crew.cargo.some((i) => i.explosive)) return toast('No powder kegs on their deck.', 'is-bad');
       helpCrew('keg_drop');
@@ -630,17 +644,19 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     toast('Keg away! Get clear of the stern!');
   }
   function fire() {
-    const r = fireCannon(ui.ammo);
+    const battle = inBattle();
+    const r = battle ? combat.fire(ui.ammo) : fireCannon(ui.ammo);
     if (!r.ok) return toast(r.reason, 'is-bad');
     const cannons = shipObj.cannons[ui.side];
     const cg = cannons[Math.floor(Math.random() * cannons.length)];
     const muzzle = cg.localToWorld(cg.userData.muzzle.clone());
-    const base = lastPose.heading + (ui.side === 'port' ? -Math.PI / 2 : Math.PI / 2) + ui.aimYaw;
-    const v = dirVec(base, ui.aimPitch + 0.06).multiplyScalar(r.ammo.speed * 0.32);
+    const wob = (r.wobble || 0) * (Math.random() - 0.5) * 2; // grog curse: the deck sways under your aim
+    const base = lastPose.heading + (ui.side === 'port' ? -Math.PI / 2 : Math.PI / 2) + ui.aimYaw + wob;
+    const v = dirVec(base, ui.aimPitch + 0.06 + wob * 0.3).multiplyScalar(r.ammo.speed * 0.32);
     const ballMesh = ball(0.7, r.ammo.trail ? glow(r.ammo.color) : mat(r.ammo.color), 0, 0, 0, 0);
     ballMesh.position.copy(muzzle);
     scene.add(ballMesh);
-    projectiles.push({ mesh: ballMesh, vel: v, life: 0, trail: r.ammo.trail, color: r.ammo.color });
+    projectiles.push({ mesh: ballMesh, vel: v, life: 0, trail: r.ammo.trail, color: r.ammo.color, battle, ammo: ui.ammo });
     if (aboard()) helpCrew('cannon', { ammo: ui.ammo }, 20_000);
     sfx.boom();
     spawnSplash(muzzle, '#d8d0c0', 10, 4);
@@ -648,6 +664,11 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     renderPanels();
   }
   async function harpoon() {
+    if (spyTarget?.drop) {
+      const r = combat.harpoonDrop(spyTarget.drop.id);
+      toast(r.ok ? `Harpooned ${r.name} aboard. Worth nothing until sold!` : r.reason, r.ok ? '' : 'is-bad');
+      return;
+    }
     const f = spyTarget?.flot;
     if (!f) return;
     if (f.wreckRow) {
@@ -716,11 +737,13 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     if (b.dataset.sail) return trimSails(b.dataset.sail);
     switch (b.dataset.act) {
       case 'retro': retro = !retro; localStorage.setItem('keglords.retro', retro ? '1' : '0'); applyDpr(); break;
-      case 'mute': { const m = b.textContent === 'Sound on'; sfx.setMuted(m); b.textContent = m ? 'Sound off' : 'Sound on'; if (m) sfx.sizzle(false); break; }
+      case 'mute': { const m = !sfx.isMuted(); sfx.setMuted(m); b.textContent = m ? 'Sound off' : 'Sound on'; if (m) sfx.sizzle(false); break; }
       case 'set-course': setCourse(); break;
       case 'keg-drop': kegDrop(); break;
       case 'fire': fire(); break;
       case 'harpoon': harpoon(); break;
+      case 'spot': { const e = spyTarget?.enemy; if (!e) break; const r = combat.spotWeakSpots(e.id); if (r.ok) { sfx.chime(); toast(`Weak spots marked on the ${e.name}: ${r.names.join(', ')}. Aim there!`); } break; }
+      case 'snipe': { const e = spyTarget?.enemy; if (!e) break; const r = combat.snipeKeg(e.id); sfx.gunshot(1.4); if (!r.ok) toast(r.reason, 'is-bad'); break; }
       case 'flare': flare(); break;
       case 'board': boardTarget(); break;
       case 'disembark': returnToMyShip(); toast('Back aboard your own ship.'); break;
@@ -767,8 +790,10 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     if (ui.station === 'bilge') {
       const frac = crew ? 1 - hullFrac(crew) : st ? 1 - st.hull / st.hull_max : 1 - (c.hull_hp == null ? 1 : c.hull_hp / (SHIPS[c.active_ship_type].hull_hp));
       const br = crew ? Math.max(0, Math.min(5, Math.ceil(frac * 5 - 0.15))) : breachCount();
-      ref('bilge-fill').style.height = `${Math.round(clamp(frac, 0, 1) * 100)}%`;
-      ref('bilge-txt').textContent = `${crew ? `${crew.name}'s bilge` : 'Bilge'} ${Math.round(frac * 100)}% · ${br} breach${br === 1 ? '' : 'es'} · ${c.supplies.planks || 0} planks${crew?.distress ? ` · ${Math.max(0, Math.round((crew.distress.grace_until - now) / 1000))}s to save her!` : ''}`;
+      const flood = inBattle() ? combat.getBattle().player.flood : null;
+      ref('bilge-fill').style.height = `${Math.round(clamp(flood ?? frac, 0, 1) * 100)}%`;
+      ref('bilge-fill').classList.toggle('is-flood', flood != null);
+      ref('bilge-txt').textContent = `${crew ? `${crew.name}'s bilge` : flood != null ? 'Flooding' : 'Bilge'} ${Math.round((flood ?? frac) * 100)}% · ${br} breach${br === 1 ? '' : 'es'} · ${c.supplies.planks || 0} planks${crew?.distress ? ` · ${Math.max(0, Math.round((crew.distress.grace_until - now) / 1000))}s to save her!` : ''}`;
       if (ui.cooking) {
         const secs = (performance.now() - ui.cooking.start) / 1000, f = FOODS[ui.cooking.id], state = cookState(ui.cooking.id, secs);
         const s = ref('cook-state'); if (s) { s.textContent = state === 'underdone' ? 'Underdone' : state === 'cooked' ? 'Cooked!' : 'Burnt'; s.className = `cook--${state}`; }
@@ -782,6 +807,27 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   let spyTarget = null;
   function identify(pose) {
     const fwd = dirVec(pose.heading + ui.nestYaw, 0);
+    const spot = $('[data-act="spot"]'), snipe = $('[data-act="snipe"]');
+    spot.hidden = true; snipe.hidden = true;
+    if (combat.getBattle() && hostKey === 'me') {
+      const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+      const hit = battleLayer.pickInCone(camera.position.clone(), dir, Math.max(0.03, (camera.fov * Math.PI) / 180 / 5));
+      if (hit) {
+        spyTarget = hit;
+        const hb = $('[data-act="harpoon"]');
+        if (hit.enemy) {
+          const e = hit.enemy;
+          ref('spy-id').innerHTML = `<b>${esc(e.name)}</b><span>${e.kind === 'ghost' ? `${e.hp} hit${e.hp === 1 ? '' : 's'} from bursting` : `${Math.round((e.hp / e.max) * 100)}% hull`} · ${Math.round(hit.d)} m${e.spotted_until > Date.now() ? ' · weak spots marked' : ''}</span>`;
+          spot.hidden = false; snipe.hidden = !e.keg;
+          hb.disabled = true; hb.textContent = 'Harpoon';
+        } else {
+          ref('spy-id').innerHTML = `<b>${esc(hit.drop.name)}</b><span>Floating loot · ${Math.round(hit.d)} m</span>`;
+          hb.disabled = false; hb.textContent = 'Harpoon it!';
+        }
+        $('[data-act="board"]').hidden = true;
+        return;
+      }
+    }
     const cone = Math.max(0.03, (camera.fov * Math.PI) / 180 / 4);
     const cands = [];
     for (const l of worldMap.locations) cands.push({ x: l.x, z: l.z, label: `${l.name}`, sub: `${l.grid} · ${l.type.replace(/_/g, ' ')}`, size: l.blueprint.radius || 200 });
@@ -904,6 +950,17 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       if (isHost) e.obj.wheel.rotation.z = ui.wheel;
     }
 
+    // naval battle around your own ship
+    if (combat.isLive()) combat.stepBattle(now);
+    if (inBattle() && !wheelDrag && ui.wheel) {
+      ui.wheel *= Math.max(0, 1 - dt * 0.7); // the wheel drifts back to centre when you let go
+      if (Math.abs(ui.wheel) < 0.02) ui.wheel = 0;
+      ui.steer = ui.wheel / (Math.PI * 1.5) * (Math.PI / 2);
+      wheelEl.style.transform = ui.wheel ? `rotate(${ui.wheel}rad)` : '';
+      combat.steer(ui.wheel / (Math.PI * 1.5));
+    }
+    battleLayer.update(dt, t, poses.get('me'), now, rough);
+
     // ocean follows the ship (snap to 4u to keep the polar grid from swimming)
     const ox = Math.round(pose.x / 4) * 4, oz = Math.round(pose.z / 4) * 4;
     ocean.position.set(ox, 0, oz);
@@ -948,6 +1005,17 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       if (p.trail && Math.random() < 0.7) {
         const m = box(0.5, 0.5, 0.5, glow(p.trail === 'fire' ? '#ffa21a' : '#7dffd8', 0.8), p.mesh.position.x, p.mesh.position.y, p.mesh.position.z);
         scene.add(m); fx.push({ mesh: m, vel: new THREE.Vector3(0, 1, 0), life: 0, max: 0.6 });
+      }
+      if (p.battle) {
+        const hit = battleLayer.hitTest(p.mesh.position);
+        if (hit?.kegId) { combat.detonateKeg(hit.kegId); scene.remove(p.mesh); p.mesh.geometry.dispose(); projectiles.splice(i, 1); continue; }
+        if (hit?.enemyId) {
+          const r = combat.registerHit(hit.enemyId, p.ammo, hit.weakId);
+          explosion(p.mesh.position.clone());
+          if (r.ok) toast(r.cancelled ? 'Direct hit! The charge is broken!' : r.weak ? `Weak spot! ${r.dmg} damage` : `Hit! ${r.dmg} damage`);
+          scene.remove(p.mesh); p.mesh.geometry.dispose(); projectiles.splice(i, 1);
+          continue;
+        }
       }
       const sea = waveY(p.mesh.position.x, p.mesh.position.z, t, rough);
       const done = p.flare ? p.life > 4 : p.keg ? p.life > p.fuse : p.mesh.position.y < sea;
@@ -1012,5 +1080,5 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   syncFleet(Date.now());
   applyDpr();
   setStation(STATIONS.some((s) => s.id === ui.station) ? ui.station : 'helm', true);
-  return { show, hide, refresh: renderPanels, destroy() { hide(); ro.disconnect(); renderer.dispose(); } };
+  return { show, hide, refresh: renderPanels, setStation, destroy() { hide(); battleLayer.dispose(); ro.disconnect(); renderer.dispose(); } };
 }

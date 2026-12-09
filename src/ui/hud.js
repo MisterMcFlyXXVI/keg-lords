@@ -6,7 +6,13 @@
 import cosmeticsData from '../data/shipCosmetics.json';
 import worldMap from '../data/worldMap.json';
 import contractsData from '../data/contracts.json';
+import encounters from '../data/encounters.json';
 import { createSeaChart } from './chartCanvas.js';
+import { mountBattleBar } from './battleBar.js';
+import { openLandfall } from './shoreRaidView.js';
+import * as combat from '../engine/combatEngine.js';
+import { SHANTIES, TAVERN_NAME, playShanty, stopShanty, nowPlaying, onShanty } from '../engine/shanty.js';
+import * as sfx from '../engine/sfx.js';
 import {
   getGuild, getCaptain, getActiveVoyage, subscribe, resetState,
 } from '../core/state.js';
@@ -19,10 +25,11 @@ import {
   getBilgeRatOffers, acceptBilgeRat, upgradeHideout, upgradeCost, HIDEOUT_UPGRADES, COMPANIES,
   cargoSlotsUsed, cargoCapacity, cargoModifiers, currentHull, maxHull, jettison, changeShip, setCaptainField,
   grantTestCargo, portRules, reputationLevel, boardCrewmate, returnToMyShip, flushPendingSales,
+  completeContract, contractTemplate, eventBattlesAt, markEventCleared,
 } from '../core/voyageEngine.js';
 import * as crewSync from '../core/crewSync.js';
 import { getWeatherSnapshot, getVolcanoState } from '../core/weather.js';
-import { worldToGrid, CELL } from '../core/mathUtil.js';
+import { worldToGrid, CELL, dist } from '../core/mathUtil.js';
 import {
   SETS, FLAMES, COSMETIC_SLOTS, isSetOwned, buyCosmeticSet, equipCosmetic, equipFullSet, buyFlame, equipFlame,
   allPetVariants, buyPet, equipPet, raiseEmissary, legendProgress, meetsRequirement,
@@ -389,7 +396,7 @@ export function mountHud(root) {
       const pct = Math.round(status.progress * 100);
       el.className = `dock-banner oak${v.status === 'distressed' ? ' is-alarm' : ''}`;
       el.innerHTML = v.status === 'distressed'
-        ? `<span class="dock-banner__kicker">Taking on water!</span><strong>Sinks in ${formatDuration(status.grace_remaining_ms)}</strong><span class="dock-banner__cta">Patch hull ›</span>`
+        ? `<span class="dock-banner__kicker">${v.distress_cause?.offline ? esc(encounters.ambush.offline_banner) : 'Taking on water!'}</span><strong>Sinks in ${formatDuration(status.grace_remaining_ms)}</strong><span class="dock-banner__cta">Patch hull ›</span>`
         : `<span class="dock-banner__kicker">${esc(SAIL_PACES[v.pace].label)} · ${pct}%</span><strong>${esc(dest ? dest.name : 'Open sea')}</strong><span class="dock-banner__cta">${formatDuration(status.remaining_ms)} ›</span>
            <i class="dock-banner__progress" style="width:${pct}%"></i>`;
       el.onclick = () => setDrawer(true);
@@ -398,8 +405,9 @@ export function mountHud(root) {
     const loc = c.docked_at ? getLocation(c.docked_at) : null;
     el.className = 'dock-banner oak';
     if (loc) {
-      el.innerHTML = `<span class="dock-banner__kicker">Docked · ${esc(loc.grid)}</span><strong>${esc(loc.name)}</strong><span class="dock-banner__cta">${portRules(loc) ? 'Enter port' : 'Go ashore'} ›</span>`;
-      el.onclick = () => openPortModal(loc.id);
+      const fight = eventBattlesAt(loc.id).length;
+      el.innerHTML = `<span class="dock-banner__kicker">${fight ? '⚔ World event here!' : `Docked · ${esc(loc.grid)}`}</span><strong>${esc(loc.name)}</strong><span class="dock-banner__cta">${portRules(loc) ? 'Enter port' : 'Go ashore'} ›</span>`;
+      el.onclick = () => openPortModal(loc.id, fight ? 'search' : undefined);
     } else {
       el.innerHTML = `<span class="dock-banner__kicker">At anchor · ${esc(worldToGrid(c.position.x, c.position.z))}</span><strong>Open sea</strong><span class="dock-banner__cta">Plot a course ›</span>`;
       el.onclick = () => togglePlot(true);
@@ -478,8 +486,8 @@ export function mountHud(root) {
     const docked = c.docked_at === loc.id;
     const tabs = [];
     if (rules) tabs.push(['sell', 'Sell Cargo'], ['contracts', 'Contracts']);
-    if (contractsHere(c).length && docked) tabs.push(['search', 'Search Island']);
-    if (loc.type === 'guild_hideout') tabs.push(['board', 'Bilge Rat Board'], ['hideout', 'Hideout']);
+    if (docked && (contractsHere(c).length || eventBattlesAt(loc.id).length || SIEGE?.location_id === loc.id)) tabs.push(['search', 'Search Island']);
+    if (loc.type === 'guild_hideout') tabs.push(['board', 'Bilge Rat Board'], ['hideout', 'Hideout'], ['tavern', 'Tavern']);
     if (!tabs.length) tabs.push(['search', 'Ashore']);
     if (!tabs.some(([id]) => id === tab)) tab = tabs[0][0];
     let body = '';
@@ -488,6 +496,7 @@ export function mountHud(root) {
     if (tab === 'search') body = searchBody(loc, docked);
     if (tab === 'board') body = boardBody();
     if (tab === 'hideout') body = hideoutBody();
+    if (tab === 'tavern') body = tavernBody(loc);
     return `
       <header class="port-head"><div class="port-head__kicker">${esc(TYPE_LABEL[loc.type])} · ${esc(loc.grid)}</div><h2>${esc(loc.name)}</h2>
         ${rules?.label ? `<p class="muted">${esc(rules.label)}</p>` : ''}</header>
@@ -535,13 +544,66 @@ export function mountHud(root) {
       }).join('')}` : ''}`;
   }
 
+  const SIEGE = encounters.bosses.broken_crown_siege;
+  const LANDFALL = encounters.shore.kinds;
+  const siegeKey = () => `siege:${Math.floor(Date.now() / 3_600_000)}`;
+  /** Which of the six Lantern Circle braziers burn: your own flames, or a guildmate's equipped flame. */
+  function circleFlames() {
+    const c = getCaptain();
+    const mates = crewSync.getCrewmates();
+    return SIEGE.summon.flames.map((id) => {
+      const mine = c.unlocked_flames.includes(id);
+      const mate = mates.find((m) => m.lantern_flame === id);
+      return { id, flame: FLAMES[id], lit: mine || !!mate, by: mine ? 'you' : mate?.name || null };
+    });
+  }
+
   function searchBody(loc, docked) {
     const here = contractsHere();
     if (!docked) return '<p class="muted">Sail here to go ashore.</p>';
-    if (!here.length) return `<p class="muted">You wander the beach of ${esc(loc.name)}. Nothing but sand crabs. Take a contract that points here to find loot.</p>`;
-    return `<p>Your contract leads point to this island. Dig, plunder and haul it aboard. Remember, loot is worth nothing until it's sold at port.</p>
-      <ul class="ledger">${here.flatMap((k) => k.remaining_rewards).map((id) => `<li><span class="dot dot--${ITEM(id).category}"></span><span class="ledger__name">${esc(itemName(id))}</span></li>`).join('')}</ul>
-      <button class="btn-brass btn-brass--go wide" data-act="collect">Haul Loot Aboard</button>`;
+    const c = getCaptain();
+    const parts = [];
+    // World-event bosses: fight them for the spoils.
+    for (const { event, boss } of eventBattlesAt(loc.id)) {
+      parts.push(`<article class="contract contract--event"><div class="contract__company">World event · ends in ${formatDuration(event.ends_at - Date.now())}</div>
+        <h4>${esc(event.name)}</h4><p>${esc(boss.intro || '')}</p>
+        <button class="btn-brass btn-brass--danger wide" data-engage="${esc(event.key)}">Engage: ${esc(boss.name)}</button></article>`);
+    }
+    // L-14: the crew-summoned siege.
+    if (SIEGE && SIEGE.location_id === loc.id) {
+      const fl = circleFlames();
+      const ready = fl.every((f) => f.lit);
+      const done = (c.cleared_events || []).includes(siegeKey());
+      parts.push(`<article class="contract contract--event lantern-circle"><div class="contract__company">${esc(SIEGE.summon.title)}</div>
+        <p>${esc(SIEGE.summon.blurb)}</p>
+        <div class="braziers">${fl.map((f) => `<span class="brazier${f.lit ? ' is-lit' : ''}" style="--flame:${f.flame?.color || '#555'}" title="${esc(f.flame?.name || f.id)}"><i></i><small>${esc(f.flame?.name || f.id)}${f.by && f.by !== 'you' ? ` · ${esc(f.by)}` : ''}</small></span>`).join('')}</div>
+        <button class="btn-brass btn-brass--danger wide" data-siege ${ready && !done ? '' : 'disabled'}>${done ? 'The garrison sleeps until next hour' : ready ? esc(SIEGE.summon.button) : `${fl.filter((f) => f.lit).length}/6 braziers lit`}</button></article>`);
+    }
+    if (here.length) {
+      parts.push(`<p>Your contract leads point to this island. Remember, loot is worth nothing until it's sold at port.</p>`);
+      for (const k of here) {
+        const tpl = contractTemplate(k);
+        const lf = tpl?.landfall;
+        const list = `<ul class="ledger">${k.remaining_rewards.map((id) => `<li><span class="dot dot--${ITEM(id).category}"></span><span class="ledger__name">${esc(itemName(id))}</span></li>`).join('')}</ul>`;
+        let btn;
+        if (lf === 'megalodon_hunt') btn = `<button class="btn-brass btn-brass--danger wide" data-hunt="${esc(k.id)}">Hunt the ${esc(encounters.megalodon.name)}</button>`;
+        else if (lf && LANDFALL[lf]) btn = `<button class="btn-brass btn-brass--go wide" data-landfall="${esc(k.id)}">Make Landfall · ${esc(LANDFALL[lf].name)}</button>`;
+        else btn = `<button class="btn-brass btn-brass--go wide" data-collect-one="${esc(k.id)}">Haul Loot Aboard</button>`;
+        parts.push(`<div class="landfall"><h4>${esc(tpl?.title || 'Contract')}</h4>${list}${btn}</div>`);
+      }
+    }
+    if (!parts.length) return `<p class="muted">You wander the beach of ${esc(loc.name)}. Nothing but sand crabs. Take a contract that points here to find loot.</p>`;
+    return parts.join('');
+  }
+
+  function tavernBody(loc) {
+    const playing = nowPlaying();
+    const near = crewSync.getCrewmates().filter((m) => m.ship_cosmetics?.tavern_shanty && (m.docked_at === loc.id || dist(m.x, m.z, loc.x, loc.z) < 1500));
+    return `<p class="muted">${esc(TAVERN_NAME)} plays chiptune shanties. Every phone keeps the same beat, so crewmates who pick the same tune sing in time.</p>
+      ${near.length ? `<div class="crew-shanties">${near.map((m) => { const t = SHANTIES.find((x) => x.id === m.ship_cosmetics.tavern_shanty); return t ? `<button class="btn-brass" data-shanty="${t.id}">🎶 Join ${esc(m.name)}: ${esc(t.name)}</button>` : ''; }).join('')}</div>` : ''}
+      <ul class="ledger shanties">${SHANTIES.map((t) => `<li><span class="ledger__name">${esc(t.name)}<small>${t.bpm} bpm</small></span>
+        <button class="btn-brass" data-shanty="${playing === t.id ? '' : t.id}">${playing === t.id ? '■ Stop' : '▶ Play'}</button></li>`).join('')}</ul>
+      ${sfx.isMuted() ? '<p class="muted">Sound is muted on the 3D Deck. Unmute to hear the band.</p>' : ''}`;
   }
 
   function boardBody() {
@@ -574,7 +636,7 @@ export function mountHud(root) {
 
   // ───────────────────────────── Tavern Logbook & Crew card ─────────────────────────────
 
-  const LOG_ICON = { sale: '💰', upgrade: '🔨', sunk: '☠️', distress: '🆘', rescue: '🛟', patched: '🪵', board: '⚓', event_clear: '⚔️', salvage: '🪝', savior: '🛟', emissary: '🚩', flare: '🎆', lightning: '⚡', join: '🍺', leave: '🚪', guild: '🏴' };
+  const LOG_ICON = { sale: '💰', upgrade: '🔨', sunk: '☠️', distress: '🆘', rescue: '🛟', patched: '🪵', board: '⚓', event_clear: '⚔️', salvage: '🪝', savior: '🛟', emissary: '🚩', flare: '🎆', lightning: '⚡', join: '🍺', leave: '🚪', guild: '🏴', encounter: '⚔️', legendary: '🦈', landfall: '🏝️', siege: '🏰', keg_drop: '💥' };
   function logbookHtml(limit = 25) {
     const rows = crewSync.getLogbook(limit);
     const time = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -665,6 +727,50 @@ export function mountHud(root) {
       } else toast(r.reason, 'is-bad');
       refreshAll(); rerender();
     });
+    el.querySelectorAll('[data-collect-one]').forEach((b) => (b.onclick = () => {
+      const r = completeContract(b.dataset.collectOne, 'search');
+      result(r, r.ok ? `${r.loaded} item${r.loaded === 1 ? '' : 's'} hauled aboard${r.deckFull ? ' (deck full, some left behind)' : ''}.` : null);
+      rerender();
+    }));
+    el.querySelectorAll('[data-landfall]').forEach((b) => (b.onclick = () => {
+      const k = getCaptain().active_contracts.find((x) => x.id === b.dataset.landfall);
+      if (!k) return;
+      closeModal();
+      openLandfall({
+        kind: contractTemplate(k).landfall, loc, seed: `${k.id}:${loc.id}`,
+        onDone: (ok) => {
+          if (ok) { const r = completeContract(k.id); toast(r.ok ? `${r.loaded} item${r.loaded === 1 ? '' : 's'} loaded onto the deck${r.deckFull ? ' (deck full, some left on the beach)' : ''}. Sell them at an Outpost, Seapost or K-11!` : r.reason, r.ok ? 'is-good' : 'is-bad'); }
+          else toast('Landfall failed. The contract stays open: try again!', 'is-bad');
+          refreshAll(); if (ui.tab === 'port') renderPortView();
+        },
+      });
+    }));
+    el.querySelectorAll('[data-hunt]').forEach((b) => (b.onclick = () => {
+      const k = getCaptain().active_contracts.find((x) => x.id === b.dataset.hunt);
+      if (!k || combat.isLive()) return;
+      closeModal();
+      combat.startBattle('megalodon', { source: 'contract', location_id: loc.id, onVictory: () => { const r = completeContract(k.id, 'hunt'); if (r.ok) toast(`Contract fulfilled: ${r.loaded} item${r.loaded === 1 ? '' : 's'} aboard.`, 'is-good'); } });
+      switchTab('deck');
+    }));
+    el.querySelectorAll('[data-engage]').forEach((b) => (b.onclick = () => {
+      const x = eventBattlesAt(loc.id).find((e) => e.event.key === b.dataset.engage);
+      if (!x || combat.isLive()) return;
+      closeModal();
+      combat.startBattle(x.boss.id, { source: 'event', event_key: x.event.key, location_id: loc.id });
+      switchTab('deck');
+    }));
+    el.querySelector('[data-siege]')?.addEventListener('click', () => {
+      if (combat.isLive()) return;
+      closeModal();
+      const key = siegeKey();
+      combat.startBattle('broken_crown_siege', { source: 'siege', location_id: loc.id, onVictory: () => markEventCleared(key) });
+      switchTab('deck');
+    });
+    el.querySelectorAll('[data-shanty]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.shanty;
+      if (!id) stopShanty(); else if (!playShanty(id)) toast('Tap again: the band is tuning up.', 'is-bad');
+      rerender();
+    }));
     el.querySelector('[data-act="collect"]')?.addEventListener('click', () => {
       const r = collectContractLoot();
       result(r, r.ok ? `${r.loaded} item${r.loaded === 1 ? '' : 's'} hauled aboard${r.deckFull ? ' (deck full, some left behind)' : ''}.` : null);
@@ -879,7 +985,7 @@ export function mountHud(root) {
       else if (c.docked_at) { toast(`Land ho! Docked at ${getLocation(c.docked_at).name}.`); }
       setDrawer(false);
     } else if (now && now.status !== lastStatus && now.status === 'distressed') {
-      toast('Hull breached! Patch it before she sinks!', 'is-bad');
+      toast(now.distress_cause?.offline ? `${encounters.ambush.offline_banner} ${now.events.at(-1)?.message || ''} Patch her or call your crew!` : 'Hull breached! Patch it before she sinks!', 'is-bad');
       navigator.vibrate?.([60, 40, 60]);
       setDrawer(true);
     }
@@ -915,6 +1021,12 @@ export function mountHud(root) {
     if (reason === 'storage' || reason === 'reset') refreshAll();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
+
+  mountBattleBar(root, { toast, goDeck: () => switchTab('deck'), refresh: refreshAll, isDeckOpen: () => ui.tab === 'deck' });
+  combat.onBattle((type, _d, b) => {
+    if (type === 'start' && document.visibilityState === 'visible' && ui.tab !== 'deck' && b.source === 'ambush') navigator.vibrate?.([80, 50, 80]);
+  });
+  onShanty(() => { if (ui.tab === 'port') renderPortView(); if (ui.modalPortId) renderModal(); });
 
   loop();
   refreshAll();

@@ -1,5 +1,5 @@
 {
-  "notes": "Five trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file.",
+  "notes": "Five trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file. Contracts with a landfall field open a shore mini-game (encounters.json → shore.kinds) before the loot comes aboard.",
   "payout_split": {
     "personal": 0.7,
     "guild": 0.3
@@ -58,7 +58,7 @@
     "guild_hideout": {
       "buys": "all",
       "bonus": 0.1,
-      "label": "Guild Hideout \u2014 the crew's own fence pays a 10% bonus"
+      "label": "Guild Hideout — the crew's own fence pays a 10% bonus"
     },
     "outpost": {
       "buys": "all",
@@ -87,7 +87,8 @@
         "captains_lockbox": 1
       },
       "duration_min": 40,
-      "company": "coinmongers"
+      "company": "coinmongers",
+      "landfall": "dig"
     },
     {
       "id": "cm_cinder_hoard",
@@ -104,7 +105,8 @@
         "ashen_strongbox": 2
       },
       "duration_min": 50,
-      "company": "coinmongers"
+      "company": "coinmongers",
+      "landfall": "riddle"
     },
     {
       "id": "lb_fort_skull",
@@ -118,7 +120,8 @@
         "bosun_skull": 2
       },
       "duration_min": 45,
-      "company": "lantern_brotherhood"
+      "company": "lantern_brotherhood",
+      "landfall": "bounty"
     },
     {
       "id": "lb_bastion_lord",
@@ -132,7 +135,8 @@
         "gunpowder_keg": 1
       },
       "duration_min": 55,
-      "company": "lantern_brotherhood"
+      "company": "lantern_brotherhood",
+      "landfall": "phantom_raid"
     },
     {
       "id": "cc_spice_run",
@@ -188,7 +192,8 @@
         "megalodon_tooth": 1
       },
       "duration_min": 45,
-      "company": "anglers_lodge"
+      "company": "anglers_lodge",
+      "landfall": "megalodon_hunt"
     },
     {
       "id": "bs_cursed_cargo",
@@ -203,7 +208,8 @@
         "message_in_bottle": 1
       },
       "duration_min": 35,
-      "company": "barnacle_society"
+      "company": "barnacle_society",
+      "landfall": "shrine_dive"
     },
     {
       "id": "bs_tavern_tale",
@@ -219,12 +225,45 @@
         "brass_spyglass": 1
       },
       "duration_min": 45,
-      "company": "barnacle_society"
+      "company": "barnacle_society",
+      "landfall": "riddle"
+    },
+    {
+      "id": "lb_captain_bounty",
+      "title": "Lantern Writ: Bounty on Bones",
+      "description": "A skeleton captain holds a beach. Cut down his crew and bring back his skull.",
+      "target_types": [
+        "large_island",
+        "small_island"
+      ],
+      "rewards": {
+        "bosun_skull": 1,
+        "deckhand_skull": 2
+      },
+      "duration_min": 40,
+      "company": "lantern_brotherhood",
+      "landfall": "bounty"
+    },
+    {
+      "id": "cm_torn_map",
+      "title": "The Torn Map",
+      "description": "Half a map, one big X. Match the sketch to the shore and dig.",
+      "target_types": [
+        "small_island",
+        "large_island"
+      ],
+      "rewards": {
+        "captains_lockbox": 1,
+        "battered_coffer": 1
+      },
+      "duration_min": 30,
+      "company": "coinmongers",
+      "landfall": "dig"
     }
   ],
   "bilge_rat_contracts": {
     "label": "Bilge Rat Board",
-    "blurb": "Scrawled notes pinned to the tavern wall. A new trio every day at 00:00 UTC \u2014 anyone in the guild can take them.",
+    "blurb": "Scrawled notes pinned to the tavern wall. A new trio every day at 00:00 UTC — anyone in the guild can take them.",
     "rotation_hours": 24,
     "offers_per_rotation": 3,
     "pool": [
@@ -491,6 +530,101 @@
       ],
       "slots": 1,
       "company": "barnacle_society"
+    },
+    "wailing_skull": {
+      "name": "Wailing Skull",
+      "category": "skull",
+      "value": [
+        700,
+        1000
+      ],
+      "slots": 1,
+      "company": "lantern_brotherhood",
+      "blurb": "Still moaning. Burst from a ghost ship's soul lantern."
+    },
+    "phantom_cargo_crate": {
+      "name": "Phantom Cargo Crate",
+      "category": "trade_good",
+      "value": [
+        500,
+        750
+      ],
+      "slots": 1,
+      "company": "chandlers_compact",
+      "blurb": "Cold to the touch. The Compact pays well and asks nothing."
+    },
+    "gnawing_maw_fang": {
+      "name": "Gnawing Maw Fang",
+      "category": "trophy",
+      "value": [
+        1400,
+        1800
+      ],
+      "slots": 1,
+      "company": "anglers_lodge"
+    },
+    "coral_empress_crest": {
+      "name": "Coral Empress Crest",
+      "category": "trophy",
+      "value": [
+        1600,
+        2100
+      ],
+      "slots": 1,
+      "company": "anglers_lodge"
+    },
+    "duskjaw_tooth": {
+      "name": "Duskjaw Tooth",
+      "category": "trophy",
+      "value": [
+        1900,
+        2400
+      ],
+      "slots": 1,
+      "company": "anglers_lodge"
+    },
+    "elder_dread_jaw": {
+      "name": "Elder Dread Jawbone",
+      "category": "trophy",
+      "value": [
+        2600,
+        3300
+      ],
+      "slots": 2,
+      "company": "anglers_lodge"
+    },
+    "pale_wraith_trophy": {
+      "name": "Pale Wraith Trophy",
+      "category": "trophy",
+      "value": [
+        11000,
+        14000
+      ],
+      "slots": 2,
+      "company": "anglers_lodge",
+      "blurb": "The albino legend. Every lodge on the sea would sell its boats for it."
+    },
+    "cinder_heart": {
+      "name": "Cinder Heart",
+      "category": "curio",
+      "value": [
+        2400,
+        3000
+      ],
+      "slots": 1,
+      "company": "barnacle_society",
+      "blurb": "Still glowing. The Colossus's molten core."
+    },
+    "crown_of_embers": {
+      "name": "Crown of Embers",
+      "category": "chest",
+      "value": [
+        4200,
+        5200
+      ],
+      "slots": 2,
+      "company": "coinmongers",
+      "blurb": "The drowned garrison's war chest, pried from the Broken Crown."
     }
   },
   "kegs": {
@@ -534,7 +668,7 @@
         "hull_drain_per_min": 4,
         "speed_multiplier": 0.95
       },
-      "blurb": "Cries salt water without end. Keep a bucket handy \u2014 the hull slowly floods.",
+      "blurb": "Cries salt water without end. Keep a bucket handy — the hull slowly floods.",
       "company": "barnacle_society"
     },
     "wrath_chest": {
@@ -551,7 +685,7 @@
         "fire_damage": 60,
         "ignites_kegs": true
       },
-      "blurb": "Seethes with heat. Sparks fly \u2014 keep it far from the powder.",
+      "blurb": "Seethes with heat. Sparks fly — keep it far from the powder.",
       "company": "barnacle_society"
     },
     "sozzled_chest": {
@@ -598,7 +732,7 @@
       "max_level": 5,
       "base_cost": 3000,
       "cost_growth": 2.3,
-      "blurb": "Phase 4: heavier shot and more cannonballs."
+      "blurb": "Heavier shot: +8% cannon damage per level in naval battles."
     },
     "menagerie": {
       "label": "Menagerie",

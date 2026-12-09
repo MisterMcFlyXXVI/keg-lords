@@ -91,6 +91,8 @@ src/
     ships.json            Sloop / Brigantine / Galleon, wind multipliers, sail paces
     contracts.json        trading companies, contracts, Bilge Rat board, loot/kegs/cursed chests, hideout upgrades
     shipCosmetics.json    cosmetic sets & lantern flames · pets.json · npcs.json
+    encounters.json       ambush odds, enemy ships, megalodon variants, bosses, shore foes & weapons,
+                          landmarks, riddles and the tavern's chiptune shanties
   core/
     state.js              localStorage store shaped like the Supabase tables (the offline cache in crew play)
     supabaseClient.js     reads VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY; lazy-loads supabase-js only when set
@@ -100,10 +102,15 @@ src/
     voyageEngine.js       deck cargo, payouts + Savior's Multiplier, hazards, distress, crew assists, salvage
     shipyard.js           cosmetics, lantern flames, pets, emissary flags
   engine/                 Three.js low-poly ship / island / pet meshes, portraits, sound
+    combatEngine.js       60-second naval battles (pure logic: bearings, volleys, bites, slams, loot drops)
+    sfx.js · shanty.js    procedural sound effects and the epoch-synced chiptune shanty player
   views/world3dView.js    the 3D Deck: helm, cannons, below deck, crow's nest; renders boarded crewmates' ships
+  views/combatLayer.js    3D enemies: skeleton ships, the green ghost ship, megalodons, the Cinder Colossus
   ui/
     chartCanvas.js        parchment Sea Chart: islands, your route, guildmates + SOS rings, floating wrecks
     hud.js                tabs, telemetry drawer, port modal, Crew card, Tavern Logbook, crewmate inspect/board
+    battleBar.js          the battle overlay (timer, enemy hull, broadsides, bail, keg, harpoon loot)
+    shoreRaidView.js      Make Landfall mini-games: map-X dig, riddle, 4-weapon fights, shrine dive
 supabase/
   schema.sql              tables, indexes, row-level security and atomic RPCs (run once in the SQL Editor)
 scripts/
@@ -125,6 +132,45 @@ scripts/
   (3 planks), or she sinks. Her cargo becomes a **floating wreck** on the chart for 2 hours. Anyone in
   the guild can sail over and harpoon it, and the first harpoon wins.
 
+### Battles at sea
+- **Ambushes** are rolled in the same 30-second windows (about 1.6% each at Half Sail). **Reefed** sails
+  cut the odds by 60%; **Full Billow** draws 55% more aggro. No ambush in the first 3 minutes of a voyage
+  or within 6 minutes of the last one.
+- **App open:** the battle starts live and lasts 60 seconds. Win to leave loot floating for 2 minutes;
+  harpoon it aboard from the Crow's Nest or the battle bar.
+- **App closed or in your pocket:** the enemy holes her unattended and she drops straight into
+  **Distress SOS**, with the full grace window for you or a guildmate to patch her. A battle abandoned
+  mid-fight counts the same way.
+- **Stations:** the **Helm** wheel is a live rudder (turn hard to dodge the Colossus's meteors), Keg Drop
+  floats a powder keg off the stern. **Cannons:** Cannonball, Chainshot (dismasts and stops a ship),
+  Firebomb (sets her burning), Wraithball (heavy and cursed; counts double on ghost ships). **Below Deck:**
+  tap the spouting holes to plank them and swipe up to bail before the flood hits 100%. Cooked food heals the
+  hull and gives a short reload or armour buff. **Crow's Nest:** spot weak spots (×2.2 damage), snipe the
+  powder keg on an enemy deck, harpoon floating loot.
+- **Megalodons** circle, then telegraph a charge for 3 seconds. A cannon hit, or a keg dropped over the
+  stern, breaks the bite. Five variants: the Gnawing Maw 35%, Coral Empress 28%, Duskjaw 22%,
+  Elder Dread 14.5%, and the **albino Pale Wraith 0.5%**. The albino brings a banner, an orchestral sting,
+  a legendary logbook entry, a 2-slot trophy and **+6,000 gold to the guild treasury**.
+- **World-event bosses:** dock where the event burns and tap **Engage**. Ghostfire Fort gives skeleton
+  sloop waves, the Phantom Armada brings the Sky Lord's ghost fleet, the Ashen Reckoning raises the Cinder
+  Colossus, and the Leviathan Stirs is a megalodon. At **L-14** six braziers make the **Lantern Circle**:
+  light all six with flames you own or your guildmates carry to summon the Siege of the Broken Crown
+  (once per hour).
+
+### Making landfall
+At a contract's target, **Search Island** shows **Make Landfall** instead of a plain haul:
+**X Marks the Spot** (match the torn north-up sketch to the rotated shore, dig, beat the ambush),
+**Riddle** (find the landmark in verse one, dig halfway to the one in verse two),
+**Skeleton Captain Bounty / Sea Fort Phantom Raid** (Cutlass lunge and Block, Flintlock, Longsight Rifle,
+Blunderbuss knockback) and the **Sunken Shrine dive** (turn coral channels before your breath runs out).
+Megalodon contracts start a hunt at sea instead. Winning loads the rewards onto the deck, still worth
+nothing until sold.
+
+### Sound
+All audio is generated in the browser (no files). It starts on your first tap and follows the iPhone
+silent switch. The K-11 **Tavern** tab plays three chiptune shanties in sync with any crewmate who
+picked the same tune.
+
 ### Crew play
 - **Shared treasury & K-11 hideout:** the guild's 30% cut and every hideout upgrade go through atomic
   database functions, so two crewmates can't double-spend the treasury.
@@ -136,4 +182,7 @@ scripts/
 - **Savior's Multiplier:** every crewmate who helped on a voyage is stamped on her cargo:
   **+25% / +35% / +50%** sale value for 1 / 2 / 3 helpers, and each helper gets an extra
   **20% Savior's Cut** of the helped items' price minted into their own purse.
-- **Tavern Logbook:** a live feed of sales, upgrades, sinkings, rescues, boardings and World Event clears.
+- **Tavern Logbook:** a live feed of sales, upgrades, sinkings, rescues, boardings, World Event clears,
+  battles, landfalls and legendary kills.
+- **Alerts:** an ambushed ship's SOS ring shows on every guildmate's chart and in the logbook the moment
+  their app syncs. This is not a phone push notification (that would need a server), so open the app to see it.

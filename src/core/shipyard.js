@@ -10,7 +10,7 @@ import contractsData from '../data/contracts.json';
 import worldMap from '../data/worldMap.json';
 import { getCaptain, getGuild, getActiveVoyage, update, insertLog } from './state.js';
 import {
-  findPet, reputationLevel, maxHull, currentHull, patchHull, loadCargo, ITEM_DEFS, COMPANIES, petPerk,
+  findPet, reputationLevel, maxHull, currentHull, patchHull, loadCargo, ITEM_DEFS, COMPANIES, petPerk, healHull,
 } from './voyageEngine.js';
 import { hashInts, hash01, CELL, GRID, dist, worldToGrid } from './mathUtil.js';
 
@@ -171,8 +171,12 @@ export function eatFood(foodId, state) {
     id: foodId, label: f.buff.label, speed_multiplier: f.buff.speed_multiplier, hull_regen_per_min: f.buff.hull_regen_per_min,
     expires_at: Date.now() + f.buff.duration_min * 60_000 * mult,
   };
+  // Combat edge: an instant hull heal plus a short reload or armor buff.
+  if (f.combat) buff.combat = { ...f.combat, expires_at: Date.now() + f.combat.duration_s * 1000 * mult };
   update((s) => { s.captains[s.session.captain_id].food_buff = buff; }, 'galley');
-  return { ok: true, message: `Perfectly cooked ${f.name}! ${f.buff.label} for ${Math.round(f.buff.duration_min * mult)} min.`, buff };
+  if (f.heal) healHull(f.heal);
+  const extra = [f.heal ? `+${Math.round(f.heal * 100)}% hull` : '', f.combat ? `${f.combat.label} (${Math.round(f.combat.duration_s * mult)} s)` : ''].filter(Boolean).join(', ');
+  return { ok: true, message: `Perfectly cooked ${f.name}! ${f.buff.label} for ${Math.round(f.buff.duration_min * mult)} min${extra ? `; ${extra}` : ''}.`, buff };
 }
 
 /** Turn fish caught as deck cargo into pantry food. */

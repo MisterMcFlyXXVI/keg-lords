@@ -1,0 +1,943 @@
+{
+  "notes": "Phase 4 threats. Every enemy, boss, weapon, landmark and shanty display name lives here; JS modules only read ids. Naval battles last duration_s (default 60) and are fought relative to the player's ship: bearing 0 = dead ahead, +PI/2 = starboard beam. Loot drops float near the wreck for harpooning.",
+  "ambush": {
+    "notes": "Rolled once per 30-second hazard window while sailing (hash-deterministic per voyage). Reefed cuts the odds by 60%, Full Billow draws aggro.",
+    "chance_per_window": 0.016,
+    "pace_multiplier": {
+      "reefed": 0.4,
+      "half_sail": 1.0,
+      "full_billow": 1.55
+    },
+    "grace_after_start_min": 3,
+    "min_gap_min": 6,
+    "weights": {
+      "skeleton_sloop": 34,
+      "skeleton_galleon": 14,
+      "phantom_ghost_ship": 18,
+      "megalodon": 34
+    },
+    "offline_banner": "Ambushed while you were away!",
+    "offline_message": "{enemy} caught {ship} unattended and holed her below the waterline."
+  },
+  "combat": {
+    "duration_s": 60,
+    "player_reload_s": 1.3,
+    "buffed_reload_s": 0.75,
+    "weak_spot_multiplier": 1.6,
+    "spotted_weak_spot_multiplier": 2.2,
+    "spot_duration_s": 12,
+    "armory_damage_per_level": 0.08,
+    "full_billow_evasion": 0.2,
+    "keg_blast_damage": 260,
+    "keg_blast_radius": 34,
+    "snipe_keg_damage": 220,
+    "drop_float_s": 120,
+    "harpoon_range": 260,
+    "steer_rate": 0.9,
+    "chain_immobilize_s": 9,
+    "burn_dps": 9,
+    "burn_s": 6,
+    "mast_down_s": 10,
+    "curse_s": 8,
+    "wraith_ghost_hits": 2,
+    "firebomb_burn": true,
+    "flood_per_breach_s": 0.012,
+    "bail_amount": 0.09,
+    "flood_hull_drain": 6,
+    "dodge_turn_rad": 0.35,
+    "arc_hit_rad": 0.5,
+    "victory_message": "Victory! Loot bobs on the swell. Harpoon it from the crow's nest.",
+    "escape_message": "The enemy breaks off and slips into the haze.",
+    "foundered_message": "The bilge overwhelms the pumps!"
+  },
+  "curses": {
+    "leaden": {
+      "name": "Leaden Curse",
+      "message": "A cursed ball! Your cannons feel like lead. Reload is slowed.",
+      "reload_mult": 2.2
+    },
+    "tipsy": {
+      "name": "Grog Curse",
+      "message": "A cursed ball! The deck sways like a tavern floor.",
+      "aim_wobble": 0.12
+    }
+  },
+  "naval": {
+    "skeleton_sloop": {
+      "name": "Skeleton Sloop",
+      "kind": "ship",
+      "hull_type": "sloop",
+      "hp": 320,
+      "range": 120,
+      "preferred_bearing": 1.35,
+      "drift": 0.1,
+      "reload_s": 6.5,
+      "volley": 1,
+      "accuracy": 0.6,
+      "ball_damage": 46,
+      "chainshot_chance": 0.22,
+      "cursed_chance": 0.14,
+      "has_keg": true,
+      "look": {
+        "primaryHex": "#2b2a26",
+        "secondaryHex": "#6f6a5a",
+        "trimHex": "#3a4a3a",
+        "glowHex": "#7dffb0",
+        "sail_emblem": "bones",
+        "figurehead": "skeleton_king"
+      },
+      "weak_spots": [
+        {
+          "id": "powder_room",
+          "name": "Powder room",
+          "dx": 0,
+          "dy": 1.5,
+          "dz": 2
+        },
+        {
+          "id": "mast_step",
+          "name": "Mast step",
+          "dx": 0,
+          "dy": 6,
+          "dz": -1
+        }
+      ],
+      "loot": [
+        {
+          "id": "deckhand_skull",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "battered_coffer",
+          "n": 1,
+          "chance": 0.7
+        },
+        {
+          "id": "gunpowder_keg",
+          "n": 1,
+          "chance": 0.4
+        }
+      ],
+      "taunts": [
+        "Bones rattle across the water: \"Yer cargo, or yer marrow!\"",
+        "The skeleton crew clacks its jaws in time with the drums."
+      ]
+    },
+    "skeleton_galleon": {
+      "name": "Skeleton Galleon",
+      "kind": "ship",
+      "hull_type": "galleon",
+      "hp": 680,
+      "range": 150,
+      "preferred_bearing": 1.5,
+      "drift": 0.06,
+      "reload_s": 7.5,
+      "volley": 3,
+      "accuracy": 0.5,
+      "ball_damage": 40,
+      "chainshot_chance": 0.3,
+      "cursed_chance": 0.2,
+      "has_keg": true,
+      "look": {
+        "primaryHex": "#1f1e1b",
+        "secondaryHex": "#5a5547",
+        "trimHex": "#4a3a2a",
+        "glowHex": "#7dffb0",
+        "sail_emblem": "skull",
+        "figurehead": "skeleton_king"
+      },
+      "weak_spots": [
+        {
+          "id": "powder_room",
+          "name": "Powder room",
+          "dx": 0,
+          "dy": 1.5,
+          "dz": 6
+        },
+        {
+          "id": "mainmast",
+          "name": "Mainmast step",
+          "dx": 0,
+          "dy": 8,
+          "dz": 0
+        }
+      ],
+      "loot": [
+        {
+          "id": "bosun_skull",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "sailors_strongbox",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "gunpowder_keg",
+          "n": 2,
+          "chance": 0.5
+        }
+      ],
+      "taunts": [
+        "A galleon of the dead heaves to. Three gun decks swing your way."
+      ]
+    },
+    "phantom_ghost_ship": {
+      "name": "Phantom Ghost Ship",
+      "kind": "ghost",
+      "hull_type": "brigantine",
+      "hits_to_burst": 3,
+      "hp": 3,
+      "range": 110,
+      "preferred_bearing": 1.2,
+      "drift": 0.16,
+      "reload_s": 5,
+      "volley": 2,
+      "accuracy": 0.55,
+      "ball_damage": 30,
+      "chainshot_chance": 0,
+      "cursed_chance": 0.1,
+      "has_keg": false,
+      "sail_color": "#7dffd8",
+      "look": {
+        "primaryHex": "#1a3a34",
+        "secondaryHex": "#7dffd8",
+        "trimHex": "#3affc0",
+        "glowHex": "#c8fff4",
+        "sail_emblem": "ghost_skull",
+        "figurehead": "shrouded_shark"
+      },
+      "weak_spots": [
+        {
+          "id": "soul_lantern",
+          "name": "Soul lantern",
+          "dx": 0,
+          "dy": 9,
+          "dz": 0
+        }
+      ],
+      "loot": [
+        {
+          "id": "wailing_skull",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "phantom_cargo_crate",
+          "n": 1,
+          "chance": 0.6
+        }
+      ],
+      "burst_message": "The ghost ship bursts into green wisps!",
+      "taunts": [
+        "Translucent green sails glide out of the fog. You can see the sea through her hull."
+      ]
+    }
+  },
+  "megalodon": {
+    "name": "Megalodon",
+    "kind": "shark",
+    "hp": 420,
+    "circle_radius": 58,
+    "circle_speed": 0.55,
+    "charge_every_s": [
+      8,
+      11
+    ],
+    "telegraph_s": 3,
+    "bite_damage": 95,
+    "stun_s": 3,
+    "cancel_message": "Direct hit! The megalodon veers off, stunned.",
+    "bite_message": "The megalodon's jaws crunch into the hull!",
+    "flee_message": "The great shark sinks into the deep...",
+    "weak_spots": [
+      {
+        "id": "gills",
+        "name": "Gills",
+        "dx": 0,
+        "dy": 0.5,
+        "dz": -2
+      }
+    ],
+    "variants": [
+      {
+        "id": "gnawing_maw",
+        "name": "The Gnawing Maw",
+        "fin_color": "#5b6b4a",
+        "body_color": "#3e4a36",
+        "belly_color": "#a7a98a",
+        "weight": 35,
+        "hp_mult": 1.0,
+        "trophy": "gnawing_maw_fang"
+      },
+      {
+        "id": "coral_empress",
+        "name": "The Coral Empress",
+        "fin_color": "#e06a3a",
+        "body_color": "#5a3a4a",
+        "belly_color": "#e8c8b0",
+        "crest": true,
+        "weight": 28,
+        "hp_mult": 1.1,
+        "trophy": "coral_empress_crest"
+      },
+      {
+        "id": "duskjaw",
+        "name": "Duskjaw",
+        "fin_color": "#4a2a6a",
+        "body_color": "#1e1a2a",
+        "belly_color": "#6a6080",
+        "weight": 22,
+        "hp_mult": 1.2,
+        "trophy": "duskjaw_tooth"
+      },
+      {
+        "id": "elder_dread",
+        "name": "The Elder Dread",
+        "fin_color": "#2a5a8a",
+        "body_color": "#203040",
+        "belly_color": "#90a8b8",
+        "scars": true,
+        "weight": 14.5,
+        "hp_mult": 1.35,
+        "trophy": "elder_dread_jaw"
+      },
+      {
+        "id": "pale_wraith",
+        "name": "The Pale Wraith",
+        "fin_color": "#f4f4ee",
+        "body_color": "#e8e6dc",
+        "belly_color": "#ffffff",
+        "albino": true,
+        "weight": 0.5,
+        "hp_mult": 1.6,
+        "trophy": "pale_wraith_trophy",
+        "legendary": true,
+        "treasury_bonus": 6000,
+        "banner": "A LEGEND SURFACES",
+        "banner_sub": "The albino Pale Wraith circles your ship!",
+        "log": "{captain} slew THE PALE WRAITH, the albino megalodon of legend! A trophy for the hideout wall and {bonus} gold to the treasury."
+      }
+    ],
+    "loot": [
+      {
+        "id": "megalodon_tooth",
+        "n": 1,
+        "chance": 0.6
+      }
+    ],
+    "event_id": "leviathan_stirring",
+    "intro": "A dorsal fin slices the swell and begins to circle..."
+  },
+  "bosses": {
+    "fort_waves": {
+      "name": "Ghostfire Fort Garrison",
+      "event_id": "ghostfire_fort",
+      "duration_s": 90,
+      "intro": "Bone-gunners man the battlements and skeleton sloops sortie in waves!",
+      "waves": [
+        [
+          "skeleton_sloop"
+        ],
+        [
+          "skeleton_sloop",
+          "skeleton_sloop"
+        ],
+        [
+          "skeleton_galleon"
+        ]
+      ],
+      "hp_mult": 0.55,
+      "loot": [
+        {
+          "id": "warlord_skull",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "captains_lockbox",
+          "n": 1,
+          "chance": 1
+        }
+      ]
+    },
+    "ghost_fleet": {
+      "name": "The Phantom Armada",
+      "event_id": "phantom_armada",
+      "duration_s": 90,
+      "intro": "Captain Ashmaw's ghost fleet tears out of the clouds!",
+      "taunt_npc": "sky_lord_ashmaw",
+      "waves": [
+        [
+          "phantom_ghost_ship",
+          "phantom_ghost_ship"
+        ],
+        [
+          "phantom_ghost_ship",
+          "phantom_ghost_ship",
+          "phantom_ghost_ship"
+        ]
+      ],
+      "hp_mult": 1,
+      "loot": [
+        {
+          "id": "wailing_skull",
+          "n": 2,
+          "chance": 1
+        },
+        {
+          "id": "sovereigns_trove",
+          "n": 1,
+          "chance": 0.5
+        }
+      ]
+    },
+    "cinder_colossus": {
+      "name": "The Cinder Colossus",
+      "event_id": "ashen_reckoning",
+      "kind": "colossus",
+      "duration_s": 75,
+      "hp": 900,
+      "range": 170,
+      "preferred_bearing": 1.4,
+      "intro": "A titan of slag and cinders wades out of the lava fields!",
+      "slam_every_s": [
+        6,
+        8
+      ],
+      "telegraph_s": 2.6,
+      "slam_damage": 120,
+      "dodge_message": "Hard over! The meteor hisses into the sea beside you.",
+      "slam_message": "A molten boulder slams into the deck!",
+      "weak_spots": [
+        {
+          "id": "core",
+          "name": "Molten core",
+          "dx": 0,
+          "dy": 26,
+          "dz": 0
+        }
+      ],
+      "loot": [
+        {
+          "id": "cinder_heart",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "ashen_strongbox",
+          "n": 2,
+          "chance": 1
+        }
+      ]
+    },
+    "broken_crown_siege": {
+      "name": "Siege of the Broken Crown",
+      "location_id": "the_broken_crown_bastion",
+      "duration_s": 120,
+      "summon": {
+        "title": "The Lantern Circle",
+        "blurb": "Six braziers ring the ruined bastion. Light each with a lantern flame you own, or one a guildmate carries, and the drowned garrison wakes.",
+        "flames": [
+          "amber",
+          "emerald",
+          "violet",
+          "crimson",
+          "sapphire",
+          "cinder"
+        ],
+        "button": "Summon the Siege"
+      },
+      "intro": "The six flames roar into a pillar of light. The Broken Crown's drowned garrison rises from the deep!",
+      "waves": [
+        [
+          "skeleton_sloop",
+          "phantom_ghost_ship"
+        ],
+        [
+          "skeleton_galleon",
+          "phantom_ghost_ship"
+        ],
+        [
+          "skeleton_galleon",
+          "skeleton_galleon"
+        ]
+      ],
+      "hp_mult": 0.7,
+      "loot": [
+        {
+          "id": "crown_of_embers",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "warlord_skull",
+          "n": 1,
+          "chance": 1
+        },
+        {
+          "id": "sovereigns_trove",
+          "n": 1,
+          "chance": 1
+        }
+      ],
+      "log": "{captain} broke the Siege of the Broken Crown at L-14!"
+    }
+  },
+  "shore": {
+    "notes": "Landfall mini-games at contract targets. Each lasts 45-60 s and loads the contract's rewards onto the deck on success.",
+    "weapons": {
+      "cutlass": {
+        "name": "Cutlass",
+        "icon": "⚔",
+        "range": [
+          0,
+          0.28
+        ],
+        "damage": 2,
+        "reload_s": 0.45,
+        "blurb": "Tap a close foe to lunge. Hold Block to parry."
+      },
+      "flintlock": {
+        "name": "Flintlock",
+        "icon": "💨",
+        "range": [
+          0,
+          0.7
+        ],
+        "damage": 2,
+        "reload_s": 1.6,
+        "blurb": "Quick shot at mid range."
+      },
+      "longsight": {
+        "name": "Longsight Rifle",
+        "icon": "🎯",
+        "range": [
+          0.45,
+          1.0
+        ],
+        "damage": 5,
+        "reload_s": 3.2,
+        "blurb": "Long-range snipe. Useless up close."
+      },
+      "blunderbuss": {
+        "name": "Blunderbuss",
+        "icon": "💥",
+        "range": [
+          0,
+          0.32
+        ],
+        "damage": 4,
+        "reload_s": 2.4,
+        "knockback": 0.35,
+        "blurb": "Close blast that knocks foes back."
+      }
+    },
+    "foes": {
+      "skeleton": {
+        "name": "Skeleton",
+        "hp": 3,
+        "speed": 0.075,
+        "damage": 10,
+        "attack_s": 1.4,
+        "color": "#e8e2c8"
+      },
+      "gold_skeleton": {
+        "name": "Gilded Skeleton",
+        "hp": 5,
+        "speed": 0.06,
+        "damage": 14,
+        "attack_s": 1.6,
+        "color": "#e0b83a"
+      },
+      "skeleton_captain": {
+        "name": "Skeleton Captain",
+        "hp": 14,
+        "speed": 0.05,
+        "damage": 18,
+        "attack_s": 1.8,
+        "color": "#f4ead2",
+        "boss": true
+      },
+      "lantern_warden": {
+        "name": "The Lantern Warden",
+        "hp": 18,
+        "speed": 0.045,
+        "damage": 20,
+        "attack_s": 1.7,
+        "color": "#7dffd8",
+        "boss": true,
+        "phase_every_s": 5
+      },
+      "phantom": {
+        "name": "Phantom",
+        "hp": 3,
+        "speed": 0.1,
+        "damage": 9,
+        "attack_s": 1.2,
+        "color": "#9affe0",
+        "phase_every_s": 4
+      }
+    },
+    "kinds": {
+      "dig": {
+        "name": "X Marks the Spot",
+        "duration_s": 55,
+        "intro": "Match the torn map sketch to the shore and tap where the X lies. Dig fast: the bones are listening.",
+        "dig_taps": 5,
+        "radius": 0.11,
+        "ambush": [
+          "skeleton",
+          "skeleton"
+        ]
+      },
+      "riddle": {
+        "name": "Riddle of the Isle",
+        "duration_s": 60,
+        "intro": "Two verses, two landmarks. Solve them in order, then dig.",
+        "radius": 0.12,
+        "dig_taps": 4,
+        "ambush": [
+          "skeleton"
+        ]
+      },
+      "bounty": {
+        "name": "Skeleton Captain Bounty",
+        "duration_s": 60,
+        "intro": "Cut through his crew and take the captain's skull.",
+        "waves": [
+          [
+            "skeleton",
+            "skeleton"
+          ],
+          [
+            "skeleton",
+            "gold_skeleton"
+          ],
+          [
+            "skeleton_captain"
+          ]
+        ]
+      },
+      "phantom_raid": {
+        "name": "Sea Fort Phantom Raid",
+        "duration_s": 60,
+        "intro": "Phantoms flicker through the bastion. Break the Lantern Warden.",
+        "waves": [
+          [
+            "phantom",
+            "phantom"
+          ],
+          [
+            "phantom",
+            "phantom",
+            "phantom"
+          ],
+          [
+            "lantern_warden"
+          ]
+        ]
+      },
+      "shrine_dive": {
+        "name": "Sunken Shrine Dive",
+        "duration_s": 60,
+        "intro": "Turn the coral channels so the current flows from the shrine door to the reliquary. Mind your breath.",
+        "grid": 4
+      }
+    },
+    "landmarks": {
+      "dock": "your landing jetty",
+      "merchant_stall": "the merchant stall",
+      "fort_battlement": "the battlements",
+      "lava_flow": "the lava flow",
+      "lookout": "the lookout tower",
+      "lantern_post": "the lantern post",
+      "tidepool": "the tide pools",
+      "caldera": "the caldera",
+      "geyser": "the geyser",
+      "mer_statue": "the mer statue",
+      "palm_grove": "the palm grove",
+      "skull_tower": "the skull tower",
+      "waterfall": "the waterfall",
+      "tavern": "the tavern",
+      "shipwright": "the shipwright's shed",
+      "shrine_entrance": "the shrine mouth",
+      "lantern_tower": "the lantern tower",
+      "skull_rock": "skull rock",
+      "cave": "the cave mouth",
+      "ruins": "the ruins",
+      "treasury_door": "the treasury door",
+      "rope_bridge": "the rope bridge",
+      "shipwreck_debris": "the shipwreck",
+      "ash_field": "the ash field",
+      "sea_spire": "the sea spire",
+      "lagoon": "the lagoon",
+      "sea_arch": "the sea arch",
+      "harbor": "the harbor",
+      "smuggler_cave": "the smuggler's cave",
+      "bay": "the bay",
+      "memorial_statue": "the memorial statue",
+      "beached_galleon": "the beached galleon",
+      "sky_bridge": "the sky bridge",
+      "arena_arch": "the arena arch",
+      "dark_fortress": "the dark fortress",
+      "chalice_beacon": "the chalice beacon",
+      "giant_ribcage": "the giant ribcage",
+      "giant_skull": "the giant skull",
+      "ruined_battlement": "the ruined battlement",
+      "collapsed_tower": "the collapsed tower",
+      "fallen_lantern": "the fallen lantern",
+      "canyon": "the canyon",
+      "stone_arch": "the stone arch",
+      "hollow": "the hollow",
+      "peak": "the summit",
+      "palm": "the lone palm",
+      "boulder": "the split boulder",
+      "wreck_mast": "the broken mast"
+    },
+    "decor": [
+      "palm",
+      "boulder",
+      "wreck_mast"
+    ],
+    "riddles": {
+      "stage1": [
+        "Where {a} keeps its watch, begin your count.",
+        "Seek first {a}, where gulls and sailors rest.",
+        "The tale begins at {a}. Stand there and listen."
+      ],
+      "stage2": [
+        "Walk halfway on toward {b}, and there the treasure sleeps.",
+        "Pace half the way to {b}: dig where the shadows meet.",
+        "Between your mark and {b}, at the middle, strike the sand."
+      ]
+    }
+  },
+  "music": {
+    "notes": "Original chiptune shanties. Notes are semitones from A3 (0 = A3, 12 = A4), null = rest; each step is one eighth. Crew sync starts every shanty from the same epoch so nearby phones play in time.",
+    "tavern_name": "The Twin Spire Hurdy-Gurdy",
+    "shanties": [
+      {
+        "id": "barrels_on_the_brine",
+        "name": "Barrels on the Brine",
+        "bpm": 132,
+        "lead": [
+          7,
+          7,
+          12,
+          12,
+          11,
+          9,
+          7,
+          null,
+          5,
+          5,
+          9,
+          9,
+          7,
+          5,
+          4,
+          null,
+          7,
+          7,
+          12,
+          12,
+          14,
+          12,
+          11,
+          9,
+          7,
+          9,
+          11,
+          12,
+          7,
+          null,
+          12,
+          null
+        ],
+        "bass": [
+          -12,
+          null,
+          -5,
+          null,
+          -12,
+          null,
+          -5,
+          null,
+          -14,
+          null,
+          -7,
+          null,
+          -14,
+          null,
+          -7,
+          null,
+          -12,
+          null,
+          -5,
+          null,
+          -10,
+          null,
+          -3,
+          null,
+          -5,
+          null,
+          2,
+          null,
+          -12,
+          null,
+          -12,
+          null
+        ]
+      },
+      {
+        "id": "lanterns_low",
+        "name": "Lanterns Low on the Lee Shore",
+        "bpm": 96,
+        "lead": [
+          0,
+          3,
+          7,
+          3,
+          5,
+          3,
+          2,
+          null,
+          0,
+          3,
+          7,
+          10,
+          8,
+          7,
+          5,
+          null,
+          3,
+          5,
+          7,
+          8,
+          7,
+          5,
+          3,
+          2,
+          0,
+          2,
+          3,
+          2,
+          0,
+          null,
+          null,
+          null
+        ],
+        "bass": [
+          -12,
+          null,
+          null,
+          null,
+          -16,
+          null,
+          null,
+          null,
+          -12,
+          null,
+          null,
+          null,
+          -19,
+          null,
+          null,
+          null,
+          -16,
+          null,
+          null,
+          null,
+          -14,
+          null,
+          null,
+          null,
+          -12,
+          null,
+          -17,
+          null,
+          -12,
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "id": "the_rattlebone_reel",
+        "name": "The Rattlebone Reel",
+        "bpm": 152,
+        "lead": [
+          12,
+          11,
+          12,
+          7,
+          4,
+          7,
+          0,
+          null,
+          12,
+          11,
+          12,
+          14,
+          16,
+          14,
+          12,
+          null,
+          11,
+          9,
+          11,
+          7,
+          2,
+          7,
+          11,
+          null,
+          12,
+          14,
+          12,
+          11,
+          12,
+          null,
+          12,
+          null
+        ],
+        "bass": [
+          -12,
+          -5,
+          -12,
+          -5,
+          -12,
+          -5,
+          -12,
+          -5,
+          -12,
+          -5,
+          -12,
+          -5,
+          -7,
+          0,
+          -7,
+          0,
+          -10,
+          -3,
+          -10,
+          -3,
+          -10,
+          -3,
+          -10,
+          -3,
+          -12,
+          -5,
+          -7,
+          -5,
+          -12,
+          null,
+          -12,
+          null
+        ]
+      }
+    ]
+  }
+}

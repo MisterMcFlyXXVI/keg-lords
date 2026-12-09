@@ -124,7 +124,7 @@
     }
   },
   "galley": {
-    "notes": "Raw food cooks on the galley stove: underdone until cook_s, cooked until burn_s, then burnt. Cooked food grants food_buff for buff.duration_min.",
+    "notes": "Raw food cooks on the galley stove: underdone until cook_s, cooked until burn_s, then burnt. Cooked food grants food_buff for buff.duration_min. Cooked food also heals the hull instantly (heal = fraction of max hull) and grants a short combat buff (faster cannon reload or hull armor).",
     "foods": {
       "bluefin_snapper": {
         "name": "Bluefin Snapper",
@@ -136,6 +136,12 @@
           "speed_multiplier": 1.03,
           "duration_min": 20,
           "hull_regen_per_min": 0
+        },
+        "heal": 0.15,
+        "combat": {
+          "label": "Steady hands",
+          "reload_mult": 0.75,
+          "duration_s": 45
         }
       },
       "emberscale_eel": {
@@ -148,6 +154,12 @@
           "speed_multiplier": 1.05,
           "duration_min": 25,
           "hull_regen_per_min": 0
+        },
+        "heal": 0.12,
+        "combat": {
+          "label": "Fire in the gunners",
+          "reload_mult": 0.6,
+          "duration_s": 40
         }
       },
       "shark_fillet": {
@@ -160,6 +172,12 @@
           "speed_multiplier": 1.02,
           "duration_min": 30,
           "hull_regen_per_min": 3
+        },
+        "heal": 0.25,
+        "combat": {
+          "label": "Hide like a shark",
+          "armor": 0.3,
+          "duration_s": 45
         }
       },
       "leviathan_steak": {
@@ -172,6 +190,12 @@
           "speed_multiplier": 1.07,
           "duration_min": 40,
           "hull_regen_per_min": 5
+        },
+        "heal": 0.4,
+        "combat": {
+          "label": "Leviathan plating",
+          "armor": 0.45,
+          "duration_s": 60
         }
       }
     },

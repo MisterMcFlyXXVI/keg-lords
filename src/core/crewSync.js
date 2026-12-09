@@ -21,7 +21,7 @@ const REFRESH_MS = 30_000;
 const ONLINE_WINDOW_MS = 45_000;
 const WRECK_LIFETIME_MS = 2 * 3_600_000;
 // Local log kinds worth sharing in the Tavern Logbook (sales & upgrades are logged by the server RPCs).
-const SHARED_LOG_KINDS = new Set(['sunk', 'distress', 'patched', 'rescue', 'board', 'event_clear', 'flare', 'lightning', 'salvage', 'emissary']);
+const SHARED_LOG_KINDS = new Set(['sunk', 'distress', 'patched', 'rescue', 'board', 'event_clear', 'flare', 'lightning', 'salvage', 'emissary', 'encounter', 'legendary', 'landfall', 'siege']);
 
 const crew = new Map();      // captain id → captain row (excluding me)
 const voyages = new Map();   // captain id → active_voyages row
@@ -197,7 +197,7 @@ async function pushNow() {
   try {
     await backend.update('captains', {
       name: c.name, gold: Math.round(c.gold), reputation: c.reputation, active_ship_type: c.active_ship_type,
-      ship_name: c.ship_name, ship_cosmetics: c.ship_cosmetics, lantern_flame: c.lantern_flame,
+      ship_name: c.ship_name, ship_cosmetics: { ...c.ship_cosmetics, tavern_shanty: localStorage.getItem('keglords.shanty') || null }, lantern_flame: c.lantern_flame,
       emissary_flag: c.emissary_flag ?? null, pet: c.pet, x: p.x, z: p.z, heading: p.heading ?? 0,
       sail_pace: v?.pace || null, hull_hp: c.hull_hp, docked_at: c.docked_at,
       distress_state: v?.status === 'distressed' ? { status: 'distressed', grace_until: v.grace_until } : null,
