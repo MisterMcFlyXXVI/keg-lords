@@ -141,27 +141,27 @@ const TABLE = [
   ['J-6', null, 'Brinewatch Bastion', 'sea_fort', 'sea_platform'], ['B-11', null, 'Greywake Bastion', 'sea_fort', 'sea_platform'], ['A-21', null, 'Mournwater Bastion', 'sea_fort', 'sea_platform'],
   ['F-21', null, 'Gloamtide Bastion', 'sea_fort', 'sea_platform'], ['S-6', null, 'Drowned Crown Bastion', 'sea_fort', 'sea_platform'], ['P-14', null, 'Lantern Rock Bastion', 'sea_fort', 'sea_platform'],
   // Large islands
-  ['F-3', 'gullwing_bay', 'Crescent Lagoon', 'large_island', 'crescent_south'],
-  ['C-4', 'saltpine_isle', 'Wanderers\' Refuge', 'large_island'],
-  ['G-10', 'parrots_perch', 'Cannonball Cove', 'large_island'],
-  ['H-6', 'ivory_bluffs', 'Old Faithful Isle', 'large_island'],
-  ['B-9', 'horseshoe_key', 'Smuggler\'s Bay', 'large_island', 'horseshoe'],
-  ['B-13', null, 'Windlass Point', 'large_island', 'peninsula'],
-  ['F-12', null, 'Mosswood Isle', 'large_island'],
+  ['F-3', 'gullwing_bay', 'Crescent Lagoon', 'large_island', 'crescent_harbor'],
+  ['C-4', 'saltpine_isle', 'Wanderers\' Refuge', 'large_island', 'three_lobed'],
+  ['G-10', 'parrots_perch', 'Cannonball Cove', 'large_island', 'twin_headland'],
+  ['H-6', 'ivory_bluffs', 'Old Faithful Isle', 'large_island', 'terraced_isle'],
+  ['B-9', 'horseshoe_key', 'Smuggler\'s Bay', 'large_island', 'deep_cove'],
+  ['B-13', null, 'Windlass Point', 'large_island', 'promontory'],
+  ['F-12', null, 'Mosswood Isle', 'large_island', 'mossy_peak'],
   ['E-17', 'fernback_island', 'Lookout Point', 'large_island', 'twin'],
   ['G-16', 'cleavers_gorge', 'Cutlass Canyon', 'large_island', 'split_canyon'],
   ['H-19', null, 'The Four Sisters', 'large_island', 'four_islet_ring'],
   ['L-20', 'ringwater_atoll', 'Smugglers\' Haven', 'large_island', 'ring'],
-  ['K-16', 'old_tortoise', 'Shark Bait Cove', 'large_island'],
-  ['M-16', 'archstone_hollow', 'Crooked Hollow', 'large_island', 'arch'],
+  ['K-16', 'old_tortoise', 'Shark Bait Cove', 'large_island', 'isthmus'],
+  ['M-16', 'archstone_hollow', 'Crooked Hollow', 'large_island', 'hollow_hill'],
   ['P-19', 'sulfur_spine', 'Devil\'s Thirst', 'large_island', 'volcano_ridge'],
-  ['M-10', 'wreckers_strand', 'Wreckage Bay', 'large_island', 'beached_galleon'],
-  ['O-11', 'copperhead_isle', 'Cursed Hollow', 'large_island'],
+  ['M-10', 'wreckers_strand', 'Wreckage Bay', 'large_island', 'wreck_bay'],
+  ['O-11', 'copperhead_isle', 'Cursed Hollow', 'large_island', 'ringed_basin'],
   ['R-12', 'leviathans_rest', 'Kraken\'s Fall', 'large_island', 'ribcage'],
-  ['Q-3', 'cutthroat_ridge', 'Black Water Ridge', 'large_island', 'peninsula'],
-  ['P-7', 'thornwater_isle', 'Fetcher\'s Rest', 'large_island'],
-  ['M-4', 'rumblecrag', 'Marauder\'s Arch', 'large_island', 'twin'],
-  ['V-12', 'hangmans_hook', 'The Sunken Grove', 'large_island', 'peninsula'],
+  ['Q-3', 'cutthroat_ridge', 'Black Water Ridge', 'large_island', 'basalt_spine'],
+  ['P-7', 'thornwater_isle', 'Fetcher\'s Rest', 'large_island', 'dark_crag'],
+  ['M-4', 'rumblecrag', 'Marauder\'s Arch', 'large_island', 'cliff_arch'],
+  ['V-12', 'hangmans_hook', 'The Sunken Grove', 'large_island', 'sunken_grove'],
   ['Y-16', null, 'Duskfire Isle', 'large_island', 'volcano'],
   ['W-14', null, 'Charwood Peninsula', 'large_island', 'volcano_ridge'],
   ['W-21', null, 'Obsidian Throat', 'large_island', 'volcano'],
@@ -262,7 +262,7 @@ function blueprintFor(loc, rnd) {
       R = 300;
       coastline = crescent(rnd, R, Math.PI * 0.5, { gap: 0.16, inner: 0.18, innerShift: 0.0, pts: 34 });
       peaks.push(peak(-R * 0.46, 0, 265, R * 0.27), peak(R * 0.46, 0, 245, R * 0.25));
-      features.push(feature('stone_arch', 0, 0, Math.PI / 2, { span: r1(R * 0.55), height: 190 }),
+      features.push(feature('stone_arch', 0, 0, Math.PI / 2, { span: r1(R * 0.62), height: 190, scale: 2.6 }),
         feature('chalice_beacon', 0, -R * 0.14, 0, { height: 230 }), feature('dark_fortress', -R * 0.46, 0, Math.PI / 2, { radius: r1(R * 0.24) }),
         feature('tavern', 0, R * 0.16, Math.PI), feature('dock', R * 0.86, 0, Math.PI / 2), feature('cave', -R * 0.6, -R * 0.45, 0));
       profile = 'spires'; rough = 1.15;
@@ -280,7 +280,10 @@ function blueprintFor(loc, rnd) {
       coastline = crescent(rnd, R, open, { gap: 0.14, inner: 0.16, innerShift: 0.0, pts: 30 });
       peaks.push(peak(...polar(open + 1.2, R * 0.5).map(r1), 190, 170), peak(...polar(open - 1.2, R * 0.5).map(r1), 170, 160));
       features.push(feature('canyon', ...polar(open, R * 0.45), open, { length: r1(R * 0.9), width: 70 }),
-        feature('rope_bridge', ...polar(open, R * 0.35), open + Math.PI / 2, { span: 110 }), feature('waterfall', ...polar(open, R * 0.1), open));
+        feature('rope_bridge', ...polar(open, R * 0.35), open + Math.PI / 2, { span: 160 }),
+        feature('rope_bridge', ...polar(open, -R * 0.2), open + Math.PI / 2, { span: 160 }),
+        feature('waterfall', ...polar(open, R * 0.1), open), feature('waterfall', ...polar(open + Math.PI, R * 0.2), open + Math.PI));
+      profile = 'terrace';
       break;
     }
     case 'four_islet_ring': { // four islets around a shared shallow lagoon
@@ -386,11 +389,14 @@ function blueprintFor(loc, rnd) {
       rough = 0.25;
       break;
     }
-    case 'ring': { // ring lagoon with sea arches north & south
-      coastline = blob(rnd, R, { wobble: 0.35, pts: 26 });
-      peaks.push(peak(R * 0.75, 0, 80, 110), peak(-R * 0.75, 0, 95, 110));
-      features.push(feature('lagoon', 0, 0, 0, { radius: r1(R * 0.6) }), feature('sea_arch', 0, -R * 0.82, 0, { span: 120 }),
-        feature('sea_arch', 0, R * 0.82, Math.PI, { span: 120 }), feature('palm_grove', R * 0.72, R * 0.3, 0));
+    case 'ring': { // hollow ring around a lagoon, pierced by two navigable sea arches, interior dock
+      R = 430;
+      coastline = blob(rnd, R, { wobble: 0.3, pts: 30 });
+      peaks.push(peak(R * 0.78, 0, 95, 130), peak(-R * 0.78, 0, 110, 130), peak(0, R * 0.78, 85, 120), peak(0, -R * 0.78, 90, 120));
+      features.push(feature('lagoon', 0, 0, 0, { radius: r1(R * 0.6) }),
+        feature('sea_arch', 0, -R * 0.82, 0, { span: 200, scale: 1.8 }), feature('sea_arch', 0, R * 0.82, Math.PI, { span: 200, scale: 1.8 }),
+        feature('dock', 0, 0, 0), feature('palm_grove', R * 0.72, R * 0.3, 0), feature('cave', -R * 0.7, -R * 0.2, 0));
+      rough = 0.35;
       break;
     }
     case 'arch': {
@@ -400,9 +406,10 @@ function blueprintFor(loc, rnd) {
       break;
     }
     case 'ribcage': {
-      coastline = blob(rnd, R, { elong: 1.5, rot: 0.4, wobble: 0.8 });
-      peaks.push(peak(-R * 0.3, R * 0.2, 120, 150));
-      features.push(feature('giant_ribcage', R * 0.15, -R * 0.15, 0.4, { length: 360, ribs: 9 }), feature('giant_skull', R * 0.45, -R * 0.45, 0.4), dock());
+      coastline = blob(rnd, R, { elong: 1.75, rot: 0.35, wobble: 0.7 });
+      peaks.push(peak(-R * 0.28, -R * 0.1, 150, 150), peak(R * 0.3, R * 0.05, 120, 140));
+      features.push(feature('giant_ribcage', 0, -R * 0.08, 0, { length: 420, ribs: 9 }), feature('giant_skull', 0, R * 0.55, 0.35),
+        feature('palm_grove', -R * 0.4, R * 0.2, 0), feature('cave', R * 0.45, -R * 0.35, 0), dock());
       break;
     }
     case 'beached_galleon': {
@@ -418,24 +425,169 @@ function blueprintFor(loc, rnd) {
       features.push(feature('lookout', 0, 0, 0), dock());
       break;
     }
-    case 'twin': {
+    case 'twin': { // twin jungle ridges joined by a high rope bridge over a mossy ravine
       const rot = rnd() * Math.PI;
       coastline = twinLobe(rnd, R, rot);
       const [ax, az] = polar(rot, R * 0.55);
-      peaks.push(peak(ax, az, 150, 150), peak(-ax, -az, 130, 140));
-      features.push(feature('rope_bridge', 0, 0, rot, { span: r1(R * 0.9) }), dock());
+      peaks.push(peak(ax, az, 290, R * 0.3), peak(-ax, -az, 260, R * 0.29));
+      features.push(feature('rope_bridge', 0, 0, rot, { span: r1(R * 0.9) }), feature('waterfall', 0, R * 0.1, rot + Math.PI),
+        feature('lookout', ax * 0.9, az * 0.9, 0), feature('palm_grove', -ax * 0.8, -az * 0.8, 0), feature('cave', 0, -R * 0.2, 0), dock());
+      rough = 1.05;
+      break;
+    }
+    case 'crescent_harbor': { // tight C enclosing a deep harbor, high west horn, low east spit
+      R = 410;
+      coastline = crescent(rnd, R, Math.PI, { gap: 0.34, inner: 0.36, innerShift: 0.22, pts: 34 });
+      peaks.push(peak(-R * 0.6, -R * 0.1, 310, R * 0.3), peak(R * 0.66, -R * 0.02, 75, R * 0.26), peak(0, -R * 0.72, 130, R * 0.24));
+      features.push(feature('harbor', 0, R * 0.12, Math.PI, { radius: r1(R * 0.34) }), feature('dock', 0, -R * 0.02, Math.PI),
+        feature('cave', -R * 0.6, -R * 0.35, 0), feature('palm_grove', R * 0.45, R * 0.2, 0),
+        feature('waterfall', -R * 0.5, -R * 0.55, Math.PI), feature('ruins', -R * 0.5, -R * 0.1, 0));
+      rough = 0.45;
+      break;
+    }
+    case 'three_lobed': { // three lobes joined by sandy trails, ruined watchtowers north and south
+      R = 430;
+      coastline = blob(rnd, R, { wobble: 1.45, pts: 30 });
+      peaks.push(peak(0, -R * 0.42, 190, R * 0.3), peak(-R * 0.44, R * 0.22, 165, R * 0.28), peak(R * 0.44, R * 0.26, 150, R * 0.28));
+      features.push(feature('ruins', 0, -R * 0.4, 0), feature('ruins', R * 0.1, R * 0.45, 0), feature('lookout', -R * 0.45, R * 0.12, 0),
+        feature('palm_grove', R * 0.24, R * 0.05, 0), feature('cave', R * 0.5, -R * 0.3, 0), feature('waterfall', 0, -R * 0.2, Math.PI * 0.2), dock());
+      rough = 1.1;
+      break;
+    }
+    case 'twin_headland': { // deep horseshoe between twin rocky headlands, lookout rock at the back
+      R = 410;
+      coastline = crescent(rnd, R, Math.PI, { gap: 0.42, inner: 0.4, innerShift: 0.24, pts: 30 });
+      peaks.push(peak(-R * 0.56, -R * 0.12, 300, R * 0.26), peak(R * 0.56, -R * 0.12, 280, R * 0.25), peak(R * 0.05, -R * 0.58, 140, R * 0.2));
+      features.push(feature('harbor', 0, R * 0.05, Math.PI, { radius: r1(R * 0.34) }), feature('lookout', 0, -R * 0.45, 0),
+        feature('palm_grove', R * 0.18, R * 0.28, 0), feature('palm_grove', -R * 0.2, R * 0.3, 0), feature('cave', -R * 0.55, -R * 0.4, 0), dock());
+      rough = 0.6;
+      break;
+    }
+    case 'terraced_isle': { // stepped grassy plateaus, cliff walkways, waterfall and tidepools
+      R = 430;
+      coastline = blob(rnd, R, { wobble: 1.0, elong: 1.1, pts: 24 });
+      peaks.push(peak(0, -R * 0.06, 390, R * 0.55), peak(-R * 0.4, R * 0.34, 210, R * 0.26));
+      features.push(feature('sky_bridge', 0, -R * 0.08, 0, { span: r1(R * 0.55) }), feature('waterfall', R * 0.42, 0, Math.PI / 2),
+        feature('tidepool', -R * 0.48, R * 0.22, 0), feature('tidepool', R * 0.5, R * 0.35, 0), feature('cave', 0, R * 0.42, 0),
+        feature('palm_grove', -R * 0.3, R * 0.4, 0), feature('lookout', R * 0.18, -R * 0.4, 0), dock());
+      profile = 'terrace'; rough = 0.9;
+      break;
+    }
+    case 'deep_cove': { // circular cove behind a narrow north channel, tiered jungle cliffs
+      R = 410;
+      coastline = crescent(rnd, R, Math.PI * 0.02, { gap: 0.1, inner: 0.2, innerShift: 0.0, pts: 36 });
+      peaks.push(peak(-R * 0.42, R * 0.2, 310, R * 0.3), peak(R * 0.42, R * 0.24, 280, R * 0.28), peak(0, R * 0.56, 180, R * 0.3));
+      features.push(feature('waterfall', 0, R * 0.22, Math.PI), feature('palm_grove', -R * 0.2, R * 0.5, 0),
+        feature('cave', R * 0.45, R * 0.05, 0), feature('dock', 0, R * 0.02, Math.PI), feature('ruins', -R * 0.35, R * 0.35, 0));
+      profile = 'terrace'; rough = 0.75;
+      break;
+    }
+    case 'mossy_peak': { // lush central peak, west waterfall and a skull-shaped outcrop
+      R = 400;
+      coastline = blob(rnd, R, { wobble: 0.95, pts: 22 });
+      peaks.push(peak(0, -R * 0.06, 360, R * 0.48), peak(R * 0.42, R * 0.3, 170, R * 0.24));
+      features.push(feature('waterfall', -R * 0.5, 0, -Math.PI / 2), feature('skull_rock', R * 0.3, R * 0.42, 0.6),
+        feature('palm_grove', -R * 0.28, R * 0.28, 0), feature('cave', 0, -R * 0.4, 0), dock());
+      rough = 0.8;
+      break;
+    }
+    case 'promontory': { // steep promontory tapering to a sandy southern spit with a lookout
+      R = 440;
+      coastline = blob(rnd, R, { elong: 2.3, rot: Math.PI * 0.5, wobble: 0.5, pts: 22 });
+      peaks.push(peak(0, -R * 0.42, 340, R * 0.28), peak(0, R * 0.06, 130, R * 0.22));
+      features.push(feature('lookout', 0, -R * 0.4, 0), feature('palm_grove', 0, R * 0.62, 0), feature('cave', 0, -R * 0.15, 0), dock());
+      profile = 'spires'; rough = 0.4;
+      break;
+    }
+    case 'isthmus': { // twin lobes joined by a sandy isthmus, ruined pillars and a wreck on the reef
+      R = 440;
+      const rot = Math.PI / 2;
+      coastline = twinLobe(rnd, R, rot);
+      const [ax, az] = polar(rot, R * 0.55), [bx, bz] = polar(rot + Math.PI, R * 0.55);
+      peaks.push(peak(ax, az, 210, R * 0.3), peak(bx, bz, 190, R * 0.28));
+      features.push(feature('ruins', 0, 0, 0), feature('ruins', bx * 0.6, bz * 0.6, 0),
+        feature('beached_galleon', ...polar(rot + Math.PI * 0.7, R * 0.98), 0.4, { length: 130 }),
+        feature('palm_grove', 0, R * 0.3, 0), feature('cave', ax * 0.8, az * 0.8, 0), dock());
+      rough = 0.55;
+      break;
+    }
+    case 'hollow_hill': { // tall limestone hill with a sea arch into a grassy grotto
+      R = 400;
+      coastline = blob(rnd, R, { wobble: 0.9, pts: 24 });
+      peaks.push(peak(0, -R * 0.1, 350, R * 0.6), peak(R * 0.44, R * 0.2, 190, R * 0.26));
+      features.push(feature('stone_arch', 0, R * 0.34, Math.PI, { span: 200, scale: 1.7 }), feature('cave', 0, R * 0.34, Math.PI),
+        feature('palm_grove', 0, -R * 0.02, 0), feature('waterfall', -R * 0.45, -R * 0.1, -Math.PI / 2), feature('ruins', R * 0.3, -R * 0.3, 0), dock());
+      profile = 'terrace'; rough = 0.8;
+      break;
+    }
+    case 'wreck_bay': { // wide sandbar bay with a huge tilted galleon in the shallows
+      R = 420;
+      coastline = crescent(rnd, R, Math.PI, { gap: 0.72, inner: 0.5, innerShift: 0.0, pts: 30 });
+      peaks.push(peak(-R * 0.6, -R * 0.42, 170, R * 0.3), peak(R * 0.6, -R * 0.42, 150, R * 0.28));
+      features.push(feature('bay', 0, R * 0.05, Math.PI, { radius: r1(R * 0.44) }),
+        feature('beached_galleon', 0, R * 0.06, 0.45, { length: 170 }), feature('shipwreck_debris', R * 0.2, R * 0.28, 0.8),
+        feature('palm_grove', -R * 0.35, -R * 0.1, 0), feature('dock', R * 0.5, -R * 0.1, Math.PI / 2));
+      rough = 0.4;
+      break;
+    }
+    case 'ringed_basin': { // ringed rocky rim around a sunken overgrown basin with ruins
+      R = 420;
+      coastline = blob(rnd, R, { wobble: 0.45, pts: 28 });
+      peaks.push(peak(0, 0, 210, R * 0.95), peak(-R * 0.6, 0, 240, R * 0.22), peak(R * 0.6, 0, 230, R * 0.22));
+      features.push(feature('lagoon', 0, 0, 0, { radius: r1(R * 0.34) }), feature('ruins', 0, 0, 0),
+        feature('palm_grove', -R * 0.22, -R * 0.14, 0), feature('cave', R * 0.62, 0, 0), feature('lookout', 0, -R * 0.62, 0), dock());
+      rough = 0.55;
+      break;
+    }
+    case 'cliff_arch': { // jagged northern ridge, sweeping arch over the eastern cove, catwalks
+      R = 410;
+      coastline = blob(rnd, R, { wobble: 1.15, pts: 22 });
+      peaks.push(peak(-R * 0.12, -R * 0.44, 340, R * 0.32), peak(R * 0.24, -R * 0.18, 265, R * 0.28), peak(-R * 0.4, 0, 180, R * 0.26));
+      features.push(feature('stone_arch', R * 0.5, R * 0.12, Math.PI * 0.55, { span: 220, scale: 1.9 }),
+        feature('sky_bridge', 0, -R * 0.28, 0, { span: r1(R * 0.6) }), feature('rope_bridge', -R * 0.2, -R * 0.05, 0, { span: r1(R * 0.4) }),
+        feature('palm_grove', R * 0.15, R * 0.35, 0), feature('cave', -R * 0.45, -R * 0.2, 0), dock());
+      profile = 'spires'; rough = 1.1;
+      break;
+    }
+    case 'basalt_spine': { // steep north-south basalt spine, sheer east cliffs, western landing
+      R = 430;
+      coastline = blob(rnd, R, { wobble: 0.6, elong: 1.55, rot: 0, pts: 22 });
+      peaks.push(peak(0, -R * 0.4, 390, R * 0.28), peak(0, 0, 340, R * 0.27), peak(0, R * 0.4, 310, R * 0.25));
+      features.push(feature('lookout', 0, -R * 0.4, 0), feature('palm_grove', -R * 0.62, 0, 0),
+        feature('cave', R * 0.5, -R * 0.1, 0), feature('geyser', R * 0.2, R * 0.3, 0), feature('dock', -R * 0.86, R * 0.05, -Math.PI / 2));
+      profile = 'basalt'; rough = 0.5;
+      break;
+    }
+    case 'dark_crag': { // jagged dark rock, high central crag, skull cliff and windy flats
+      R = 400;
+      coastline = blob(rnd, R, { wobble: 1.4, pts: 18 });
+      peaks.push(peak(0, -R * 0.1, 350, R * 0.28), peak(R * 0.35, R * 0.3, 150, R * 0.24));
+      features.push(feature('skull_rock', 0, -R * 0.1, 0), feature('ruins', R * 0.42, R * 0.28, 0),
+        feature('shipwreck_debris', -R * 0.45, R * 0.42, 0), feature('cave', -R * 0.3, -R * 0.4, 0), dock());
+      profile = 'basalt'; rough = 1.3;
+      break;
+    }
+    case 'sunken_grove': { // hollowed basin ringed by overhanging rims, gnarled grove inside
+      R = 410;
+      coastline = blob(rnd, R, { wobble: 1.05, pts: 24 });
+      peaks.push(peak(-R * 0.58, 0, 310, R * 0.3), peak(R * 0.58, 0, 290, R * 0.3), peak(0, R * 0.52, 200, R * 0.28));
+      features.push(feature('hollow', 0, 0, 0), feature('palm_grove', 0, 0.0, 0), feature('ruins', R * 0.28, -R * 0.18, 0),
+        feature('cave', 0, R * 0.5, 0), feature('waterfall', -R * 0.5, -R * 0.2, Math.PI * 0.5), dock());
+      profile = 'spires'; rough = 1.0;
       break;
     }
     case 'volcano':
     case 'volcano_ridge': {
       const ridge = loc.archetype === 'volcano_ridge';
-      coastline = blob(rnd, R, { elong: ridge ? 2 : 1, rot: rnd() * Math.PI, wobble: 1 });
+      coastline = blob(rnd, R, { elong: ridge ? 1.9 : 1, rot: rnd() * Math.PI, wobble: 1 });
       peaks.push(peak(0, 0, 300 + rnd() * 120, R * 0.55));
-      if (ridge) peaks.push(peak(R * 0.3, R * 0.2, 160, 130));
+      if (ridge) peaks.push(peak(R * 0.34, R * 0.2, 210, 130), peak(-R * 0.3, -R * 0.26, 180, 110));
       features.push(feature('caldera', 0, 0, 0, { radius: r1(R * 0.2) }));
-      const n = 2 + Math.floor(rnd() * 3);
+      const n = 3 + Math.floor(rnd() * 3);
       for (let i = 0; i < n; i++) { const h = rnd() * TAU; const [x, z] = polar(h, R * 0.45); features.push(feature('lava_flow', x, z, h, { length: r1(R * 0.4) })); }
-      features.push(feature('geyser', ...innerPoint(rnd, R, 0.6), 0), dock());
+      features.push(feature('geyser', ...innerPoint(rnd, R, 0.6), 0), feature('geyser', ...innerPoint(rnd, R, 0.5), 0),
+        feature('ash_field', ...innerPoint(rnd, R, 0.7), 0), dock());
+      rough = 1.15;
       break;
     }
     case 'volcanic_small': {

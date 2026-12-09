@@ -177,7 +177,11 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   function aerialPose() {
     const el = 1.08;
     const fovMin = Math.min(I.cam.fov, (2 * Math.atan(Math.tan((I.cam.fov * Math.PI) / 360) * I.cam.aspect) * 180) / Math.PI);
-    const d = (R * 1.12) / Math.sin((fovMin * Math.PI) / 360);
+    // Wide islands, outer reefs and docks must stay in frame: pad the framing radius by shape complexity.
+    const islets = (loc.blueprint.islets || []).length;
+    const peaks = (loc.blueprint.peaks || []).length;
+    const margin = 1.14 + (islets ? 0.4 : 0) + (peaks >= 3 ? 0.1 : peaks >= 2 ? 0.05 : 0) + (R > 400 ? 0.06 : 0);
+    const d = (R * margin) / Math.sin((fovMin * Math.PI) / 360);
     I.pose = { pos: new THREE.Vector3(Math.sin(I.rot) * d * Math.cos(el), d * Math.sin(el), Math.cos(I.rot) * d * Math.cos(el)), look: new THREE.Vector3(0, 0, 0) };
     if (!I.fly && !I.dig) { I.cam.position.copy(I.pose.pos); I.cam.lookAt(I.pose.look); }
   }

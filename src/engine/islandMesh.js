@@ -376,11 +376,18 @@ function featureMesh(loc, f, ctx) {
       break;
     }
     case 'lagoon': break; // carved by heightAt
-    case 'sea_arch': case 'stone_arch': { const s = f.type === 'sea_arch' ? 90 : 70; const a = arch(s, s * 0.9, s * 0.12, '#a69a84'); a.position.y = f.type === 'sea_arch' ? -ctx.ground - 6 : 0; g.add(a); break; }
+    case 'sea_arch': case 'stone_arch': {
+      const k = f.scale || 1;
+      const s = (f.type === 'sea_arch' ? 90 : 70) * k;
+      const a = arch(s, s * 0.9, s * 0.12, '#a69a84');
+      a.position.y = f.type === 'sea_arch' ? -ctx.ground - 6 : 0;
+      g.add(a);
+      break;
+    }
     case 'hollow': g.add(mesh(new THREE.SphereGeometry(40, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat('#7a6a54', { side: THREE.DoubleSide }), 0, 0, 0)); break;
     case 'giant_ribcage': g.add(ribcage(140, 40)); g.position.y = -ctx.ground - 4; break;
     case 'giant_skull': { g.add(ball(34, mat(BONE), 0, 18, 0, 1)); g.add(ball(9, mat('#1a1610'), -12, 22, -28), ball(9, mat('#1a1610'), 12, 22, -28)); g.add(box(44, 10, 30, mat(BONE), 0, -2, -26)); break; }
-    case 'beached_galleon': g.add(galleonWreck(90)); break;
+    case 'beached_galleon': { const w = galleonWreck(f.length || 90); w.scale.setScalar(1 + (f.length || 90) / 400); g.add(w); break; }
     case 'shipwreck_debris': for (let i = 0; i < 6; i++) { const b = box(4 + rnd() * 8, 2, 16 + rnd() * 20, mat(i % 2 ? DWOOD : WOOD), (rnd() - 0.5) * 50, 1, (rnd() - 0.5) * 50); b.rotation.set(rnd() * 0.6, rnd() * 3, rnd() * 0.4); g.add(b); } g.position.y = -ctx.ground; break;
     case 'lookout': { for (const [x, z] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) g.add(box(1.2, 28, 1.2, mat(DWOOD), x, 14, z)); g.add(box(14, 1.2, 14, mat(WOOD), 0, 28, 0)); const r = cone(11, 8, mat(ROOF), 0, 36, 0, 4); r.rotation.y = Math.PI / 4; g.add(r); break; }
     case 'caldera': {
