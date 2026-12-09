@@ -9,8 +9,9 @@
 import world from '../data/worldMap.json';
 import shipsData from '../data/ships.json';
 
-const STORAGE_KEY = 'keglords.state.v1';
-export const SCHEMA_VERSION = 1;
+const STORAGE_PREFIX = 'keglords.';
+export const SCHEMA_VERSION = 2;
+const STORAGE_KEY = `${STORAGE_PREFIX}state.v${SCHEMA_VERSION}`;
 const MAX_LOGS = 200;
 const MAX_HISTORY = 50;
 
@@ -117,6 +118,9 @@ const listeners = new Set();
 
 function migrate(raw) {
   if (!raw || raw.schema_version !== SCHEMA_VERSION) return createDefaultState();
+  // stale references to locations that no longer exist -> start fresh
+  const known = new Set(world.locations.map((l) => l.id));
+  if (!known.has(raw.guild?.home_outpost_id) || (raw.captain?.at_location && !known.has(raw.captain.at_location))) return createDefaultState();
   // shallow-fill any new keys added since the save was written
   const def = createDefaultState();
   for (const key of ['guild', 'captain', 'active_voyage']) raw[key] = { ...def[key], ...raw[key] };
@@ -127,8 +131,17 @@ function migrate(raw) {
   return raw;
 }
 
+/** Drop saves from older schema versions so the app starts clean at the home hideout. */
+function purgeStaleSaves() {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(STORAGE_PREFIX) && k !== STORAGE_KEY) localStorage.removeItem(k);
+  }
+}
+
 export function loadState() {
   try {
+    purgeStaleSaves();
     const txt = localStorage.getItem(STORAGE_KEY);
     state = migrate(txt ? JSON.parse(txt) : null);
   } catch {

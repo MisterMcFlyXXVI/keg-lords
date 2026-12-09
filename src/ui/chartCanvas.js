@@ -444,6 +444,7 @@ export function createChart(canvas, { onInspect, onWaypointsChange } = {}) {
     const s = cam.s;
     const showFeatures = s > 0.045;
     const labelAll = s > 0.03;
+    const labels = [];
     for (const l of world.locations) {
       const [x, y] = toScreen(l.x, l.z);
       const rr = l.radius * s;
@@ -506,15 +507,7 @@ export function createChart(canvas, { onInspect, onWaypointsChange } = {}) {
 
       const major = ['guild_hideout', 'outpost'].includes(l.type);
       if (labelAll || major || l.id === selectedId) {
-        ctx.font = `${major ? '700' : 'italic 600'} ${major ? 13 : 11}px Georgia, serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        const ly = y + Math.max(rr, iconSize) + 4;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(240,226,190,0.85)';
-        ctx.strokeText(l.name, x, ly);
-        ctx.fillStyle = INK;
-        ctx.fillText(l.name, x, ly);
+        labels.push({ l, x, y, gap: Math.max(rr, iconSize) + 4, major, selected: l.id === selectedId });
       }
       if (l.id === selectedId) {
         ctx.strokeStyle = '#b5483a';
@@ -523,6 +516,41 @@ export function createChart(canvas, { onInspect, onWaypointsChange } = {}) {
         ctx.beginPath(); ctx.arc(x, y, Math.max(rr + 8, 18), 0, TAU); ctx.stroke();
         ctx.setLineDash([]);
       }
+    }
+    placeLabels(labels);
+  }
+
+  // Greedy label placement: higher-priority names claim space first, each tries
+  // below / above / right / left of its island; minor names that can't fit are hidden.
+  const LABEL_PRIORITY = { guild_hideout: 0, outpost: 1, large_island: 2, seapost: 3, fort: 3, landmark: 3, uncharted: 3, phantom_fort: 4, small_island: 5, sunken_vault: 6, sunken_shrine: 6 };
+  function placeLabels(labels) {
+    labels.sort((a, b) => (b.selected - a.selected) || (LABEL_PRIORITY[a.l.type] - LABEL_PRIORITY[b.l.type]));
+    const placed = [];
+    const hits = (r) => placed.some((p) => r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y);
+    for (const lb of labels) {
+      const font = `${lb.major ? '700' : 'italic 600'} ${lb.major ? 13 : 11}px Georgia, serif`;
+      ctx.font = font;
+      const w = ctx.measureText(lb.l.name).width + 6;
+      const h = lb.major ? 16 : 14;
+      const spots = [
+        { x: lb.x - w / 2, y: lb.y + lb.gap },
+        { x: lb.x - w / 2, y: lb.y - lb.gap - h },
+        { x: lb.x + lb.gap, y: lb.y - h / 2 },
+        { x: lb.x - lb.gap - w, y: lb.y - h / 2 },
+      ];
+      let spot = spots.find((r) => !hits({ ...r, w, h }));
+      if (!spot) {
+        if (!lb.major && !lb.selected) continue;
+        spot = spots[0];
+      }
+      placed.push({ ...spot, w, h });
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(240,226,190,0.85)';
+      ctx.strokeText(lb.l.name, spot.x + 3, spot.y + 1);
+      ctx.fillStyle = INK;
+      ctx.fillText(lb.l.name, spot.x + 3, spot.y + 1);
     }
   }
 
