@@ -348,6 +348,12 @@ grant execute on function public.my_captain_id(), public.my_guild_id(), public.e
   public.crew_assist(uuid, text, jsonb), public.claim_wreck(uuid), public.sweep_wrecks()
   to authenticated;
 revoke execute on function public.new_invite_code() from public, anon;
+-- Supabase grants new functions to the signed-out "anon" role by default; the game never needs that.
+revoke execute on function public.my_captain_id(), public.my_guild_id(), public.ensure_captain(text),
+  public.create_guild(text, text, bigint, jsonb), public.join_guild(text, text), public.leave_guild(),
+  public.record_sale(integer, integer, integer, text, jsonb), public.upgrade_hideout(text, integer, bigint, integer),
+  public.crew_assist(uuid, text, jsonb), public.claim_wreck(uuid), public.sweep_wrecks()
+  from public, anon;
 
 grant select, insert, update on public.captains to authenticated;
 grant select on public.guilds to authenticated;
@@ -355,6 +361,8 @@ grant select, insert, update, delete on public.active_voyages to authenticated;
 grant select, insert on public.floating_wrecks to authenticated;
 grant select, insert on public.guild_logs to authenticated;
 grant select, delete on public.crew_actions to authenticated;
+-- Supabase also grants new tables to the signed-out "anon" role by default; take that away.
+revoke all on public.guilds, public.captains, public.active_voyages, public.floating_wrecks, public.guild_logs, public.crew_actions from anon;
 
 -- ───────────────────────────── Realtime ─────────────────────────────
 
