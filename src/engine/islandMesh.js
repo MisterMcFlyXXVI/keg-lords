@@ -17,47 +17,77 @@ import {
 const SUNKEN = new Set(['sunken_shrine', 'sunken_treasury']);
 const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-function terrainColor(pal, y, maxH, volcanic, rnd) {
+function terrainColor(pal, y, maxH, volcanic, x, z) {
   if (y < 3) return pal.shallows;
   if (y < 11) return pal.sand;
+  // patchy 60-unit colour cells (flat, blocky PS1 look) instead of long random slivers
+  const cell = Math.sin(Math.floor(x / 60) * 12.9898 + Math.floor(z / 60) * 78.233) * 43758.5453;
+  const n = cell - Math.floor(cell);
   const t = y / Math.max(40, maxH);
-  if (volcanic) return t > 0.75 ? '#3a2a26' : t > 0.4 ? pal.rock : rnd() < 0.5 ? '#4a3a32' : pal.grass;
+  if (volcanic) return t > 0.75 ? '#3a2a26' : t > 0.4 ? pal.rock : n < 0.5 ? '#4a3a32' : pal.grass;
   if (t > 0.78) return pal.rock;
-  if (t > 0.42) return rnd() < 0.6 ? pal.foliage : pal.grass;
-  return rnd() < 0.15 ? pal.foliage : pal.grass;
+  if (t > 0.42) return n < 0.6 ? pal.foliage : pal.grass;
+  return n < 0.15 ? pal.foliage : pal.grass;
 }
 
 /** Build the terrain mesh for one coastline polygon (dx/dz relative to island centre). */
 function terrainFor(loc, poly, pal, maxH, sink) {
-  const rnd = mulberry32(hashString(loc.id + poly.length));
-  const data = [];
-  for (const [x, z] of poly) data.push(x, z);
-  const holes = [];
-  // interior Steiner points on a jittered grid, kept clear of the shore
+  // Bowyer–Watson Delaunay over the boundary plus interior samples: well-shaped triangles,
+  // no fan slivers, no cracks, and real interior vertices for the peaks.
+  const pts = poly.map(([x, z]) => [x, z]);
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const [x, z] of poly) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const span = Math.max(maxX - minX, maxZ - minZ);
-  const step = Math.max(26, span / 18);
-  for (let x = minX + step / 2; x < maxX; x += step) for (let z = minZ + step / 2; z < maxZ; z += step) {
-    const px = x + (rnd() - 0.5) * step * 0.6, pz = z + (rnd() - 0.5) * step * 0.6;
-    if (!pointInPolygon(px, pz, poly)) continue;
-    let near = Infinity;
-    for (let i = 0; i < poly.length; i += 2) near = Math.min(near, Math.hypot(poly[i][0] - px, poly[i][1] - pz));
-    if (near < step * 0.45) continue;
-    holes.push(data.length / 2); data.push(px, pz);
+  const step = Math.max(30, Math.max(maxX - minX, maxZ - minZ) / 18);
+  const jr = mulberry32(hashString(loc.id + poly.length));
+  for (let x = minX + step * 0.5; x < maxX; x += step) for (let z = minZ + step * 0.5; z < maxZ; z += step) {
+    const px = x + (jr() - 0.5) * step * 0.5, pz = z + (jr() - 0.5) * step * 0.5;
+    if (pointInPolygon(px, pz, poly)) pts.push([px, pz]);
   }
-  const tris = earcut(data, holes, 2);
-  const n = data.length / 2;
-  const hs = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
+  const npts = pts.length;
+  const m = Math.max(maxX - minX, maxZ - minZ) * 4;
+  const scx = (minX + maxX) / 2, scz = (minZ + maxZ) / 2;
+  const P = [...pts, [scx - m, scz - m], [scx + m, scz - m], [scx, scz + m]];
+  let tlist = [[P.length - 3, P.length - 2, P.length - 1]];
+  const inCirc = (t, p) => {
+    const [ax, az] = P[t[0]], [bx, bz] = P[t[1]], [cx2, cz2] = P[t[2]];
+    const d = 2 * (ax * (bz - cz2) + bx * (cz2 - az) + cx2 * (az - bz));
+    if (Math.abs(d) < 1e-9) return false;
+    const ux = ((ax * ax + az * az) * (bz - cz2) + (bx * bx + bz * bz) * (cz2 - az) + (cx2 * cx2 + cz2 * cz2) * (az - bz)) / d;
+    const uz = ((ax * ax + az * az) * (cx2 - bx) + (bx * bx + bz * bz) * (ax - cx2) + (cx2 * cx2 + cz2 * cz2) * (bx - ax)) / d;
+    const r2 = (ax - ux) ** 2 + (az - uz) ** 2;
+    return (p[0] - ux) ** 2 + (p[1] - uz) ** 2 < r2 - 1e-6;
+  };
+  for (let i = 0; i < npts; i++) {
+    const edges = new Map();
+    for (let ti = tlist.length - 1; ti >= 0; ti--) {
+      const t = tlist[ti];
+      if (!inCirc(t, P[i])) continue;
+      for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) {
+        const k = a < b ? `${a},${b}` : `${b},${a}`;
+        if (edges.has(k)) edges.set(k, null); else edges.set(k, [a, b]);
+      }
+      tlist.splice(ti, 1);
+    }
+    for (const e of edges.values()) if (e) tlist.push([e[0], e[1], i]);
+  }
+  const tris = [];
+  for (const t of tlist) {
+    if (t.some((i) => i >= npts)) continue;
+    const cx3 = (P[t[0]][0] + P[t[1]][0] + P[t[2]][0]) / 3;
+    const cz3 = (P[t[0]][1] + P[t[1]][1] + P[t[2]][1]) / 3;
+    if (!pointInPolygon(cx3, cz3, poly)) continue;
+    tris.push(t[0], t[1], t[2]);
+  }
+  const hs = new Float32Array(npts);
+  for (let i = 0; i < npts; i++) {
     if (i < poly.length) { hs[i] = 1.5; continue; }
-    const h = heightAt(loc, data[i * 2], data[i * 2 + 1]);
-    hs[i] = h < 0 ? -6 : h + (rnd() - 0.5) * Math.min(8, h * 0.15);
+    const h = heightAt(loc, pts[i][0], pts[i][1]);
+    hs[i] = h < 0 ? -6 : h;
   }
   const pos = [];
   for (let i = 0; i < tris.length; i += 3) {
-    // earcut gives CCW in (x,z); for +y normals we need (x,z)->(x,y,z) winding reversed
-    for (const k of [tris[i], tris[i + 2], tris[i + 1]]) pos.push(data[k * 2], hs[k] - sink, data[k * 2 + 1]);
+    // CCW in (x,z); for +y normals the (x,z)->(x,y,z) winding must be reversed
+    for (const k of [tris[i], tris[i + 2], tris[i + 1]]) pos.push(pts[k][0], hs[k] - sink, pts[k][1]);
   }
   // skirt down to the seabed so the island never floats
   for (let i = 0; i < poly.length; i++) {
@@ -73,23 +103,42 @@ function terrainFor(loc, poly, pal, maxH, sink) {
     const ux = a[i + 3] - a[i], uz = a[i + 5] - a[i + 2], vx = a[i + 6] - a[i], vz = a[i + 8] - a[i + 2];
     if (ux * vz - uz * vx > 0) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; }
   }
-  const fr = mulberry32(hashString(loc.id) ^ 77);
-  return new THREE.Mesh(colorFaces(geo, (x, y) => terrainColor(pal, y + sink, maxH, loc.volcanic, fr)), vcol);
+  // Smooth per-vertex palette colours (flat-shaded normals): no hard bands or sliver stripes.
+  const pp = geo.attributes.position;
+  const cols = new Float32Array(pp.count * 3);
+  const tint = new THREE.Color();
+  for (let i = 0; i < pp.count; i++) {
+    tint.set(terrainColor(pal, pp.getY(i) + sink, maxH, loc.volcanic, pp.getX(i), pp.getZ(i)));
+    cols[i * 3] = tint.r; cols[i * 3 + 1] = tint.g; cols[i * 3 + 2] = tint.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, vcol);
 }
 
-/** Translucent shoal ring around the coastline, seen through the semi-transparent sea. */
+/** Two-tone reef apron: pale turquoise sandbar flat at y = -1.5, then a deeper shelf. */
 function shoalFor(poly, pal) {
-  const outer = offsetPolygon(poly, 70, outwardNormals(poly));
+  // radial scale about the centroid keeps the apron clean on concave shorelines
+  let sx = 0, sz = 0;
+  for (const [x, z] of poly) { sx += x; sz += z; }
+  const mx = sx / poly.length, mz = sz / poly.length;
+  const grow = (k) => poly.map(([x, z]) => [mx + (x - mx) * k, mz + (z - mz) * k]);
+  const flat = grow(1.2);
+  const outer = grow(1.44);
   const pos = [];
   for (let i = 0; i < poly.length; i++) {
     const j = (i + 1) % poly.length;
-    const a = [poly[i][0], -2, poly[i][1]], b = [poly[j][0], -2, poly[j][1]], c = [outer[j][0], -14, outer[j][1]], d = [outer[i][0], -14, outer[i][1]];
+    const a = [poly[i][0], -1.5, poly[i][1]], b = [poly[j][0], -1.5, poly[j][1]];
+    const c = [flat[j][0], -1.5, flat[j][1]], d = [flat[i][0], -1.5, flat[i][1]];
     pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const e = [flat[j][0], -1.5, flat[j][1]], f = [flat[i][0], -1.5, flat[i][1]];
+      const g1 = [outer[j][0], -13, outer[j][1]], h1 = [outer[i][0], -13, outer[i][1]];
+    pos.push(...f, ...e, ...g1, ...f, ...g1, ...h1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat(pal.shallows, { side: THREE.DoubleSide }));
+  return new THREE.Mesh(geo, mat('#bfeee0', { side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
 }
 
 // ───────────────────────────── Feature props ─────────────────────────────
@@ -309,7 +358,21 @@ function featureMesh(loc, f, ctx) {
       g.add(cyl(60, 62, 2, mat('#c9b48a'), 0, 1, 40, 10));
       break;
     }
-    case 'dock': g.add(dock(R > 400 ? 90 : 60)); g.position.y = -ctx.ground; break;
+    case 'dock': g.add(dock(f.length || (R > 400 ? 90 : 60))); g.position.y = -ctx.ground; break;
+    case 'pier': { // long pier with driven pilings and an optional west side-platform shack
+      const len = f.length || 80;
+      g.add(box(8.5, 1.2, len, mat(WOOD), 0, 1.6, 0));
+      for (let z = -len / 2; z <= len / 2 + 1; z += 11) for (const x of [-4.2, 4.2]) g.add(cyl(0.7, 0.7, 16, mat(DWOOD), x, -3.2, z, 4));
+      if (f.side) {
+        const sl = f.side;
+        g.add(box(sl, 1.2, 9, mat(WOOD), -sl / 2 - 4, 1.6, len * 0.16));
+        for (const dx of [-sl * 0.9, -sl * 0.45]) for (const dz of [-3.6, 3.6]) g.add(cyl(0.7, 0.7, 16, mat(DWOOD), dx - 4, -3.2, len * 0.16 + dz, 4));
+        const shack = hut(16, 12, 9, '#9a7550', ROOF); shack.position.set(-sl - 10, 2.2, len * 0.16); g.add(shack);
+      }
+      g.add(lanternPost('#ffb347', 9).translateZ(-len / 2 + 4).translateX(3.6));
+      g.position.y = -ctx.ground;
+      break;
+    }
     case 'wood_bridge': { // low plank walkway linking islets across the shallows
       const len = f.length || 120, n = Math.max(4, Math.round(len / 11));
       for (let i = 0; i < n; i++) g.add(box(9, 1, len / n + 0.6, mat(i % 2 ? WOOD : '#8e6a44'), 0, 0.8, -len / 2 + (i + 0.5) * (len / n)));
@@ -317,10 +380,16 @@ function featureMesh(loc, f, ctx) {
       g.position.y = -ctx.ground + 1.6;
       break;
     }
-    case 'boulder': { // rounded low-poly granite mass
-      const r = f.radius || 22;
-      const b = mesh(new THREE.IcosahedronGeometry(r, 1), mat(f.color || '#b9b0a0'), 0, r * 0.45, 0);
-      b.scale.set(1.1, 0.72, 0.95); b.rotation.y = rnd() * 3; g.add(b);
+    case 'boulder': { // rounded granite mass; f.height lifts it into a tall vertical dome monolith
+      const r = f.radius || 22, h = f.height || r * 1.35, col = f.color || '#b9b0a0';
+      if (h > r * 2.2) {
+        g.add(cyl(r * 0.82, r, h * 0.6, mat(col), 0, h * 0.3, 0, 7));
+        g.add(cyl(r * 0.7, r * 0.82, h * 0.28, mat(col), 0, h * 0.74, 0, 7));
+        g.add(cone(r * 0.7, h * 0.16, mat(col), 0, h * 0.96, 0, 7));
+      } else {
+        const b = mesh(new THREE.IcosahedronGeometry(r, 1), mat(col), 0, h * 0.5, 0);
+        b.scale.set(1.05, h / (2 * r), 0.9); b.rotation.y = rnd() * 3; g.add(b);
+      }
       break;
     }
     case 'lantern_post': g.add(lanternPost(ctx.flameColor || '#ffb347', 14)); break;
@@ -433,6 +502,8 @@ function featureMesh(loc, f, ctx) {
     case 'mer_statue': { g.add(cyl(3, 4, 16, mat('#6a9a9a'), 0, 8, 0, 6), ball(4, mat('#6a9a9a'), 0, 20, 0), cone(5, 10, mat('#5a8a8a'), 0, 2, 4, 4).rotateX(0.6)); g.add(cyl(0.4, 0.4, 24, mat('#c9a227'), 5, 12, 0, 4)); g.position.y = -ctx.ground; break; }
     default: g.add(box(6, 6, 6, mat(STONE), 0, 3, 0));
   }
+  // Outpost buildings read at island scale: tavern, shipwright, stalls and watchtowers x2.5
+  if (loc.type === 'outpost' && (f.type === 'tavern' || f.type === 'shipwright' || f.type === 'merchant_stall' || f.type === 'lookout')) g.scale.setScalar(2.5);
   return g;
 }
 

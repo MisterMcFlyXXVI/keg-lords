@@ -2964,42 +2964,54 @@
      ],
      [
       79,
-      -293
+      -290
      ],
      [
-      136,
-      -321
+      144,
+      -327
      ],
      [
-      236,
-      -329
+      216,
+      -347
      ],
      [
-      321,
-      -314
+      279,
+      -341
      ],
      [
-      379,
-      -279
+      330,
+      -327
      ],
      [
-      400,
-      -207
+      367,
+      -299
      ],
      [
-      364,
-      -150
+      390,
+      -259
      ],
      [
-      300,
-      -121
+      373,
+      -219
      ],
      [
-      236,
-      -100
+      330,
+      -193
      ],
      [
-      214,
+      287,
+      -173
+     ],
+     [
+      256,
+      -139
+     ],
+     [
+      239,
+      -96
+     ],
+     [
+      219,
       -36
      ],
      [
@@ -3159,7 +3171,24 @@
       "dx": -193,
       "dz": 90,
       "heading": 0,
-      "radius": 78
+      "radius": 60,
+      "height": 172
+     },
+     {
+      "type": "boulder",
+      "dx": -259,
+      "dz": 124,
+      "heading": 0,
+      "radius": 34,
+      "height": 104
+     },
+     {
+      "type": "boulder",
+      "dx": 161,
+      "dz": 173,
+      "heading": 0,
+      "radius": 54,
+      "height": 86
      },
      {
       "type": "boulder",
@@ -3211,56 +3240,82 @@
       "radius": 36
      },
      {
-      "type": "dock",
-      "dx": -150,
-      "dz": 414,
-      "heading": 3.142
-     },
-     {
-      "type": "dock",
-      "dx": -653,
-      "dz": 210,
-      "heading": 3.142
-     },
-     {
-      "type": "dock",
-      "dx": 390,
-      "dz": 539,
-      "heading": 3.142
-     },
-     {
-      "type": "dock",
-      "dx": 544,
-      "dz": -27,
-      "heading": 3.142
+      "type": "wood_bridge",
+      "dx": -189,
+      "dz": -297,
+      "heading": 3.015,
+      "length": 158
      },
      {
       "type": "wood_bridge",
-      "dx": -181,
-      "dz": -321,
+      "dx": 432,
+      "dz": -80,
+      "heading": 1.556,
+      "length": 135
+     },
+     {
+      "type": "wood_bridge",
+      "dx": 64,
+      "dz": 338,
+      "heading": -0.139,
+      "length": 43
+     },
+     {
+      "type": "pier",
+      "dx": 314,
+      "dz": 327,
       "heading": 0,
-      "length": 150
+      "length": 68
      },
      {
-      "type": "wood_bridge",
-      "dx": 329,
-      "dz": 401,
-      "heading": 1.25,
-      "length": 130
+      "type": "pier",
+      "dx": 323,
+      "dz": 445,
+      "heading": 0,
+      "length": 69
      },
      {
-      "type": "wood_bridge",
-      "dx": 444,
-      "dz": -16,
-      "heading": 1.95,
-      "length": 150
+      "type": "pier",
+      "dx": -7,
+      "dz": 430,
+      "heading": 0,
+      "length": 212,
+      "side": 62
      },
      {
-      "type": "wood_bridge",
-      "dx": 79,
-      "dz": 319,
+      "type": "pier",
+      "dx": 420,
+      "dz": 144,
       "heading": 1.571,
-      "length": 90
+      "length": 134
+     },
+     {
+      "type": "pier",
+      "dx": -315,
+      "dz": -496,
+      "heading": -1.513,
+      "length": 103
+     },
+     {
+      "type": "pier",
+      "dx": 393,
+      "dz": 542,
+      "heading": 0,
+      "length": 103
+     },
+     {
+      "type": "pier",
+      "dx": -650,
+      "dz": 244,
+      "heading": 0,
+      "length": 80
+     },
+     {
+      "type": "pier",
+      "dx": 543,
+      "dz": -3,
+      "heading": 0,
+      "length": 72
      },
      {
       "type": "palm_grove",

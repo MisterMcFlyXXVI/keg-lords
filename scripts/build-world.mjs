@@ -440,8 +440,13 @@ function blueprintFor(loc, rnd) {
       const k = R / 280, cx = 705, cz = 525;
       const P = ([x, z]) => [r1((x - cx) * k), r1((z - cz) * k)];
       const tr = (pts) => pts.map(P);
-      coastline = tr([[560, 340], [620, 360], [660, 350], [720, 345], [760, 320], [800, 300], [870, 295], [930, 305],
-        [970, 330], [985, 380], [960, 420], [915, 440], [870, 455], [855, 500], [895, 530], [935, 565], [950, 620],
+      // endpoint-to-endpoint props: the deck length and heading come from the shoreline points
+      const span = (type, x1, z1, x2, z2, extra = {}) => {
+        const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
+        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), ...extra });
+      };
+      coastline = tr([[560, 340], [620, 360], [660, 350], [720, 345], [760, 322], [806, 296], [856, 282], [900, 286],
+        [936, 296], [962, 316], [978, 344], [966, 372], [936, 390], [906, 404], [884, 428], [872, 458], [858, 500], [895, 530], [935, 565], [950, 620],
         [940, 670], [910, 710], [860, 725], [820, 740], [770, 750], [720, 755], [670, 740], [620, 755], [570, 750],
         [520, 735], [480, 705], [445, 660], [425, 610], [425, 560], [445, 510], [480, 475], [520, 455], [550, 420], [560, 380]]);
       extraIslets = [
@@ -460,14 +465,16 @@ function blueprintFor(loc, rnd) {
         feature('tavern', ...P([722, 578]), Math.PI), feature('shipwright', ...P([800, 652]), 0.4),
         feature('merchant_stall', ...P([762, 700]), 0.2), feature('lookout', ...P([866, 372]), 0),
         feature('lookout', ...P([966, 860]), 0), feature('lantern_post', ...P([1010, 470]), 0),
-        feature('boulder', ...P([570, 588]), 0, { radius: 78 }), feature('boulder', ...P([658, 700]), 0, { radius: 30 }),
+        feature('boulder', ...P([570, 588]), 0, { radius: 60, height: 172 }), feature('boulder', ...P([524, 612]), 0, { radius: 34, height: 104 }),
+        feature('boulder', ...P([818, 646]), 0, { radius: 54, height: 86 }), feature('boulder', ...P([658, 700]), 0, { radius: 30 }),
         feature('boulder', ...P([498, 662]), 0, { radius: 26 }), feature('boulder', ...P([834, 556]), 0, { radius: 22 }),
         feature('boulder', ...P([950, 134]), 0, { radius: 34 }), feature('boulder', ...P([968, 862]), 0, { radius: 26 }),
         feature('boulder', ...P([252, 620]), 0, { radius: 30 }), feature('boulder', ...P([1116, 632]), 0, { radius: 36 }),
-        feature('dock', ...P([600, 815]), Math.PI), feature('dock', ...P([248, 672]), Math.PI),
-        feature('dock', ...P([978, 902]), Math.PI), feature('dock', ...P([1086, 506]), Math.PI),
-        feature('wood_bridge', ...P([578, 300]), 0, { length: 150 }), feature('wood_bridge', ...P([935, 806]), 1.25, { length: 130 }),
-        feature('wood_bridge', ...P([1016, 514]), 1.95, { length: 150 }), feature('wood_bridge', ...P([760, 748]), Math.PI / 2, { length: 90 }),
+        span('wood_bridge', 566, 372, 580, 262), span('wood_bridge', 960, 468, 1054, 470),
+        span('wood_bridge', 752, 746, 748, 776), span('pier', 925, 730, 925, 778), span('pier', 931, 812, 931, 860),
+        span('pier', 700, 752, 700, 900, { side: 62 }), span('pier', 952, 626, 1046, 626),
+        span('pier', 520, 176, 448, 180), span('pier', 980, 868, 980, 940),
+        span('pier', 250, 668, 250, 724), span('pier', 1085, 498, 1085, 548),
         feature('palm_grove', ...P([580, 190]), 0), feature('palm_grove', ...P([965, 875]), 0),
         feature('palm_grove', ...P([600, 420]), 0), feature('palm_grove', ...P([790, 610]), 0),
         feature('lantern_post', ...P([700, 780]), 0),

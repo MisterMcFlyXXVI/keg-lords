@@ -1102,6 +1102,9 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     tileScreen(c, r) { return project(tilePos(c, r, S.grid.N).setY(0.6)); },
     render(t, dt, ctx) {
       if (!scn) return;
+      // keep the camera aspect locked to the real canvas box (layout can settle after first resize)
+      const cv = renderer.domElement;
+      if (cv.clientWidth && cv.clientHeight && (cv.clientWidth !== W.w || cv.clientHeight !== W.h)) resize(cv.clientWidth, cv.clientHeight);
       if (mode === 'island') updateIsland(t, dt);
       else if (mode === 'arena') updateArena(t, dt, ctx.st, ctx.phased);
       else if (mode === 'shrine') updateShrine(t, dt, ctx.wet, ctx.solved);
