@@ -19,6 +19,7 @@ import { buildShip } from '../engine/shipMesh.js';
 import { heightAt } from '../core/islandShape.js';
 import { mat, glow, box, cyl, cone, ball, mesh, colorFaces, disposeTree } from '../engine/lowpoly.js';
 import { mulberry32, hashString, clamp } from '../core/mathUtil.js';
+import { islandFlora, islandCritters, totemPole, cliffPainting, hasShoreLoot, shoreLoot, updateLoot } from '../engine/islandLife.js';
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -357,8 +358,33 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       for (let i = 0; i < 10; i++) at(mossyBoulder(rnd, 1.2 + rnd() * 2.4, pal.rock, pal.foliage), 11 + rnd() * 16, -18 - rnd() * 90);
       for (let i = 0; i < 30; i++) { const tuft = cone(0.45, 1.3, mat(i % 2 ? pal.grass : pal.foliage), 0, 0.6, 0, 3); at(tuft, 6.5 + rnd() * 20, -4 - rnd() * 80); }
     }
+    // region flora, tribal totems, cliff paintings, wildlife and washed-up treasure
+    A.life = null; A.flora = null; A.torches = []; A.loot = []; A.waterfalls = [];
+    if (!fort) {
+      const beach = () => { const z = -8 - rnd() * 110; const x = Math.max(shoreX(z) + 2, 8) + rnd() * 20; return [x, z]; };
+      const nearBeach = () => { const z = -12 - rnd() * 36; const x = Math.max(shoreX(z) + 4, 10) + rnd() * 9; return [x, z]; };
+      const flora = islandFlora({ regionId: loc.region, volcanic, rnd, groundAt: groundY, sample: beach, count: 0.8 });
+      s.add(flora.group); A.flora = flora;
+      const life = islandCritters({
+        regionId: loc.region, volcanic, rnd, groundAt: groundY, sample: nearBeach, shoreX, maxH: 40,
+        scale: 1.35, k9: loc.id === 'uncharted_k9', anchor: loc.id === 'uncharted_k9' ? { x: -7.5, z: -28 } : null,
+      });
+      s.add(life.group); A.life = life;
+      for (let i = 0; i < 2; i++) {
+        const x = 13 + i * 11 + rnd() * 4, z = -26 - i * 20;
+        const tp = totemPole(rnd); tp.position.set(x, groundY(x, z), z); tp.rotation.y = rnd() * Math.PI * 2; tp.scale.setScalar(0.45);
+        props.add(tp); A.torches.push(tp);
+      }
+      const px = 30 + rnd() * 8, pz = -72 - rnd() * 30;
+      const paint = cliffPainting(rnd); paint.position.set(px, groundY(px, pz) - 1, pz); paint.rotation.y = -Math.PI / 2; props.add(paint);
+      if (hasShoreLoot(loc, seed)) {
+        const z = -16 - rnd() * 60, x = shoreX(z) + 1.4 + rnd() * 2;
+        const loot = shoreLoot(rnd); loot.position.set(x, Math.max(0.2, groundY(x, z)), z); loot.rotation.y = rnd() * Math.PI * 2;
+        props.add(loot); A.loot.push(loot);
+      }
+    }
     // landmark from this island's blueprint (sea arch, ruined battlements, beached galleon...)
-    const LM = ['sea_arch', 'stone_arch', 'ruined_battlement', 'beached_galleon', 'shipwreck_debris', 'skull_rock', 'lookout', 'fort_battlement', 'collapsed_tower', 'giant_skull', 'lantern_tower', 'skull_tower', 'ruins'];
+    const LM = ['sea_arch', 'stone_arch', 'ruined_battlement', 'beached_galleon', 'shipwreck_debris', 'skull_rock', 'lookout', 'fort_battlement', 'collapsed_tower', 'giant_skull', 'lantern_tower', 'skull_tower', 'ruins', 'waterfall'];
     const feats = (loc.blueprint.features || []).filter((f) => LM.includes(f.type));
     if (!feats.length && !volcanic) feats.push({ type: 'sea_arch' });
     if (!feats.some((f) => f.type === 'beached_galleon' || f.type === 'shipwreck_debris') && !fort) feats.push({ type: 'shipwreck_debris' });
@@ -372,6 +398,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       prop.scale.setScalar(inWater ? 0.9 : 0.6);
       prop.rotation.y = rnd() * Math.PI;
       props.add(prop);
+      if (prop.userData.water) A.waterfalls.push(prop);
     }
     // campfire
     A.fire = campfire(fort ? '#7dffd8' : '#ffd27a');
@@ -779,6 +806,17 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     A.scene.traverse((o) => { if (o.userData.sway) o.userData.sway.rotation.z = Math.sin(t * 1.1 + o.userData.phase) * 0.06; });
     const f = A.fire; f.userData.flame.scale.set(1 + Math.sin(t * 13) * 0.1, 1 + Math.sin(t * 17) * 0.18, 1); f.userData.light.intensity = 16 + Math.sin(t * 23) * 4 + Math.sin(t * 7) * 3;
     for (const a of A.anim) if (a.lava) a.lava.material.color.setHSL(0.05 + Math.sin(t * 2 + a.ph) * 0.02, 1, 0.5 + Math.sin(t * 3 + a.ph) * 0.08);
+    A.life?.update(t, A.cam.position);
+    A.flora?.update?.(t);
+    for (const tr of A.torches) if (tr.userData.flame) tr.userData.flame.scale.set(1 + Math.sin(t * 9 + tr.position.x) * 0.15, 1 + Math.sin(t * 13 + tr.position.z) * 0.22, 1);
+    for (const lt of A.loot) updateLoot(lt, t);
+    for (const wf of A.waterfalls) {
+      const u = wf.userData.water;
+      u.tex.offset.y = -((t * 0.5) % 1);
+      u.pool.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
+      u.pool.material.opacity = 0.45 + Math.sin(t * 4) * 0.12;
+      u.drops.children.forEach((d, i) => { d.position.y = 3 + ((t * 16 + i * 9) % 52); d.scale.y = 1 + Math.sin(t * 12 + i) * 0.35; });
+    }
     if (A.embers) for (const e of A.embers) { e.position.y += dt * 2.4; e.position.x += Math.sin(t + e.position.z) * dt; if (e.position.y > 30) e.position.y = 0; }
     A.hitStop = Math.max(0, A.hitStop - dt);
     syncFoes(st.foes, dt, performance.now(), phased);

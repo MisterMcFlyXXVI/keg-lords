@@ -998,7 +998,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     ocean.geometry.computeVertexNormals();
 
     // islands animate
-    for (const [, isl] of islands) isl.userData.update?.(t);
+    for (const [, isl] of islands) isl.userData.update?.(t, camera.position);
 
     // beacons on the horizon (bearing true, distance clamped)
     for (const [, b] of beacons) {
