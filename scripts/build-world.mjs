@@ -124,7 +124,7 @@ const TABLE = [
   ['L-14', null, 'The Broken Crown Bastion', 'landmark', 'ruined_sea_fort'],
   ['K-9', 'uncharted_k9', 'Uncharted Islet (K-9)', 'uncharted', 'memorial'],
   // Outposts
-  ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'horseshoe'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'sanctuary_cove'],
+  ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'gilded_sands'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'sanctuary_cove'],
   ['J-18', 'brasswick_landing', 'Plunderer\'s Outpost', 'outpost', 'terraced_mountain'],
   ['Q-17', 'saltmarrow_port', 'Elder Spire Outpost', 'outpost', 'twin_spires_outpost'], ['R-8', 'grimtide_haven', 'Galleon\'s Rest', 'outpost', 'galleon_perch'],
   ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost', 'l_headland'],
@@ -480,6 +480,45 @@ function blueprintFor(loc, rnd) {
         feature('lantern_post', ...P([700, 780]), 0),
       );
       rough = 0.25;
+      break;
+    }
+    case 'gilded_sands': { // hand-traced from the Gilded Sands chart: four sand islets in a horseshoe ring
+      R = 430;
+      const k = R / 360, cx = 540, cz = 290;
+      const P = ([x, z]) => [r1((x - cx) * k), r1((z - cz) * k)];
+      const tr = (pts) => pts.map(P);
+      const span = (type, x1, z1, x2, z2, extra = {}) => {
+        const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
+        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), ...extra });
+      };
+      coastline = tr([[195, 95], [250, 70], [320, 60], [380, 80], [410, 130], [405, 190], [370, 230], [330, 255],
+        [300, 320], [260, 345], [215, 330], [190, 270], [185, 200], [180, 140]]);
+      extraIslets = [
+        tr([[445, 300], [480, 285], [530, 280], [575, 295], [605, 320], [615, 355], [600, 390], [560, 410], [510, 415], [470, 400], [445, 370], [435, 335]]),
+        tr([[760, 200], [800, 185], [850, 195], [880, 230], [885, 300], [870, 360], [840, 400], [800, 420], [765, 405], [745, 360], [740, 300], [745, 240]]),
+        tr([[235, 390], [270, 375], [305, 385], [330, 415], [335, 455], [320, 500], [285, 520], [250, 510], [230, 475], [225, 430]]),
+      ];
+      peaks.push(peak(...P([310, 160]), 34, 130), peak(...P([250, 250]), 26, 90), peak(...P([525, 350]), 16, 110),
+        peak(...P([810, 300]), 22, 100), peak(...P([262, 450]), 28, 100));
+      features.push(
+        feature('tavern', ...P([530, 348]), Math.PI * 0.5), feature('merchant_stall', ...P([566, 318]), 0.3),
+        feature('lookout', ...P([492, 312]), 0),
+        feature('tavern', ...P([330, 112]), 0.2), feature('merchant_stall', ...P([296, 222]), 0),
+        feature('tavern', ...P([818, 246]), Math.PI), feature('merchant_stall', ...P([790, 322]), 0),
+        feature('tavern', ...P([282, 424]), Math.PI * 0.5),
+        feature('boulder', ...P([250, 244]), 0, { radius: 46, height: 62 }), feature('boulder', ...P([212, 288]), 0, { radius: 26, height: 30 }),
+        feature('boulder', ...P([472, 342]), 0, { radius: 28, height: 36 }), feature('boulder', ...P([586, 382]), 0, { radius: 22, height: 26 }),
+        feature('boulder', ...P([800, 356]), 0, { radius: 30, height: 38 }), feature('boulder', ...P([262, 462]), 0, { radius: 46, height: 64 }),
+        feature('boulder', ...P([456, 250]), 0, { radius: 16, height: 18 }), feature('boulder', ...P([690, 250]), 0, { radius: 14, height: 16 }),
+        span('wood_bridge', 340, 255, 458, 302), span('wood_bridge', 610, 352, 748, 378),
+        span('wood_bridge', 332, 420, 452, 392),
+        span('pier', 238, 72, 186, 24), span('pier', 882, 340, 962, 340),
+        span('pier', 860, 404, 868, 466), span('pier', 232, 452, 152, 430),
+        feature('palm_grove', ...P([360, 150]), 0), feature('palm_grove', ...P([560, 300]), 0),
+        feature('palm_grove', ...P([820, 300]), 0), feature('palm_grove', ...P([290, 480]), 0),
+        feature('palm_grove', ...P([230, 200]), 0),
+      );
+      rough = 0.3;
       break;
     }
     case 'crescent_harbor': { // tight C enclosing a deep harbor, high west horn, low east spit
