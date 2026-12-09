@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import worldMap from '../data/worldMap.json';
 import { buildIsland, featureProp } from '../engine/islandMesh.js';
 import { buildShip } from '../engine/shipMesh.js';
-import { heightAt } from '../core/islandShape.js';
+import { allCoastlines, heightAt } from '../core/islandShape.js';
 import { mat, glow, box, cyl, cone, ball, mesh, colorFaces, disposeTree } from '../engine/lowpoly.js';
 import { mulberry32, hashString, clamp } from '../core/mathUtil.js';
 import { islandFlora, islandCritters, totemPole, cliffPainting, hasShoreLoot, shoreLoot, updateLoot } from '../engine/islandLife.js';
@@ -177,11 +177,10 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   function aerialPose() {
     const el = 1.08;
     const fovMin = Math.min(I.cam.fov, (2 * Math.atan(Math.tan((I.cam.fov * Math.PI) / 360) * I.cam.aspect) * 180) / Math.PI);
-    // Wide islands, outer reefs and docks must stay in frame: pad the framing radius by shape complexity.
-    const islets = (loc.blueprint.islets || []).length;
-    const peaks = (loc.blueprint.peaks || []).length;
-    const margin = 1.14 + (islets ? 0.4 : 0) + (peaks >= 3 ? 0.1 : peaks >= 2 ? 0.05 : 0) + (R > 400 ? 0.06 : 0);
-    const d = (R * margin) / Math.sin((fovMin * Math.PI) / 360);
+    // Frame from the real layout extent (all coastlines), so ring islands sit tight and reefs stay in shot.
+    let extent = R * 0.9;
+    for (const poly of allCoastlines(loc)) for (const [x, z] of poly) extent = Math.max(extent, Math.hypot(x, z));
+    const d = (extent * 1.16) / Math.sin((fovMin * Math.PI) / 360);
     I.pose = { pos: new THREE.Vector3(Math.sin(I.rot) * d * Math.cos(el), d * Math.sin(el), Math.cos(I.rot) * d * Math.cos(el)), look: new THREE.Vector3(0, 0, 0) };
     if (!I.fly && !I.dig) { I.cam.position.copy(I.pose.pos); I.cam.lookAt(I.pose.look); }
   }

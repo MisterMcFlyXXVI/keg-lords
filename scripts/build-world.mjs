@@ -443,7 +443,7 @@ function blueprintFor(loc, rnd) {
       // endpoint-to-endpoint props: the deck length and heading come from the shoreline points
       const span = (type, x1, z1, x2, z2, extra = {}) => {
         const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
-        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), ...extra });
+        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), from: [ax, az], to: [bx, bz], ...extra });
       };
       coastline = tr([[560, 340], [620, 360], [660, 350], [720, 345], [760, 322], [806, 296], [856, 282], [900, 286],
         [936, 296], [962, 316], [978, 344], [966, 372], [936, 390], [906, 404], [884, 428], [872, 458], [858, 500], [895, 530], [935, 565], [950, 620],
@@ -489,7 +489,7 @@ function blueprintFor(loc, rnd) {
       const tr = (pts) => pts.map(P);
       const span = (type, x1, z1, x2, z2, extra = {}) => {
         const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
-        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), ...extra });
+        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), from: [ax, az], to: [bx, bz], ...extra });
       };
       coastline = tr([[195, 95], [250, 70], [320, 60], [380, 80], [410, 130], [405, 190], [370, 230], [330, 255],
         [300, 320], [260, 345], [215, 330], [190, 270], [185, 200], [180, 140]]);

@@ -359,25 +359,41 @@ function featureMesh(loc, f, ctx) {
       break;
     }
     case 'dock': g.add(dock(f.length || (R > 400 ? 90 : 60))); g.position.y = -ctx.ground; break;
-    case 'pier': { // long pier with driven pilings and an optional west side-platform shack
+    case 'pier': { // wide pier with driven pilings, handrails and an optional west side-platform shack
       const len = f.length || 80;
-      g.add(box(8.5, 1.2, len, mat(WOOD), 0, 1.6, 0));
-      for (let z = -len / 2; z <= len / 2 + 1; z += 11) for (const x of [-4.2, 4.2]) g.add(cyl(0.7, 0.7, 16, mat(DWOOD), x, -3.2, z, 4));
+      g.add(box(11, 1.6, len, mat(WOOD), 0, 1.2, 0));
+      for (const x of [-5, 5]) g.add(box(1.4, 1.2, len, mat(DWOOD), x, 0.1, 0));
+      for (let z = -len / 2; z <= len / 2 + 1; z += 12) for (const x of [-5, 5]) g.add(box(1.6, 30, 1.6, mat(DWOOD), x, -14, z));
+      const posts = Math.max(1, Math.round(len / 22));
+      for (let i = 0; i <= posts; i++) {
+        const z = -len / 2 + (i / posts) * len;
+        for (const x of [-5.2, 5.2]) g.add(box(1.2, 7, 1.2, mat(DWOOD), x, 5.4, z));
+        g.add(box(10.8, 0.7, 0.8, mat('#c9b890'), 0, 9, z));
+      }
       if (f.side) {
         const sl = f.side;
-        g.add(box(sl, 1.2, 9, mat(WOOD), -sl / 2 - 4, 1.6, len * 0.16));
-        for (const dx of [-sl * 0.9, -sl * 0.45]) for (const dz of [-3.6, 3.6]) g.add(cyl(0.7, 0.7, 16, mat(DWOOD), dx - 4, -3.2, len * 0.16 + dz, 4));
-        const shack = hut(16, 12, 9, '#9a7550', ROOF); shack.position.set(-sl - 10, 2.2, len * 0.16); g.add(shack);
+        g.add(box(sl, 1.6, 10, mat(WOOD), -sl / 2 - 5, 1.2, len * 0.16));
+        for (const dx of [-sl * 0.9, -sl * 0.45]) for (const dz of [-4, 4]) g.add(box(1.6, 30, 1.6, mat(DWOOD), dx - 5, -14, len * 0.16 + dz));
+        const shack = hut(16, 12, 9, '#9a7550', ROOF); shack.position.set(-sl - 11, 2.4, len * 0.16); g.add(shack);
       }
       g.add(lanternPost('#ffb347', 9).translateZ(-len / 2 + 4).translateX(3.6));
-      g.position.y = -ctx.ground;
+      g.position.y = -ctx.ground + 1.4;
       break;
     }
-    case 'wood_bridge': { // low plank walkway linking islets across the shallows
-      const len = f.length || 120, n = Math.max(4, Math.round(len / 11));
-      for (let i = 0; i < n; i++) g.add(box(9, 1, len / n + 0.6, mat(i % 2 ? WOOD : '#8e6a44'), 0, 0.8, -len / 2 + (i + 0.5) * (len / n)));
-      for (let i = 0; i <= 3; i++) { const z = -len / 2 + (i / 3) * len; for (const x of [-4.6, 4.6]) g.add(box(1.2, 7, 1.2, mat(DWOOD), x, -1.2, z)); }
-      g.position.y = -ctx.ground + 1.6;
+    case 'wood_bridge': { // chunky trestle walkway: wide deck, stringers, handrails, pilings to the seabed
+      const len = f.length || 120, n = Math.max(4, Math.round(len / 12));
+      for (let i = 0; i < n; i++) g.add(box(12, 1.6, len / n + 1.2, mat(i % 2 ? WOOD : '#8e6a44'), 0, 1.2, -len / 2 + (i + 0.5) * (len / n)));
+      for (const x of [-5.4, 5.4]) g.add(box(1.6, 1.4, len, mat(DWOOD), x, 0.1, 0));
+      const posts = Math.max(2, Math.round(len / 26));
+      for (let i = 0; i <= posts; i++) {
+        const z = -len / 2 + (i / posts) * len;
+        for (const x of [-5.4, 5.4]) {
+          g.add(box(1.5, 30, 1.5, mat(DWOOD), x, -14, z));
+          g.add(box(1.2, 9, 1.2, mat(DWOOD), x, 6.4, z));
+        }
+        g.add(box(11.6, 0.8, 0.9, mat('#c9b890'), 0, 10.4, z));
+      }
+      g.position.y = -ctx.ground + 1.4;
       break;
     }
     case 'boulder': { // rounded granite mass; f.height lifts it into a tall vertical dome monolith
@@ -486,7 +502,7 @@ function featureMesh(loc, f, ctx) {
     case 'merchant_stall': for (let i = 0; i < 3; i++) { const s = new THREE.Group(); s.add(box(10, 4, 6, mat(WOOD), 0, 2, 0)); for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) s.add(box(0.5, 9, 0.5, mat(DWOOD), x, 4.5, z)); s.add(box(12, 0.4, 8, mat(['#b3261e', '#2a6a9a', '#c9a227'][i]), 0, 9, 0)); s.position.x = i * 16 - 16; g.add(s); } break;
     case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
     case 'harbor': case 'bay': break;
-    case 'palm_grove': for (let i = 0; i < 7; i++) { const p = palm(rnd); p.position.set((rnd() - 0.5) * 70, 0, (rnd() - 0.5) * 70); p.userData.relGround = true; g.add(p); } break;
+    case 'palm_grove': for (let i = 0; i < 10; i++) { const p = palm(rnd); p.position.set((rnd() - 0.5) * 80, 0, (rnd() - 0.5) * 80); p.userData.relGround = true; g.add(p); } break;
     case 'cave': { g.add(ball(26, mat('#6a6052'), 0, 8, 0, 0)); g.add(box(14, 14, 4, mat('#120e0a'), 0, 6, -24)); break; }
     case 'smuggler_cave': { g.add(ball(22, mat('#5a5246'), 0, 6, 0, 0)); g.add(box(12, 12, 4, mat('#120e0a'), 0, 5, -20)); g.add(lanternPost('#ffb347', 6).translateZ(-26).translateX(8)); break; }
     case 'ruins': for (let i = 0; i < 6; i++) g.add(box(5, 6 + rnd() * 16, 5, mat(STONE), (rnd() - 0.5) * 60, 4, (rnd() - 0.5) * 60)); break;
@@ -532,7 +548,15 @@ export function buildIsland(loc, region, opts = {}) {
     let ground = heightAt(loc, f.dx, f.dz);
     ground = ground < 0 ? 0 : ground - sink;
     const m = featureMesh(loc, f, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
-    m.position.x += f.dx; m.position.z += f.dz; m.position.y += Math.max(0, ground);
+    m.position.x += f.dx; m.position.z += f.dz;
+    if (f.from && f.to) {
+      // decks meet the higher bank, so no bridge or pier floats off a sloped beach
+      const ya = Math.max(0, heightAt(loc, f.from[0], f.from[1]));
+      const yb = Math.max(0, heightAt(loc, f.to[0], f.to[1]));
+      m.position.y = Math.max(ya, yb) - 1.4;
+    } else {
+      m.position.y += Math.max(0, ground);
+    }
     m.rotation.y = -(f.heading || 0);
     // palms sit on the terrain individually
     m.children.forEach((c) => { if (c.userData.relGround) c.position.y = Math.max(0, heightAt(loc, f.dx + c.position.x, f.dz + c.position.z)) - Math.max(0, ground); });
@@ -543,13 +567,25 @@ export function buildIsland(loc, region, opts = {}) {
   // scatter palms/rocks on non-volcanic islands
   const rnd = mulberry32(hashString(loc.id) ^ 0x51);
   const R = loc.blueprint.radius || 300;
-  const count = sunken ? 0 : Math.round(R / 22);
+  const count = sunken ? 0 : Math.round(R / 16);
   for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * 0.9, x = Math.cos(a) * r, z = Math.sin(a) * r;
     const h = heightAt(loc, x, z);
     if (h < 6 || h > maxH * 0.7) continue;
     if (loc.volcanic) { const rk = cone(4 + rnd() * 5, 6 + rnd() * 8, mat('#3a3230'), x, h + 2, z, 4); root.add(rk); continue; }
     const p = palm(rnd, 0.8 + rnd() * 0.5); p.position.set(x, h - 1, z); root.add(p);
+  }
+  // low boulders breaking the surface across the reef flats
+  const wet = Math.round(R / 40);
+  const coast = allCoastlines(loc);
+  for (let i = 0; i < wet; i++) {
+    const a = rnd() * Math.PI * 2, rr = R * (1.02 + rnd() * 0.45);
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if (coast.some((c) => pointInPolygon(x, z, c))) continue;
+    const s2 = 4 + rnd() * 8;
+    const rk = mesh(new THREE.IcosahedronGeometry(s2, 0), mat(pal.rock || '#8a867a'), x, -1.6 + s2 * 0.25, z);
+    rk.rotation.set(rnd(), rnd(), rnd());
+    root.add(rk);
   }
 
   // region flora, wildlife, carved totems, cliff paintings and washed-up shoreline loot
