@@ -17,10 +17,22 @@ import {
 } from './navigation.js';
 import { getStorm, stormIntensityAt, eruptionHazardAt, getVolcanoState, getWorldEvents } from './weather.js';
 import { hashString, hash01, hashInts, mulberry32, clamp, CELL } from './mathUtil.js';
+import petsData from '../data/pets.json';
+import shipsData from '../data/ships.json';
+
+/** Find a pet variant (and its species/breed) by variant id. */
+export function findPet(variantId) {
+  if (!variantId) return null;
+  for (const [speciesId, sp] of Object.entries(petsData.species))
+    for (const [breedId, br] of Object.entries(sp.breeds))
+      for (const v of br.variants) if (v.id === variantId) return { ...v, species: speciesId, breed: breedId, breedName: br.name, speciesName: sp.name, perk: sp.perk };
+  return null;
+}
+export const petPerk = (captain) => findPet(captain?.pet)?.perk || null;
 
 const CHECK_MS = 30_000;
 const MAX_EVENTS = 40;
-const BASE_SUPPLIES = { planks: 10, cannonballs: 20, bananas: 6 };
+const BASE_SUPPLIES = { planks: 10, bananas: 6 };
 const PATCH_PLANKS = 3;
 const MAX_ACTIVE_CONTRACTS = 3;
 
@@ -63,9 +75,15 @@ export function makeItem(defId, rnd = Math.random) {
   };
 }
 
-/** Speed / hull modifiers from what's on deck (cursed chests). */
-export function cargoModifiers(cargo) {
-  const mods = { speedMultiplier: 1, hullDrainPerMin: 0, wobbleDeg: 0, wrath: [], kegs: [] };
+/** Speed / hull modifiers from what's on deck (cursed chests), the ship's pet and the food buff. */
+export function cargoModifiers(cargo, captain = getCaptain(), t = Date.now()) {
+  const mods = { speedMultiplier: 1, hullDrainPerMin: 0, hullRegenPerMin: 0, wobbleDeg: 0, wrath: [], kegs: [] };
+  const buff = captain?.food_buff;
+  if (buff && buff.expires_at > t) {
+    mods.speedMultiplier *= buff.speed_multiplier || 1;
+    mods.hullRegenPerMin += buff.hull_regen_per_min || 0;
+  }
+  const perk = petPerk(captain);
   for (const it of cargo) {
     const def = ITEM_DEFS[it.def_id];
     if (it.explosive) mods.kegs.push(it);
@@ -75,6 +93,7 @@ export function cargoModifiers(cargo) {
     if (def.effect.helm_wobble_deg) mods.wobbleDeg += def.effect.helm_wobble_deg;
     if (def.curse === 'rage') mods.wrath.push(it);
   }
+  if (perk?.type === 'hull_drain_reduction') mods.hullDrainPerMin *= 1 - perk.value;
   return mods;
 }
 
@@ -242,7 +261,7 @@ export function tick(now = Date.now()) {
     const storm = getStorm(tw);
     const s = stormIntensityAt(pos.x, pos.z, tw, storm);
     v.storm_peak = Math.max(v.storm_peak || 0, s);
-    const mods = cargoModifiers(cargo);
+    const mods = cargoModifiers(cargo, captain, tw);
 
     // Storm: hull wear and lightning on gunpowder kegs.
     if (s > 0) {
@@ -264,8 +283,9 @@ export function tick(now = Date.now()) {
       hull -= 40 * hz;
       if (hash01(voySeed, w, 77) < 0.2 * hz) pushEvent(v, 'eruption', 'Volcanic bombs splash around the hull!', tw);
     }
-    // Curse of Sorrows: the hull slowly floods.
+    // Curse of Sorrows: the hull slowly floods. Hearty food slowly mends it.
     if (mods.hullDrainPerMin) hull -= mods.hullDrainPerMin * (CHECK_MS / 60_000);
+    if (mods.hullRegenPerMin) hull = Math.min(maxHull(captain), hull + mods.hullRegenPerMin * (CHECK_MS / 60_000));
     // Curse of Rage: deck fires, which may set off powder.
     for (const chest of mods.wrath) {
       const eff = ITEM_DEFS[chest.def_id].effect;
@@ -320,6 +340,36 @@ export function tick(now = Date.now()) {
   return getState().voyages[v.id];
 }
 
+/**
+ * Look ahead along the current plan and report gunpowder kegs that WILL be struck by lightning
+ * in the next `lookaheadMs`. Hazards are hash-deterministic, which is what lets a ship's dog bark
+ * a warning before it happens (and gives the crew time to drop the keg off the stern).
+ */
+export function predictKegStrikes(lookaheadMs = 60_000, now = Date.now()) {
+  const v = getActiveVoyage();
+  if (!v || v.status !== 'sailing') return [];
+  const captain = getCaptain();
+  const kegs = captain.deck_cargo.filter((i) => i.explosive);
+  if (!kegs.length) return [];
+  const pace = SAIL_PACES[v.pace];
+  const voySeed = hashString(v.id);
+  const out = [];
+  const w0 = Math.floor(now / CHECK_MS) + 1;
+  const w1 = Math.floor(Math.min(now + lookaheadMs, v.plan.eta) / CHECK_MS);
+  for (let w = w0; w <= w1; w++) {
+    const tw = w * CHECK_MS;
+    const pos = positionOnPlan(v.plan, tw);
+    const s = stormIntensityAt(pos.x, pos.z, tw);
+    if (s <= 0) continue;
+    for (const keg of kegs) {
+      const def = ITEM_DEFS[keg.def_id];
+      const p = def.lightning_strike_chance_per_check * s * (0.4 + 0.6 * pace.storm_hull_risk);
+      if (hash01(voySeed, hashString(keg.uid), w) < p) out.push({ keg, at: tw });
+    }
+  }
+  return out;
+}
+
 /** Patch the hull during distress (costs planks) and carry on sailing. */
 export function patchHull() {
   const v = getActiveVoyage();
@@ -360,7 +410,8 @@ function sink(v, t) {
     cc.active_voyage_id = null;
     cc.docked_at = home.id;
     cc.position = { x: dp.x, z: dp.z, heading: Math.PI };
-    cc.supplies = { ...BASE_SUPPLIES };
+    for (const [k, n] of Object.entries(BASE_SUPPLIES)) cc.supplies[k] = n;
+    cc.supplies.ammo = Object.fromEntries(Object.entries(shipsData.ammo).map(([k, a]) => [k, a.start]));
   }, 'sunk');
   insertLog({ kind: 'sunk', message: `${v.ship_name} sank with ${lost} item${lost === 1 ? '' : 's'} aboard. The crew washed up at ${home.name}.` });
   return getState().voyages[v.id];
@@ -378,7 +429,9 @@ function finishVoyage(v, pos, status, t = Date.now()) {
     if (dest?.tradeable) {
       // Shipwright & chandler at port: hull repaired, supplies restocked.
       cc.hull_hp = null;
-      cc.supplies = { ...BASE_SUPPLIES, ...Object.fromEntries(Object.entries(cc.supplies).map(([k, n]) => [k, Math.max(n, BASE_SUPPLIES[k] ?? n)])) };
+      for (const [k, n] of Object.entries(BASE_SUPPLIES)) cc.supplies[k] = Math.max(cc.supplies[k] ?? 0, n);
+      cc.supplies.ammo ??= {};
+      for (const [k, a] of Object.entries(shipsData.ammo)) cc.supplies.ammo[k] = Math.max(cc.supplies.ammo[k] ?? 0, a.start);
     }
   }, status);
   insertLog({

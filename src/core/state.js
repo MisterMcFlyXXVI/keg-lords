@@ -12,6 +12,8 @@
 
 import worldMap from '../data/worldMap.json';
 import contractsData from '../data/contracts.json';
+import cosmeticsData from '../data/shipCosmetics.json';
+import shipsData from '../data/ships.json';
 
 const STORAGE_KEY = 'keglords.v1';
 const SCHEMA_VERSION = 1;
@@ -53,7 +55,7 @@ function seedState() {
         reputation: Object.fromEntries(Object.keys(contractsData.trading_companies).map((k) => [k, 0])),
         active_ship_type: 'sloop',
         ship_name: 'Unnamed Sloop',
-        ship_cosmetics: { hull: 'weathered_oak', deck_fittings: 'brass_basic', sails: 'patched_canvas', figurehead: 'none' },
+        ship_cosmetics: { hull: 'deckhand', deck_fittings: 'deckhand', sails: 'deckhand', figurehead: 'deckhand' },
         lantern_flame: 'amber',
         emissary_flag: null,
         pet: null,
@@ -63,7 +65,7 @@ function seedState() {
         position: homeDock(),
         hull_hp: null, // null = full hull for the active ship
         deck_cargo: [], // physical items on deck — worth nothing until sold at port
-        supplies: { planks: 10, cannonballs: 20, bananas: 6 },
+        supplies: { planks: 10, bananas: 6 },
         active_contracts: [],
         active_voyage_id: null,
         updated_at: now,
@@ -82,14 +84,40 @@ function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.schema_version === SCHEMA_VERSION) return parsed;
+      if (parsed.schema_version === SCHEMA_VERSION) return migrate(parsed);
     }
   } catch (e) {
     console.warn('[state] failed to load, starting fresh', e);
   }
-  const fresh = seedState();
+  const fresh = migrate(seedState());
   localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
   return fresh;
+}
+
+/**
+ * Fill in fields added after a save was created (Phase 2: cosmetics, pets, ammo, galley).
+ * Mirrors what a Supabase column default / migration would do.
+ */
+function migrate(st) {
+  const starterSets = cosmeticsData.sets.filter((x) => x.starter).map((x) => x.id);
+  const setIds = new Set(cosmeticsData.sets.map((x) => x.id));
+  const ammoStart = Object.fromEntries(Object.entries(shipsData.ammo).map(([k, a]) => [k, a.start]));
+  for (const c of Object.values(st.captains)) {
+    c.unlocked_cosmetics ??= [...starterSets];
+    c.unlocked_flames ??= cosmeticsData.lantern_flames.filter((f) => f.starter).map((f) => f.id);
+    c.unlocked_pets ??= [];
+    c.ship_cosmetics ??= {};
+    for (const slot of cosmeticsData.slots) if (!setIds.has(c.ship_cosmetics[slot])) c.ship_cosmetics[slot] = starterSets[0];
+    if (c.pet != null && typeof c.pet !== 'string') c.pet = null; // pet = variant id
+    c.supplies ??= {};
+    c.supplies.ammo ??= ammoStart;
+    delete c.supplies.cannonballs;
+    c.supplies.pantry ??= { ...shipsData.galley.pantry_start };
+    c.food_buff ??= null;
+    c.station ??= 'helm';
+  }
+  for (const g of Object.values(st.guilds)) g.hideout_upgrades ??= { tavern: 1, drydock: 1, beacon: 1, armory: 1, menagerie: 0 };
+  return st;
 }
 
 function persist() {

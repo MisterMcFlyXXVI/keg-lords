@@ -3,7 +3,7 @@
 //
 // All location, company and item display names come from the JSON data files.
 
-import shipsData from '../data/ships.json';
+import cosmeticsData from '../data/shipCosmetics.json';
 import worldMap from '../data/worldMap.json';
 import contractsData from '../data/contracts.json';
 import { createSeaChart } from './chartCanvas.js';
@@ -22,6 +22,11 @@ import {
 } from '../core/voyageEngine.js';
 import { getWeatherSnapshot, getVolcanoState } from '../core/weather.js';
 import { worldToGrid, CELL } from '../core/mathUtil.js';
+import {
+  SETS, FLAMES, COSMETIC_SLOTS, isSetOwned, buyCosmeticSet, equipCosmetic, equipFullSet, buyFlame, equipFlame,
+  allPetVariants, buyPet, equipPet, raiseEmissary, legendProgress, meetsRequirement,
+} from '../core/shipyard.js';
+import { npcListHtml, hydratePortraits, openDialogue, wingVisual } from './npcPanel.js';
 
 // ───────────────────────────── tiny DOM helpers ─────────────────────────────
 
@@ -80,11 +85,7 @@ export function mountHud(root) {
         <button class="dock-banner oak" id="dock-banner"></button>
       </section>
       <section class="view view--deck" data-view="deck">
-        <div class="deck-placeholder parchment-card">
-          <h2>3D Deck</h2>
-          <p>The low-poly deck, sails and island terrain arrive in Phase 2. Island shapes are already shared with the Sea Chart, so what you see on the chart is exactly what you'll sail past.</p>
-          <div id="deck-telemetry"></div>
-        </div>
+        <div class="deck3d" id="deck3d"><div class="deck3d__loading parchment-card">Hoisting the sails…</div></div>
       </section>
       <section class="view view--port" data-view="port"><div class="scroll" id="port-view"></div></section>
       <section class="view view--crew" data-view="crew"><div class="scroll" id="crew-view"></div></section>
@@ -146,6 +147,7 @@ export function mountHud(root) {
     if (id === 'port') renderPortView();
     if (id === 'crew') renderCrewView();
     if (id === 'chart') chart.invalidate();
+    if (id === 'deck') openDeck(); else deck3d?.hide();
     if (ui.drawerOpen) setDrawer(false);
     haptic();
   }
@@ -281,7 +283,7 @@ export function mountHud(root) {
     const status = v ? getVoyageStatus() : null;
     const pos = status ? status.position : c.position;
     const ship = {
-      x: pos.x, z: pos.z, heading: pos.heading ?? 0,
+      x: pos.x, z: pos.z, heading: pos.heading ?? 0, docked_at: v ? null : c.docked_at,
       sailing: v?.status === 'sailing', distressed: v?.status === 'distressed', wobbleDeg: status?.wobble_deg || 0,
     };
     let route = null;
@@ -497,7 +499,7 @@ export function mountHud(root) {
         const lvl = g.hideout_upgrades[key] ?? 0;
         const maxed = lvl >= def.max_level;
         const cost = upgradeCost(key, lvl);
-        return `<div class="upgrade"><div><strong>${esc(def.label)}</strong> <span class="pips">${Array.from({ length: def.max_level }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${esc(def.blurb)}</p></div>
+        return `<div class="upgrade"><div><strong>${esc(def.label)}</strong> <span class="pips">${Array.from({ length: def.max_level }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${esc(def.blurb)}</p><p class="wing-visual">${esc(wingVisual(key, lvl))}${maxed ? '' : ` → next: ${esc(wingVisual(key, lvl + 1))}`}</p></div>
           <button class="btn-brass" data-up="${key}" ${maxed || g.treasury_gold < cost ? 'disabled' : ''}>${maxed ? 'Max' : gold(cost)}</button></div>`;
       }).join('')}
       <h4 class="subhead">Guild log</h4>
@@ -558,9 +560,12 @@ export function mountHud(root) {
           </div>
           ${here ? '' : `<p class="muted">${getActiveVoyage() ? 'You are at sea.' : 'You are anchored at sea.'} Showing the hideout's boards. Dock somewhere to trade.</p>`}
         </section>
+        ${npcListHtml(here || home) ? `<section class="parchment-card"><div class="port-head__kicker">Faces ${here ? 'at port' : 'at the hideout'}</div>${npcListHtml(here || home)}<div id="dialogue-host"></div></section>` : ''}
         <section class="parchment-card" id="port-inline">${portContent(target, ui.portTab || 'sell')}</section>
       </div>`;
     bindPortContent($('#port-inline'), target, renderPortView);
+    hydratePortraits(el);
+    el.querySelectorAll('[data-npc]').forEach((b) => (b.onclick = () => openDialogue($('#dialogue-host'), b.dataset.npc, { toast, onChange: () => { renderTopbar(); } })));
   }
 
   // ───────────────────────────── Ship & Crew tab ─────────────────────────────
@@ -568,15 +573,21 @@ export function mountHud(root) {
   function renderCrewView() {
     const el = $('#crew-view');
     const c = getCaptain();
-    const cos = shipsData.cosmetics;
     const spec = SHIPS[c.active_ship_type];
-    const select = (field, list, value, path) => `<label class="field"><span>${field}</span><select data-field="${path}">${list.map((o) => `<option value="${esc(o.id)}" ${o.id === (value ?? '') ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`;
+    ui.cosSlot ||= 'hull';
+    ui.cosTier ||= 'all';
+    const lp = legendProgress(c);
+    const swatch = (p) => `<span class="swatch">${['primaryHex', 'secondaryHex', 'trimHex', 'glowHex'].map((k) => `<i style="background:${p[k]}"></i>`).join('')}</span>`;
+    const lockTxt = (req) => { const r = meetsRequirement(req); return r.ok ? '' : `<small class="lock">🔒 ${esc(r.reason)}</small>`; };
+    const sets = cosmeticsData.sets.filter((x) => ui.cosTier === 'all' || x.tier === ui.cosTier);
+    const pets = allPetVariants();
+    const species = [...new Set(pets.map((p) => p.species))];
     el.innerHTML = `
       <div class="card-stack">
         <section class="parchment-card">
-          <div class="port-head__kicker">Captain</div>
+          <div class="port-head__kicker">Captain${lp.isLegend ? ' · Keg Legend' : ''}</div>
           <label class="field"><span>Name</span><input data-text="name" value="${esc(c.name)}" maxlength="24" autocomplete="off"/></label>
-          <label class="field"><span>Ship name</span><input data-text="ship_name" value="${esc(c.ship_name)}" maxlength="32" autocomplete="off"/></label>
+          <label class="field"><span>Ship name (painted on the stern)</span><input data-text="ship_name" value="${esc(c.ship_name)}" maxlength="22" autocomplete="off"/></label>
           <div class="split">
             <div><span>Gold</span><strong>${gold(c.gold)}</strong></div>
             <div><span>Hull</span><strong>${Math.round(currentHull(c))}/${maxHull(c)}</strong></div>
@@ -593,33 +604,69 @@ export function mountHud(root) {
             </button>`).join('')}</div>
         </section>
         <section class="parchment-card">
+          <div class="port-head__kicker">Shipwright · mix any set in each of the 4 slots</div>
+          <div class="equipped">${COSMETIC_SLOTS.map((slot) => { const set = SETS[c.ship_cosmetics[slot]]; return `<button class="equipped__slot${ui.cosSlot === slot ? ' is-on' : ''}" data-slot="${slot}"><span>${esc(cosmeticsData.slot_labels[slot])}</span>${swatch(set.palette)}<b>${esc(set.name)}</b></button>`; }).join('')}</div>
+          <div class="seg seg--scroll">${['all', ...Object.keys(cosmeticsData.tiers)].map((t) => `<button data-tier="${t}" class="${ui.cosTier === t ? 'is-active' : ''}">${esc(t === 'all' ? 'All' : cosmeticsData.tiers[t])}</button>`).join('')}</div>
+          <ul class="cos-list">${sets.map((x) => {
+            const owned = isSetOwned(x.id);
+            const worn = c.ship_cosmetics[ui.cosSlot] === x.id;
+            return `<li class="cos${owned ? ' is-owned' : ''}">
+              ${swatch(x.palette)}
+              <div class="cos__txt"><strong>${esc(x.name)}</strong><small>${esc(x.blurb)}</small><small class="muted">Sail emblem: ${esc(x.sail_emblem.replace(/_/g, ' '))} · Figurehead: ${esc(x.figurehead.replace(/_/g, ' '))}</small>${owned ? '' : lockTxt(x.requires)}</div>
+              <div class="cos__btns">${owned
+                ? `<button class="btn-brass" data-equip="${x.id}" ${worn ? 'disabled' : ''}>${worn ? 'Equipped' : `Equip ${esc(cosmeticsData.slot_labels[ui.cosSlot])}`}</button><button class="btn-link" data-equip-all="${x.id}">Full set</button>`
+                : `<button class="btn-brass" data-buy-set="${x.id}" ${c.gold >= x.price_gold && meetsRequirement(x.requires).ok ? '' : 'disabled'}>${gold(x.price_gold)}</button>`}</div>
+            </li>`;
+          }).join('')}</ul>
+        </section>
+        <section class="parchment-card">
+          <div class="port-head__kicker">Lantern flames</div>
+          <div class="flames">${Object.values(FLAMES).map((f) => {
+            const owned = c.unlocked_flames.includes(f.id), on = c.lantern_flame === f.id;
+            return `<button class="flame${on ? ' is-on' : ''}" ${owned ? `data-flame="${f.id}"` : `data-buy-flame="${f.id}"`} ${!owned && (c.gold < f.price_gold || !meetsRequirement(f.requires).ok) ? 'disabled' : ''}><i style="--flame:${f.color}"></i><b>${esc(f.name)}</b><small>${owned ? (on ? 'Lit' : 'Light') : `${f.price_gold}g${meetsRequirement(f.requires).ok ? '' : ` · ${esc(meetsRequirement(f.requires).reason)}`}`}</small></button>`;
+          }).join('')}</div>
+        </section>
+        <section class="parchment-card">
+          <div class="port-head__kicker">Pets · one aboard at a time</div>
+          ${species.map((sp) => {
+            const list = pets.filter((p) => p.species === sp);
+            return `<h4 class="subhead">${esc(list[0].speciesName)} <small class="muted">· ${esc(list[0].perk.message)}</small></h4>
+            <ul class="cos-list">${list.map((p) => {
+              const owned = c.unlocked_pets.includes(p.id), aboard = c.pet === p.id;
+              return `<li class="cos${owned ? ' is-owned' : ''}"><span class="swatch">${['primary', 'secondary', 'accent'].map((k) => `<i style="background:${p.colors[k]}"></i>`).join('')}</span>
+                <div class="cos__txt"><strong>${esc(p.name)}${p.special ? ` <em class="tag tag--${p.special}">${p.special}</em>` : ''}</strong><small>${esc(p.breedName)}</small>${owned ? '' : lockTxt(p.requires)}</div>
+                <div class="cos__btns">${owned ? `<button class="btn-brass" data-pet="${aboard ? '' : p.id}">${aboard ? 'Send ashore' : 'Bring aboard'}</button>` : `<button class="btn-brass" data-buy-pet="${p.id}" ${c.gold >= p.price_gold && meetsRequirement(p.requires).ok ? '' : 'disabled'}>${gold(p.price_gold)}</button>`}</div></li>`;
+            }).join('')}</ul>`;
+          }).join('')}
+        </section>
+        <section class="parchment-card">
+          <div class="port-head__kicker">Emissary flag · that company pays more</div>
+          <div class="flags">${Object.values(COMPANIES).map((co) => `<button class="flag-btn${c.emissary_flag === co.id ? ' is-on' : ''}" data-flag="${co.id}" style="--flag:${co.color}">${esc(co.name)}</button>`).join('')}<button class="flag-btn" data-flag="">None</button></div>
+        </section>
+        <section class="parchment-card">
           <div class="port-head__kicker">Deck cargo · ${cargoSlotsUsed(c.deck_cargo)}/${spec.cargo_slots} slots</div>
           <ul class="ledger">${c.deck_cargo.map((i) => `<li><span class="dot dot--${i.category}"></span><span class="ledger__name">${esc(i.name)}<small>${i.curse ? `Cursed (${esc(i.curse)})` : i.explosive ? 'Explosive. Keep out of storms!' : esc(COMPANIES[i.company]?.name || '')}</small></span><button class="btn-link" data-jettison="${esc(i.uid)}">Jettison</button></li>`).join('') || '<li class="muted">Empty deck.</li>'}</ul>
           <button class="btn-brass" data-act="beach">Comb the beach (test loot)</button>
         </section>
         <section class="parchment-card">
-          <div class="port-head__kicker">Cosmetics & crew</div>
-          ${select('Hull', cos.hull, c.ship_cosmetics.hull, 'ship_cosmetics.hull')}
-          ${select('Deck fittings', cos.deck_fittings, c.ship_cosmetics.deck_fittings, 'ship_cosmetics.deck_fittings')}
-          ${select('Sails', cos.sails, c.ship_cosmetics.sails, 'ship_cosmetics.sails')}
-          ${select('Figurehead', cos.figurehead, c.ship_cosmetics.figurehead, 'ship_cosmetics.figurehead')}
-          ${select('Lantern flame', cos.lantern_flame, c.lantern_flame, 'lantern_flame')}
-          ${select('Pet', cos.pet, c.pet ?? '', 'pet')}
-          ${select('Emissary flag (+25% for that company)', [{ id: '', name: 'None' }, ...Object.values(COMPANIES).map((x) => ({ id: x.id, name: x.name }))], c.emissary_flag ?? '', 'emissary_flag')}
-        </section>
-        <section class="parchment-card">
-          <div class="port-head__kicker">Reputation</div>
-          <ul class="ledger">${Object.values(COMPANIES).map((co) => `<li><span class="dot" style="background:${co.color}"></span><span class="ledger__name">${esc(co.name)}<small>${esc(co.blurb)}</small></span><b>Lv ${reputationLevel(c.reputation[co.id])}</b></li>`).join('')}</ul>
+          <div class="port-head__kicker">Reputation · Keg Legend needs Lv ${lp.required} with ${lp.rows.length} companies</div>
+          <ul class="ledger">${Object.values(COMPANIES).map((co) => `<li><span class="dot" style="background:${co.color}"></span><span class="ledger__name">${esc(co.name)}<small>${esc(co.blurb)}</small></span><b>Lv ${reputationLevel(c.reputation[co.id])}${lp.rows.some((r) => r.id === co.id) ? ` / ${lp.required}` : ''}</b></li>`).join('')}</ul>
         </section>
         <button class="btn-link danger" data-act="reset">Reset local save</button>
       </div>`;
-    el.querySelectorAll('[data-ship]').forEach((b) => (b.onclick = () => { result(changeShip(b.dataset.ship), 'New hull rigged!'); renderCrewView(); }));
+    const redo = (r, msg) => { result(r, msg); renderCrewView(); renderTopbar(); };
+    el.querySelectorAll('[data-ship]').forEach((b) => (b.onclick = () => redo(changeShip(b.dataset.ship), 'New hull rigged!')));
     el.querySelectorAll('[data-jettison]').forEach((b) => (b.onclick = () => { jettison(b.dataset.jettison); renderCrewView(); }));
-    el.querySelectorAll('select[data-field]').forEach((s) => (s.onchange = () => {
-      const [a, b] = s.dataset.field.split('.');
-      const val = s.value || null;
-      if (b) setCaptainField(a, { ...getCaptain()[a], [b]: val }); else setCaptainField(a, val);
-    }));
+    el.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => { ui.cosSlot = b.dataset.slot; renderCrewView(); }));
+    el.querySelectorAll('[data-tier]').forEach((b) => (b.onclick = () => { ui.cosTier = b.dataset.tier; renderCrewView(); }));
+    el.querySelectorAll('[data-equip]').forEach((b) => (b.onclick = () => redo(equipCosmetic(ui.cosSlot, b.dataset.equip), `${cosmeticsData.slot_labels[ui.cosSlot]} refitted.`)));
+    el.querySelectorAll('[data-equip-all]').forEach((b) => (b.onclick = () => redo(equipFullSet(b.dataset.equipAll), 'Full set rigged!')));
+    el.querySelectorAll('[data-buy-set]').forEach((b) => (b.onclick = () => redo(buyCosmeticSet(b.dataset.buySet), 'Set bought: equip it in any slot.')));
+    el.querySelectorAll('[data-flame]').forEach((b) => (b.onclick = () => redo(equipFlame(b.dataset.flame), 'Lanterns relit.')));
+    el.querySelectorAll('[data-buy-flame]').forEach((b) => (b.onclick = () => redo(buyFlame(b.dataset.buyFlame), 'New flames bought!')));
+    el.querySelectorAll('[data-pet]').forEach((b) => (b.onclick = () => redo(equipPet(b.dataset.pet || null), b.dataset.pet ? 'Your pet hops aboard.' : 'Your pet waits at the menagerie.')));
+    el.querySelectorAll('[data-buy-pet]').forEach((b) => (b.onclick = () => redo(buyPet(b.dataset.buyPet), 'Adopted! Welcome aboard.')));
+    el.querySelectorAll('[data-flag]').forEach((b) => (b.onclick = () => redo(raiseEmissary(b.dataset.flag || null), b.dataset.flag ? 'Emissary flag raised!' : 'Flag lowered.')));
     el.querySelectorAll('input[data-text]').forEach((inp) => (inp.onchange = () => { setCaptainField(inp.dataset.text, inp.value.trim() || getCaptain()[inp.dataset.text]); renderTopbar(); }));
     el.querySelector('[data-act="beach"]').onclick = () => {
       const left = grantTestCargo();
@@ -629,17 +676,22 @@ export function mountHud(root) {
     el.querySelector('[data-act="reset"]').onclick = () => { if (confirm('Wipe this device\'s save?')) { resetState(); refreshAll(); renderCrewView(); } };
   }
 
-  // ───────────────────────────── 3D deck telemetry placeholder ─────────────────────────────
+  // ───────────────────────────── 3D Deck (lazy-loaded Three.js chunk) ─────────────────────────────
 
-  function renderDeck() {
-    if (ui.tab !== 'deck') return;
-    const c = getCaptain();
-    const st = getVoyageStatus();
-    $('#deck-telemetry').innerHTML = `<div class="split">
-      <div><span>Ship</span><strong>${esc(c.ship_name)}</strong></div>
-      <div><span>Class</span><strong>${esc(SHIPS[c.active_ship_type].name)}</strong></div>
-      <div><span>Status</span><strong>${st ? esc(st.voyage.status) : c.docked_at ? 'Moored' : 'At anchor'}</strong></div></div>`;
+  let deck3d = null, deckLoading = null;
+  function openDeck() {
+    if (deck3d) { deck3d.show(); return; }
+    deckLoading ||= import('../views/world3dView.js')
+      .then((m) => {
+        deck3d = m.createWorld3D($('#deck3d'), { toast });
+        if (ui.tab === 'deck') deck3d.show();
+      })
+      .catch((err) => {
+        console.warn('3D deck unavailable', err);
+        $('#deck3d').innerHTML = '<div class="deck3d__loading parchment-card">This device could not start the 3D deck (WebGL unavailable).</div>';
+      });
   }
+  function renderDeck() { if (ui.tab === 'deck') deck3d?.refresh(); }
 
   // ───────────────────────────── Loop ─────────────────────────────
 

@@ -135,7 +135,7 @@ const EVENT_SLOT = 40 * MIN;
 // Event names/targets are data (worldMap.json → world_events); only the schedule math lives here.
 const EVENT_TYPES = worldMap.world_events;
 const EVENT_TARGETS = Object.fromEntries(
-  EVENT_TYPES.map((e) => [e.id, worldMap.locations.filter((l) => e.target_types.includes(l.type))]),
+  EVENT_TYPES.map((e) => [e.id, worldMap.locations.filter((l) => e.target_types.includes(l.type) && (!e.target_regions || e.target_regions.includes(l.region)))]),
 );
 
 function eventForSlot(slot) {
@@ -154,6 +154,8 @@ function eventForSlot(slot) {
     type: type.id,
     name: type.name,
     icon: type.icon,
+    beacon: type.beacon,
+    sky_lord: type.sky_lord || null,
     reward_hint: type.reward_hint,
     location_id: loc.id,
     location_name: loc.name,

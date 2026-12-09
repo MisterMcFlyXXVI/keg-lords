@@ -607,5 +607,68 @@
       "cost_growth": 2.5,
       "blurb": "Phase 4: house the crew's ship pets."
     }
+  },
+  "flotsam": {
+    "notes": "Floating loot that drifts into each grid square. Rolled per square every 10 minutes from a hash, so every crewmate sees the same barrels.",
+    "chance_per_square": 0.4,
+    "slot_minutes": 10,
+    "table": [
+      {
+        "kind": "supplies",
+        "id": "planks",
+        "n": 3,
+        "name": "Bundle of Planks",
+        "weight": 4
+      },
+      {
+        "kind": "ammo",
+        "id": "cannonball",
+        "n": 6,
+        "name": "Crate of Cannonballs",
+        "weight": 3
+      },
+      {
+        "kind": "ammo",
+        "id": "firebomb",
+        "n": 2,
+        "name": "Firebomb Crate",
+        "weight": 1
+      },
+      {
+        "kind": "pantry",
+        "id": "bluefin_snapper",
+        "n": 2,
+        "name": "Floating Fish Basket",
+        "weight": 3
+      },
+      {
+        "kind": "pantry",
+        "id": "shark_fillet",
+        "n": 1,
+        "name": "Salted Shark Fillet",
+        "weight": 1
+      },
+      {
+        "kind": "loot",
+        "id": "message_in_bottle",
+        "n": 1,
+        "name": "Message in a Bottle",
+        "weight": 3
+      },
+      {
+        "kind": "loot",
+        "id": "crate_of_tea",
+        "n": 1,
+        "name": "Waterlogged Tea Crate",
+        "weight": 2
+      },
+      {
+        "kind": "loot",
+        "id": "gunpowder_keg",
+        "n": 1,
+        "name": "Drifting Powder Keg",
+        "weight": 1
+      }
+    ]
   }
 }

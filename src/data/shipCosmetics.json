@@ -1,0 +1,764 @@
+{
+ "notes": "Mix-and-match ship cosmetics. Each set can be equipped independently in any of the four slots: hull, deck_fittings, sails, figurehead. Buying a set unlocks it for all four slots. requires: rep {company, level} | hideout {wing, level} | legend | emissary_any.",
+ "slots": [
+  "hull",
+  "deck_fittings",
+  "sails",
+  "figurehead"
+ ],
+ "slot_labels": {
+  "hull": "Hull",
+  "deck_fittings": "Deck Fittings",
+  "sails": "Sails",
+  "figurehead": "Figurehead"
+ },
+ "tiers": {
+  "starter": "Starter",
+  "prestige": "Prestige",
+  "sea_monster": "Sea-Monster",
+  "volcanic": "Volcanic & Cursed",
+  "ornate": "Romantic & Ornate",
+  "explorer": "Explorer",
+  "guild": "Guild"
+ },
+ "figurehead_types": [
+  "lion",
+  "kraken",
+  "siren",
+  "skeleton_king",
+  "shrouded_shark",
+  "ashen_dragon",
+  "chalice",
+  "barnacle_anchor",
+  "rose"
+ ],
+ "sets": [
+  {
+   "id": "deckhand",
+   "name": "Deckhand's Plain",
+   "tier": "starter",
+   "blurb": "Honest timber and patched canvas. Every captain starts here.",
+   "palette": {
+    "primaryHex": "#7a5230",
+    "secondaryHex": "#e9dcc0",
+    "trimHex": "#8a6a3a",
+    "glowHex": "#ffcf6a"
+   },
+   "sail_emblem": "plain",
+   "figurehead": "barnacle_anchor",
+   "price_gold": 0,
+   "starter": true
+  },
+  {
+   "id": "bilgewater",
+   "name": "Bilgewater Scrap",
+   "tier": "starter",
+   "blurb": "Salvaged planks and tar-stained sails. Smells like the bilge.",
+   "palette": {
+    "primaryHex": "#4b4a3a",
+    "secondaryHex": "#9a8f6e",
+    "trimHex": "#5b4b2b",
+    "glowHex": "#d8c060"
+   },
+   "sail_emblem": "stripes",
+   "figurehead": "barnacle_anchor",
+   "price_gold": 400
+  },
+  {
+   "id": "commodore",
+   "name": "Commodore's Blue",
+   "tier": "starter",
+   "blurb": "Navy lacquer and brass fittings fit for a fleet review.",
+   "palette": {
+    "primaryHex": "#1f3c6e",
+    "secondaryHex": "#f2ecd8",
+    "trimHex": "#c9a227",
+    "glowHex": "#ffe27a"
+   },
+   "sail_emblem": "compass_star",
+   "figurehead": "lion",
+   "price_gold": 1200
+  },
+  {
+   "id": "crowned_regent",
+   "name": "Crowned Regent",
+   "tier": "starter",
+   "blurb": "Royal purple and gold leaf. Pretentious, and glad of it.",
+   "palette": {
+    "primaryHex": "#4a2462",
+    "secondaryHex": "#efe3c2",
+    "trimHex": "#d4af37",
+    "glowHex": "#ffd86b"
+   },
+   "sail_emblem": "crown",
+   "figurehead": "lion",
+   "price_gold": 2500
+  },
+  {
+   "id": "old_salt",
+   "name": "Old Salt Hound",
+   "tier": "starter",
+   "blurb": "Faded red and weathered white, with a loyal hound on the bow.",
+   "palette": {
+    "primaryHex": "#8c2a22",
+    "secondaryHex": "#ecdcc0",
+    "trimHex": "#6e4b2a",
+    "glowHex": "#ffb46a"
+   },
+   "sail_emblem": "anchor",
+   "figurehead": "lion",
+   "price_gold": 1800
+  },
+  {
+   "id": "spire_laurel",
+   "name": "Twin Spire Laurel",
+   "tier": "prestige",
+   "blurb": "Awarded at the Twin Spire Tavern to crews who keep winning.",
+   "palette": {
+    "primaryHex": "#2a4f3a",
+    "secondaryHex": "#f4e6c0",
+    "trimHex": "#d9b44a",
+    "glowHex": "#fff0a0"
+   },
+   "sail_emblem": "laurel",
+   "figurehead": "lion",
+   "price_gold": 8000,
+   "requires": {
+    "hideout": {
+     "wing": "tavern",
+     "level": 3
+    }
+   }
+  },
+  {
+   "id": "victors_spire",
+   "name": "Victor's Spire",
+   "tier": "prestige",
+   "blurb": "Gilded laurels and crimson sails for the hideout's true champions.",
+   "palette": {
+    "primaryHex": "#6e1418",
+    "secondaryHex": "#f5e2b0",
+    "trimHex": "#e6c24a",
+    "glowHex": "#ffe17a"
+   },
+   "sail_emblem": "laurel",
+   "figurehead": "skeleton_king",
+   "price_gold": 16000,
+   "requires": {
+    "hideout": {
+     "wing": "tavern",
+     "level": 5
+    }
+   }
+  },
+  {
+   "id": "nightwake",
+   "name": "Nightwake Voyager",
+   "tier": "prestige",
+   "blurb": "Charcoal hull and violet trim for those who sail past midnight.",
+   "palette": {
+    "primaryHex": "#1e1b26",
+    "secondaryHex": "#3e3450",
+    "trimHex": "#8a6fd0",
+    "glowHex": "#b58cff"
+   },
+   "sail_emblem": "storm",
+   "figurehead": "siren",
+   "price_gold": 12000,
+   "requires": {
+    "rep": {
+     "company": "barnacle_society",
+     "level": 8
+    }
+   }
+  },
+  {
+   "id": "keg_legend",
+   "name": "Keg Legend Phantom",
+   "tier": "prestige",
+   "blurb": "Spectral sails only Keg Legends may raise.",
+   "palette": {
+    "primaryHex": "#d8e6e8",
+    "secondaryHex": "#9fc4c8",
+    "trimHex": "#e8f4f4",
+    "glowHex": "#9ffff0"
+   },
+   "sail_emblem": "ghost_skull",
+   "figurehead": "skeleton_king",
+   "price_gold": 25000,
+   "requires": {
+    "legend": true
+   }
+  },
+  {
+   "id": "hushed_limpet",
+   "name": "Hushed Limpet",
+   "tier": "sea_monster",
+   "blurb": "A hull grown thick with quiet barnacles.",
+   "palette": {
+    "primaryHex": "#3c4a48",
+    "secondaryHex": "#b9b49a",
+    "trimHex": "#6d7c6a",
+    "glowHex": "#a8e0c8"
+   },
+   "sail_emblem": "barnacles",
+   "figurehead": "barnacle_anchor",
+   "price_gold": 5000,
+   "requires": {
+    "rep": {
+     "company": "anglers_lodge",
+     "level": 3
+    }
+   }
+  },
+  {
+   "id": "spiny_limpet",
+   "name": "Spiny Limpet",
+   "tier": "sea_monster",
+   "blurb": "Barnacles bristling like a hedgehog's back.",
+   "palette": {
+    "primaryHex": "#2e3a36",
+    "secondaryHex": "#a39a70",
+    "trimHex": "#7a8a5a",
+    "glowHex": "#c8f0a0"
+   },
+   "sail_emblem": "barnacles",
+   "figurehead": "barnacle_anchor",
+   "price_gold": 9000,
+   "requires": {
+    "rep": {
+     "company": "anglers_lodge",
+     "level": 6
+    }
+   }
+  },
+  {
+   "id": "inkwell_leviathan",
+   "name": "Inkwell Leviathan",
+   "tier": "sea_monster",
+   "blurb": "Stained black with leviathan ink, tentacles coiled round the bow.",
+   "palette": {
+    "primaryHex": "#141822",
+    "secondaryHex": "#3a2a4a",
+    "trimHex": "#6a2a6a",
+    "glowHex": "#d070ff"
+   },
+   "sail_emblem": "kraken",
+   "figurehead": "kraken",
+   "price_gold": 11000,
+   "requires": {
+    "rep": {
+     "company": "anglers_lodge",
+     "level": 8
+    }
+   }
+  },
+  {
+   "id": "marrowgrinder",
+   "name": "Marrowgrinder",
+   "tier": "sea_monster",
+   "blurb": "Bleached bone plates lashed over dark timber.",
+   "palette": {
+    "primaryHex": "#3a3028",
+    "secondaryHex": "#e8dcc0",
+    "trimHex": "#bba98a",
+    "glowHex": "#ffe8b0"
+   },
+   "sail_emblem": "bones",
+   "figurehead": "skeleton_king",
+   "price_gold": 13000,
+   "requires": {
+    "rep": {
+     "company": "lantern_brotherhood",
+     "level": 8
+    }
+   }
+  },
+  {
+   "id": "veiled_sharkstalker",
+   "name": "Veiled Sharkstalker",
+   "tier": "sea_monster",
+   "blurb": "Grey shrouds and a shark's grin for hunters of the deep.",
+   "palette": {
+    "primaryHex": "#4a5560",
+    "secondaryHex": "#c9d2d8",
+    "trimHex": "#2a3038",
+    "glowHex": "#9fd8ff"
+   },
+   "sail_emblem": "shark",
+   "figurehead": "shrouded_shark",
+   "price_gold": 10000,
+   "requires": {
+    "rep": {
+     "company": "anglers_lodge",
+     "level": 7
+    }
+   }
+  },
+  {
+   "id": "cinderwyrm",
+   "name": "Cinderwyrm",
+   "tier": "volcanic",
+   "blurb": "Scorched scales and a dragon prow that never quite stops smouldering.",
+   "palette": {
+    "primaryHex": "#2a1a16",
+    "secondaryHex": "#5a2a1a",
+    "trimHex": "#c4521e",
+    "glowHex": "#ff7a2a"
+   },
+   "sail_emblem": "dragon",
+   "figurehead": "ashen_dragon",
+   "price_gold": 15000,
+   "requires": {
+    "rep": {
+     "company": "coinmongers",
+     "level": 8
+    }
+   }
+  },
+  {
+   "id": "wickfire_soul",
+   "name": "Wickfire Soul",
+   "tier": "volcanic",
+   "blurb": "Lantern-green flames lick along every seam.",
+   "palette": {
+    "primaryHex": "#1a2420",
+    "secondaryHex": "#2c3a30",
+    "trimHex": "#5bd17a",
+    "glowHex": "#7dff9a"
+   },
+   "sail_emblem": "flame",
+   "figurehead": "chalice",
+   "price_gold": 14000,
+   "requires": {
+    "rep": {
+     "company": "lantern_brotherhood",
+     "level": 10
+    }
+   }
+  },
+  {
+   "id": "ashbound_exile",
+   "name": "Ashbound Exile",
+   "tier": "volcanic",
+   "blurb": "Ash-grey sails of a crew who sailed into the Cinder Reach and stayed.",
+   "palette": {
+    "primaryHex": "#3a3634",
+    "secondaryHex": "#8a8480",
+    "trimHex": "#6a3a2a",
+    "glowHex": "#ff9a5a"
+   },
+   "sail_emblem": "flame",
+   "figurehead": "ashen_dragon",
+   "price_gold": 9500,
+   "requires": {
+    "rep": {
+     "company": "coinmongers",
+     "level": 5
+    }
+   }
+  },
+  {
+   "id": "briar_bloom",
+   "name": "Briar Bloom",
+   "tier": "ornate",
+   "blurb": "Rose-red petals painted over thorned green trim.",
+   "palette": {
+    "primaryHex": "#5a1a28",
+    "secondaryHex": "#f2d8d8",
+    "trimHex": "#2f5e34",
+    "glowHex": "#ff8aa0"
+   },
+   "sail_emblem": "rose",
+   "figurehead": "rose",
+   "price_gold": 7000,
+   "requires": {
+    "rep": {
+     "company": "chandlers_compact",
+     "level": 4
+    }
+   }
+  },
+  {
+   "id": "regal_tide",
+   "name": "Regal Tide",
+   "tier": "ornate",
+   "blurb": "Ivory, sapphire and gold. A palace afloat.",
+   "palette": {
+    "primaryHex": "#e8e0cc",
+    "secondaryHex": "#1f3c8e",
+    "trimHex": "#d4af37",
+    "glowHex": "#ffe27a"
+   },
+   "sail_emblem": "crown",
+   "figurehead": "siren",
+   "price_gold": 18000,
+   "requires": {
+    "rep": {
+     "company": "chandlers_compact",
+     "level": 9
+    }
+   }
+  },
+  {
+   "id": "aurum_firebird",
+   "name": "Aurum Firebird",
+   "tier": "ornate",
+   "blurb": "Gold leaf feathers that blaze at sunset.",
+   "palette": {
+    "primaryHex": "#7a4a12",
+    "secondaryHex": "#f0c860",
+    "trimHex": "#e8a030",
+    "glowHex": "#ffd060"
+   },
+   "sail_emblem": "phoenix",
+   "figurehead": "ashen_dragon",
+   "price_gold": 20000,
+   "requires": {
+    "rep": {
+     "company": "coinmongers",
+     "level": 10
+    }
+   }
+  },
+  {
+   "id": "saltpine_ranger",
+   "name": "Saltpine Ranger",
+   "tier": "explorer",
+   "blurb": "Forest green with pine-pitch seams.",
+   "palette": {
+    "primaryHex": "#2f4a2c",
+    "secondaryHex": "#d8cfa8",
+    "trimHex": "#8a6a3a",
+    "glowHex": "#c8e080"
+   },
+   "sail_emblem": "wave",
+   "figurehead": "siren",
+   "price_gold": 3000
+  },
+  {
+   "id": "coral_reef",
+   "name": "Coral Reef",
+   "tier": "explorer",
+   "blurb": "Shallows turquoise and coral pink.",
+   "palette": {
+    "primaryHex": "#1f8a8a",
+    "secondaryHex": "#f4c0a8",
+    "trimHex": "#f08060",
+    "glowHex": "#80fff0"
+   },
+   "sail_emblem": "pearl",
+   "figurehead": "siren",
+   "price_gold": 3500
+  },
+  {
+   "id": "midnight_corsair",
+   "name": "Midnight Corsair",
+   "tier": "explorer",
+   "blurb": "Black as a moonless night, trimmed in pewter.",
+   "palette": {
+    "primaryHex": "#141414",
+    "secondaryHex": "#2a2a2e",
+    "trimHex": "#8a8a90",
+    "glowHex": "#c0d0ff"
+   },
+   "sail_emblem": "skull",
+   "figurehead": "skeleton_king",
+   "price_gold": 6000
+  },
+  {
+   "id": "ochre_trader",
+   "name": "Ochre Trader",
+   "tier": "explorer",
+   "blurb": "Sun-baked ochre and canvas, the merchant's workhorse.",
+   "palette": {
+    "primaryHex": "#9a6a2a",
+    "secondaryHex": "#e8d4a0",
+    "trimHex": "#5a3a1a",
+    "glowHex": "#ffd890"
+   },
+   "sail_emblem": "stripes",
+   "figurehead": "barnacle_anchor",
+   "price_gold": 2200
+  },
+  {
+   "id": "lanternkeeper",
+   "name": "Lanternkeeper",
+   "tier": "explorer",
+   "blurb": "Brass lanterns hung from every yard.",
+   "palette": {
+    "primaryHex": "#3a2a1a",
+    "secondaryHex": "#e8d8b0",
+    "trimHex": "#b08d3c",
+    "glowHex": "#ffd060"
+   },
+   "sail_emblem": "lantern",
+   "figurehead": "chalice",
+   "price_gold": 4500,
+   "requires": {
+    "rep": {
+     "company": "lantern_brotherhood",
+     "level": 3
+    }
+   }
+  },
+  {
+   "id": "stormcaller",
+   "name": "Stormcaller",
+   "tier": "explorer",
+   "blurb": "Slate-grey sails stitched with lightning bolts.",
+   "palette": {
+    "primaryHex": "#2a3440",
+    "secondaryHex": "#8a98a8",
+    "trimHex": "#e8e060",
+    "glowHex": "#fff8a0"
+   },
+   "sail_emblem": "storm",
+   "figurehead": "shrouded_shark",
+   "price_gold": 8000,
+   "requires": {
+    "rep": {
+     "company": "barnacle_society",
+     "level": 5
+    }
+   }
+  },
+  {
+   "id": "brass_clockwork",
+   "name": "Brass Clockwork",
+   "tier": "explorer",
+   "blurb": "Gears, rivets and polished brass bands.",
+   "palette": {
+    "primaryHex": "#5a4020",
+    "secondaryHex": "#d8c08a",
+    "trimHex": "#c9a227",
+    "glowHex": "#ffe8a0"
+   },
+   "sail_emblem": "compass_star",
+   "figurehead": "lion",
+   "price_gold": 9000,
+   "requires": {
+    "rep": {
+     "company": "chandlers_compact",
+     "level": 6
+    }
+   }
+  },
+  {
+   "id": "sunken_pearl",
+   "name": "Sunken Pearl",
+   "tier": "explorer",
+   "blurb": "Iridescent nacre recovered from sunken shrines.",
+   "palette": {
+    "primaryHex": "#d8d8e8",
+    "secondaryHex": "#8ab0c8",
+    "trimHex": "#f0e8f8",
+    "glowHex": "#c0f0ff"
+   },
+   "sail_emblem": "pearl",
+   "figurehead": "siren",
+   "price_gold": 11000,
+   "requires": {
+    "rep": {
+     "company": "barnacle_society",
+     "level": 7
+    }
+   }
+  },
+  {
+   "id": "tidecaller",
+   "name": "Tidecaller",
+   "tier": "explorer",
+   "blurb": "Deep blue waves rolling across the sails.",
+   "palette": {
+    "primaryHex": "#173a5a",
+    "secondaryHex": "#9ad0e0",
+    "trimHex": "#e0e8f0",
+    "glowHex": "#80e8ff"
+   },
+   "sail_emblem": "wave",
+   "figurehead": "kraken",
+   "price_gold": 6500,
+   "requires": {
+    "rep": {
+     "company": "anglers_lodge",
+     "level": 4
+    }
+   }
+  },
+  {
+   "id": "gallowglass",
+   "name": "Gallowglass",
+   "tier": "explorer",
+   "blurb": "Rope-burnt black and gallows grey.",
+   "palette": {
+    "primaryHex": "#26201c",
+    "secondaryHex": "#6a625a",
+    "trimHex": "#a0281e",
+    "glowHex": "#ff6a4a"
+   },
+   "sail_emblem": "bones",
+   "figurehead": "skeleton_king",
+   "price_gold": 7500,
+   "requires": {
+    "rep": {
+     "company": "lantern_brotherhood",
+     "level": 5
+    }
+   }
+  },
+  {
+   "id": "emerald_smuggler",
+   "name": "Emerald Smuggler",
+   "tier": "explorer",
+   "blurb": "Jungle green and contraband gold.",
+   "palette": {
+    "primaryHex": "#1e4a2a",
+    "secondaryHex": "#c8b878",
+    "trimHex": "#d4af37",
+    "glowHex": "#9aff9a"
+   },
+   "sail_emblem": "chalice",
+   "figurehead": "chalice",
+   "price_gold": 6800,
+   "requires": {
+    "rep": {
+     "company": "coinmongers",
+     "level": 4
+    }
+   }
+  },
+  {
+   "id": "frostbite",
+   "name": "Frostbite",
+   "tier": "explorer",
+   "blurb": "Ice-white hull and pale-blue sails, cold to the touch.",
+   "palette": {
+    "primaryHex": "#d8e4ea",
+    "secondaryHex": "#9ab8d0",
+    "trimHex": "#6a8aa0",
+    "glowHex": "#c8f4ff"
+   },
+   "sail_emblem": "sun",
+   "figurehead": "shrouded_shark",
+   "price_gold": 8500
+  },
+  {
+   "id": "keg_lords_colours",
+   "name": "Keg Lords Colours",
+   "tier": "guild",
+   "blurb": "The crew's own colours: oak, brass and the crowned keg.",
+   "palette": {
+    "primaryHex": "#4a2e19",
+    "secondaryHex": "#ead7a8",
+    "trimHex": "#b08d3c",
+    "glowHex": "#ffcf6a"
+   },
+   "sail_emblem": "keg_crown",
+   "figurehead": "barnacle_anchor",
+   "price_gold": 5000,
+   "requires": {
+    "hideout": {
+     "wing": "tavern",
+     "level": 2
+    }
+   }
+  },
+  {
+   "id": "blackchalice_pact",
+   "name": "Blackchalice Pact",
+   "tier": "guild",
+   "blurb": "Sworn colours of the keep at I-12. Only flown by emissaries.",
+   "palette": {
+    "primaryHex": "#1a0a0c",
+    "secondaryHex": "#5a0f14",
+    "trimHex": "#c41a22",
+    "glowHex": "#ff3a3a"
+   },
+   "sail_emblem": "chalice",
+   "figurehead": "chalice",
+   "price_gold": 12000,
+   "requires": {
+    "emissary_any": true
+   }
+  }
+ ],
+ "lantern_flames": [
+  {
+   "id": "amber",
+   "name": "Amber",
+   "color": "#ffb347",
+   "price_gold": 0,
+   "starter": true
+  },
+  {
+   "id": "emerald",
+   "name": "Emerald",
+   "color": "#5bd17a",
+   "price_gold": 800,
+   "requires": {
+    "rep": {
+     "company": "lantern_brotherhood",
+     "level": 2
+    }
+   }
+  },
+  {
+   "id": "violet",
+   "name": "Violet",
+   "color": "#a678ff",
+   "price_gold": 800,
+   "requires": {
+    "rep": {
+     "company": "barnacle_society",
+     "level": 2
+    }
+   }
+  },
+  {
+   "id": "crimson",
+   "name": "Crimson",
+   "color": "#ff4a4a",
+   "price_gold": 800,
+   "requires": {
+    "rep": {
+     "company": "coinmongers",
+     "level": 2
+    }
+   }
+  },
+  {
+   "id": "sapphire",
+   "name": "Sapphire",
+   "color": "#4aa8ff",
+   "price_gold": 1500,
+   "requires": {
+    "rep": {
+     "company": "chandlers_compact",
+     "level": 4
+    }
+   }
+  },
+  {
+   "id": "ghostlight",
+   "name": "Ghostlight",
+   "color": "#c8fff4",
+   "price_gold": 6000,
+   "requires": {
+    "legend": true
+   }
+  },
+  {
+   "id": "cinder",
+   "name": "Cinder",
+   "color": "#ff7a1a",
+   "price_gold": 3000,
+   "requires": {
+    "rep": {
+     "company": "anglers_lodge",
+     "level": 6
+    }
+   }
+  }
+ ]
+}

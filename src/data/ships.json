@@ -82,118 +82,102 @@
       "blurb": "A floating fortress for the full crew. Unstoppable with the wind at her back."
     }
   },
-  "cosmetics": {
-    "hull": [
-      {
-        "id": "weathered_oak",
-        "name": "Weathered Oak"
+  "ammo": {
+    "cannonball": {
+      "name": "Cannonball",
+      "color": "#2a2a2a",
+      "speed": 420,
+      "damage": 60,
+      "max": 40,
+      "start": 20,
+      "trail": null
+    },
+    "chainshot": {
+      "name": "Chainshot",
+      "color": "#5a5a60",
+      "speed": 360,
+      "damage": 30,
+      "max": 12,
+      "start": 6,
+      "trail": null,
+      "effect": "shreds masts"
+    },
+    "firebomb": {
+      "name": "Firebomb",
+      "color": "#ff6a1a",
+      "speed": 330,
+      "damage": 40,
+      "max": 10,
+      "start": 4,
+      "trail": "fire",
+      "effect": "sets decks ablaze"
+    },
+    "wraithball": {
+      "name": "Wraithball",
+      "color": "#7dffd8",
+      "speed": 440,
+      "damage": 50,
+      "max": 5,
+      "start": 2,
+      "trail": "wraith",
+      "effect": "curses the crew"
+    }
+  },
+  "galley": {
+    "notes": "Raw food cooks on the galley stove: underdone until cook_s, cooked until burn_s, then burnt. Cooked food grants food_buff for buff.duration_min.",
+    "foods": {
+      "bluefin_snapper": {
+        "name": "Bluefin Snapper",
+        "cook_s": 8,
+        "burn_s": 16,
+        "raw": "#d88a8a",
+        "buff": {
+          "label": "Well-fed",
+          "speed_multiplier": 1.03,
+          "duration_min": 20,
+          "hull_regen_per_min": 0
+        }
       },
-      {
-        "id": "tar_black",
-        "name": "Tar-Black Planking"
+      "emberscale_eel": {
+        "name": "Emberscale Eel",
+        "cook_s": 10,
+        "burn_s": 18,
+        "raw": "#e07050",
+        "buff": {
+          "label": "Fire in the belly",
+          "speed_multiplier": 1.05,
+          "duration_min": 25,
+          "hull_regen_per_min": 0
+        }
       },
-      {
-        "id": "crimson_lacquer",
-        "name": "Crimson Lacquer"
+      "shark_fillet": {
+        "name": "Shark Fillet",
+        "cook_s": 12,
+        "burn_s": 21,
+        "raw": "#e0a0a0",
+        "buff": {
+          "label": "Hearty",
+          "speed_multiplier": 1.02,
+          "duration_min": 30,
+          "hull_regen_per_min": 3
+        }
       },
-      {
-        "id": "barnacle_green",
-        "name": "Barnacle Green"
+      "leviathan_steak": {
+        "name": "Leviathan Steak",
+        "cook_s": 16,
+        "burn_s": 26,
+        "raw": "#c05a7a",
+        "buff": {
+          "label": "Leviathan's Vigour",
+          "speed_multiplier": 1.07,
+          "duration_min": 40,
+          "hull_regen_per_min": 5
+        }
       }
-    ],
-    "deck_fittings": [
-      {
-        "id": "brass_basic",
-        "name": "Tarnished Brass"
-      },
-      {
-        "id": "iron_rivets",
-        "name": "Black Iron Rivets"
-      },
-      {
-        "id": "gilded",
-        "name": "Gilded Fittings"
-      }
-    ],
-    "sails": [
-      {
-        "id": "patched_canvas",
-        "name": "Patched Canvas"
-      },
-      {
-        "id": "blood_red",
-        "name": "Blood-Red Sails"
-      },
-      {
-        "id": "midnight",
-        "name": "Midnight Sails"
-      },
-      {
-        "id": "striped_ochre",
-        "name": "Striped Ochre"
-      }
-    ],
-    "figurehead": [
-      {
-        "id": "none",
-        "name": "None"
-      },
-      {
-        "id": "mermaid",
-        "name": "Carved Mermaid"
-      },
-      {
-        "id": "kraken",
-        "name": "Coiled Kraken"
-      },
-      {
-        "id": "keg",
-        "name": "Golden Keg"
-      }
-    ],
-    "lantern_flame": [
-      {
-        "id": "amber",
-        "name": "Amber",
-        "color": "#ffb347"
-      },
-      {
-        "id": "emerald",
-        "name": "Emerald",
-        "color": "#5bd17a"
-      },
-      {
-        "id": "violet",
-        "name": "Violet",
-        "color": "#a678ff"
-      },
-      {
-        "id": "crimson",
-        "name": "Crimson",
-        "color": "#ff4a4a"
-      }
-    ],
-    "pet": [
-      {
-        "id": "",
-        "name": "No pet"
-      },
-      {
-        "id": "parrot",
-        "name": "Parrot"
-      },
-      {
-        "id": "monkey",
-        "name": "Capuchin"
-      },
-      {
-        "id": "cat",
-        "name": "Ship's Cat"
-      },
-      {
-        "id": "dog",
-        "name": "Sea Dog"
-      }
-    ]
+    },
+    "pantry_start": {
+      "bluefin_snapper": 3,
+      "shark_fillet": 1
+    }
   }
 }

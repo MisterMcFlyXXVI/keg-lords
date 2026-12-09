@@ -754,7 +754,7 @@ export function createSeaChart(canvas, opts = {}) {
     drawWind(t, view);
     drawRoute();
     const placedBoxes = [];
-    if (overlay.ship) { const sp = toScreen(overlay.ship.x, overlay.ship.z); placedBoxes.push({ x0: sp.x - 14, y0: sp.y - 18, x1: sp.x + 14, y1: sp.y + 18 }); }
+    if (overlay.ship) { const sp = shipScreen(); placedBoxes.push({ x0: sp.x - 14, y0: sp.y - 18, x1: sp.x + 14, y1: sp.y + 18 }); }
     drawIcons(t, placedBoxes);
     drawEvents(events, placedBoxes);
     drawLabels(placedBoxes);
@@ -916,10 +916,35 @@ export function createSeaChart(canvas, opts = {}) {
     }
   }
 
+  /**
+   * Screen position of the ship icon. When moored, the icon is pushed out along the dock's side of
+   * the island (centre → dock direction) so it never sits on top of the island icon or its label;
+   * a dotted mooring line joins it back to the true berth.
+   */
+  function shipScreen() {
+    const sh = overlay.ship;
+    const p = toScreen(sh.x, sh.z);
+    const loc = sh.docked_at && worldMap.locations.find((l) => l.id === sh.docked_at);
+    if (!loc) return { ...p, berth: null };
+    const c = toScreen(loc.x, loc.z);
+    let dx = sh.x - loc.x, dz = sh.z - loc.z;
+    const dock = loc.blueprint.features.find((f) => f.type === 'dock');
+    if (dock) { dx = dock.dx; dz = dock.dz; }
+    const len = Math.hypot(dx, dz) || 1;
+    const minPx = (loc.blueprint.radius || 250) * cam.scale + 26;
+    const cur = Math.hypot(p.x - c.x, p.y - c.y);
+    if (cur >= minPx) return { ...p, berth: null };
+    return { x: c.x + (dx / len) * minPx, y: c.y + (dz / len) * minPx, berth: p };
+  }
+
   function drawShip(t) {
     const sh = overlay.ship;
     if (!sh) return;
-    const p = toScreen(sh.x, sh.z);
+    const p = shipScreen();
+    if (p.berth) {
+      ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(43, 29, 18, 0.7)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(p.berth.x, p.berth.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.restore();
+    }
     const wob = (sh.wobbleDeg || 0) * Math.PI / 180 * Math.sin(t / 900);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((sh.heading || 0) + wob);
     if (sh.sailing) {

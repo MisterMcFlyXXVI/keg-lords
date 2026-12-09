@@ -52,7 +52,8 @@
     "fort"
    ],
    "reward_hint": "Warden's skull & vault key",
-   "icon": "skull_cloud"
+   "icon": "skull_cloud",
+   "beacon": "skull_cloud"
   },
   {
    "id": "bastion_lit",
@@ -61,7 +62,8 @@
     "sea_fort"
    ],
    "reward_hint": "Bastion Lord's skull",
-   "icon": "green_lantern"
+   "icon": "green_lantern",
+   "beacon": "lantern_column"
   },
   {
    "id": "phantom_armada",
@@ -72,7 +74,9 @@
    ],
    "offset": true,
    "reward_hint": "Ghostly ballast chests",
-   "icon": "ghost_ship"
+   "icon": "ghost_ship",
+   "beacon": "spectral_head",
+   "sky_lord": "sky_lord_ashmaw"
   },
   {
    "id": "leviathan_stirring",
@@ -82,7 +86,8 @@
    ],
    "offset": true,
    "reward_hint": "Leviathan ink & megalodon tooth",
-   "icon": "tentacle"
+   "icon": "tentacle",
+   "beacon": "whirl_column"
   },
   {
    "id": "golden_convoy",
@@ -91,11 +96,34 @@
     "outpost"
    ],
    "reward_hint": "Escort a silk & spice flotilla",
-   "icon": "convoy"
+   "icon": "convoy",
+   "beacon": "galleon_cloud"
+  },
+  {
+   "id": "ashen_reckoning",
+   "name": "The Ashen Reckoning",
+   "target_types": [
+    "large_island"
+   ],
+   "target_regions": [
+    "cinder_reach"
+   ],
+   "reward_hint": "Ashen strongboxes & cinderwyrm scales",
+   "icon": "skull_cloud",
+   "beacon": "ashen_tornado"
   }
  ],
  "regions": {
   "jadewater_shallows": {
+   "sky": {
+    "top": "#3f9fd8",
+    "horizon": "#bfe8ef",
+    "fog": "#b4e1e6",
+    "water_deep": "#13708a",
+    "water_shallow": "#3fd0c0",
+    "sun": "#fff3d0",
+    "ambient": "#9fd6e0"
+   },
    "name": "The Jadewater Shallows",
    "quadrant": "NW",
    "bounds": {
@@ -121,6 +149,15 @@
    }
   },
   "mossback_isles": {
+   "sky": {
+    "top": "#4f8fb0",
+    "horizon": "#cfe3c0",
+    "fog": "#b9d1ac",
+    "water_deep": "#145a58",
+    "water_shallow": "#4fb88f",
+    "sun": "#ffeec0",
+    "ambient": "#a9c79a"
+   },
    "name": "The Mossback Isles",
    "quadrant": "SW",
    "bounds": {
@@ -146,6 +183,15 @@
    }
   },
   "ochre_wilds": {
+   "sky": {
+    "top": "#5d7890",
+    "horizon": "#d9c9a4",
+    "fog": "#bfb49a",
+    "water_deep": "#24485c",
+    "water_shallow": "#6aa3a0",
+    "sun": "#ffe2b0",
+    "ambient": "#a8a08a"
+   },
    "name": "The Ochre Wilds",
    "quadrant": "NE",
    "bounds": {
@@ -171,6 +217,15 @@
    }
   },
   "cinder_reach": {
+   "sky": {
+    "top": "#3a2a2e",
+    "horizon": "#a0583a",
+    "fog": "#6e4a3e",
+    "water_deep": "#2a2422",
+    "water_shallow": "#6a6a60",
+    "sun": "#ffb070",
+    "ambient": "#8a5a48"
+   },
    "name": "The Cinder Reach",
    "quadrant": "SE",
    "bounds": {

@@ -33,21 +33,25 @@ const polar = (h, r) => [Math.sin(h) * r, -Math.cos(h) * r];
 // ───────────────────────────── Regions ─────────────────────────────
 const REGIONS = {
   jadewater_shallows: {
+    sky: { top: '#3f9fd8', horizon: '#bfe8ef', fog: '#b4e1e6', water_deep: '#13708a', water_shallow: '#3fd0c0', sun: '#fff3d0', ambient: '#9fd6e0' },
     name: 'The Jadewater Shallows', quadrant: 'NW', bounds: { col: [0, 12], row: [0, 12] },
     chart_tint: 'rgba(54, 186, 182, 0.17)', label_color: '#1f5f5c',
     palette: { sand: '#eadcae', grass: '#86c48c', foliage: '#3e9a62', rock: '#a99f8a', shallows: '#5fd6c8', deep: '#1d6f8a', accent: '#f2c84b' },
   },
   mossback_isles: {
+    sky: { top: '#4f8fb0', horizon: '#cfe3c0', fog: '#b9d1ac', water_deep: '#145a58', water_shallow: '#4fb88f', sun: '#ffeec0', ambient: '#a9c79a' },
     name: 'The Mossback Isles', quadrant: 'SW', bounds: { col: [0, 12], row: [13, 25] },
     chart_tint: 'rgba(62, 132, 74, 0.17)', label_color: '#2c4f2a',
     palette: { sand: '#d8c99c', grass: '#5d8c48', foliage: '#2d5c33', rock: '#7b7f6c', shallows: '#69c3a1', deep: '#1c5859', accent: '#b9d36a' },
   },
   ochre_wilds: {
+    sky: { top: '#5d7890', horizon: '#d9c9a4', fog: '#bfb49a', water_deep: '#24485c', water_shallow: '#6aa3a0', sun: '#ffe2b0', ambient: '#a8a08a' },
     name: 'The Ochre Wilds', quadrant: 'NE', bounds: { col: [13, 25], row: [0, 12] },
     chart_tint: 'rgba(132, 118, 92, 0.19)', label_color: '#4a4031',
     palette: { sand: '#d5bb82', grass: '#999858', foliage: '#5b683a', rock: '#6c7680', shallows: '#80b2ae', deep: '#2b4e62', accent: '#d08a2e' },
   },
   cinder_reach: {
+    sky: { top: '#3a2a2e', horizon: '#a0583a', fog: '#6e4a3e', water_deep: '#2a2422', water_shallow: '#6a6a60', sun: '#ffb070', ambient: '#8a5a48' },
     name: 'The Cinder Reach', quadrant: 'SE', bounds: { col: [13, 25], row: [13, 25] },
     chart_tint: 'rgba(150, 58, 36, 0.17)', label_color: '#5a1d10',
     palette: { sand: '#4a403a', grass: '#6a5a3a', foliage: '#3c3a2a', rock: '#3a3230', shallows: '#8a9a96', deep: '#3a2f2c', accent: '#ff5a1f', lava: '#ff5a1f', ash: '#8a8480' },
@@ -187,11 +191,12 @@ const DECORATIONS = [
 
 // World events reference location TYPES; their display names live here, not in JS.
 const WORLD_EVENTS = [
-  { id: 'ghostfire_fort', name: 'Ghostfire over the Fort', target_types: ['fort'], reward_hint: 'Warden\'s skull & vault key', icon: 'skull_cloud' },
-  { id: 'bastion_lit', name: 'The Bastion Lanterns Burn', target_types: ['sea_fort'], reward_hint: 'Bastion Lord\'s skull', icon: 'green_lantern' },
-  { id: 'phantom_armada', name: 'Phantom Armada', target_types: ['large_island', 'small_island'], offset: true, reward_hint: 'Ghostly ballast chests', icon: 'ghost_ship' },
-  { id: 'leviathan_stirring', name: 'The Leviathan Stirs', target_types: ['small_island'], offset: true, reward_hint: 'Leviathan ink & megalodon tooth', icon: 'tentacle' },
-  { id: 'golden_convoy', name: 'Golden Convoy', target_types: ['outpost'], reward_hint: 'Escort a silk & spice flotilla', icon: 'convoy' },
+  { id: 'ghostfire_fort', name: 'Ghostfire over the Fort', target_types: ['fort'], reward_hint: 'Warden\'s skull & vault key', icon: 'skull_cloud', beacon: 'skull_cloud' },
+  { id: 'bastion_lit', name: 'The Bastion Lanterns Burn', target_types: ['sea_fort'], reward_hint: 'Bastion Lord\'s skull', icon: 'green_lantern', beacon: 'lantern_column' },
+  { id: 'phantom_armada', name: 'Phantom Armada', target_types: ['large_island', 'small_island'], offset: true, reward_hint: 'Ghostly ballast chests', icon: 'ghost_ship', beacon: 'spectral_head', sky_lord: 'sky_lord_ashmaw' },
+  { id: 'leviathan_stirring', name: 'The Leviathan Stirs', target_types: ['small_island'], offset: true, reward_hint: 'Leviathan ink & megalodon tooth', icon: 'tentacle', beacon: 'whirl_column' },
+  { id: 'golden_convoy', name: 'Golden Convoy', target_types: ['outpost'], reward_hint: 'Escort a silk & spice flotilla', icon: 'convoy', beacon: 'galleon_cloud' },
+  { id: 'ashen_reckoning', name: 'The Ashen Reckoning', target_types: ['large_island'], target_regions: ['cinder_reach'], reward_hint: 'Ashen strongboxes & cinderwyrm scales', icon: 'skull_cloud', beacon: 'ashen_tornado' },
 ];
 
 // ───────────────────────────── Blueprints ─────────────────────────────

@@ -1,0 +1,446 @@
+// Island terrain + set dressing, extruded 1:1 from the same detailCoastline() the Sea Chart draws.
+// Terrain: earcut triangulation of the exact coastline with interior Steiner points (single-point
+// holes), heights from heightAt(), flat-shaded vertex colours from the region palette.
+// Features: low-poly 3D props for every blueprint feature type, plus the K-11 hideout wings that
+// grow with guild.hideout_upgrades.
+
+import * as THREE from 'three';
+import earcut from 'three/src/extras/lib/earcut.js';
+import { allCoastlines, heightAt, offsetPolygon, outwardNormals, pointInPolygon } from '../core/islandShape.js';
+import { hashString, mulberry32 } from '../core/mathUtil.js';
+import { mat, glow, ghost, box, cyl, cone, ball, mesh, colorFaces } from './lowpoly.js';
+import { buildPet } from './petMesh.js';
+
+const SUNKEN = new Set(['sunken_shrine', 'sunken_treasury']);
+const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+function terrainColor(pal, y, maxH, volcanic, rnd) {
+  if (y < 3) return pal.shallows;
+  if (y < 11) return pal.sand;
+  const t = y / Math.max(40, maxH);
+  if (volcanic) return t > 0.75 ? '#3a2a26' : t > 0.4 ? pal.rock : rnd() < 0.5 ? '#4a3a32' : pal.grass;
+  if (t > 0.78) return pal.rock;
+  if (t > 0.42) return rnd() < 0.6 ? pal.foliage : pal.grass;
+  return rnd() < 0.15 ? pal.foliage : pal.grass;
+}
+
+/** Build the terrain mesh for one coastline polygon (dx/dz relative to island centre). */
+function terrainFor(loc, poly, pal, maxH, sink) {
+  const rnd = mulberry32(hashString(loc.id + poly.length));
+  const data = [];
+  for (const [x, z] of poly) data.push(x, z);
+  const holes = [];
+  // interior Steiner points on a jittered grid, kept clear of the shore
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [x, z] of poly) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
+  const span = Math.max(maxX - minX, maxZ - minZ);
+  const step = Math.max(26, span / 18);
+  for (let x = minX + step / 2; x < maxX; x += step) for (let z = minZ + step / 2; z < maxZ; z += step) {
+    const px = x + (rnd() - 0.5) * step * 0.6, pz = z + (rnd() - 0.5) * step * 0.6;
+    if (!pointInPolygon(px, pz, poly)) continue;
+    let near = Infinity;
+    for (let i = 0; i < poly.length; i += 2) near = Math.min(near, Math.hypot(poly[i][0] - px, poly[i][1] - pz));
+    if (near < step * 0.45) continue;
+    holes.push(data.length / 2); data.push(px, pz);
+  }
+  const tris = earcut(data, holes, 2);
+  const n = data.length / 2;
+  const hs = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (i < poly.length) { hs[i] = 1.5; continue; }
+    const h = heightAt(loc, data[i * 2], data[i * 2 + 1]);
+    hs[i] = h < 0 ? -6 : h + (rnd() - 0.5) * Math.min(8, h * 0.15);
+  }
+  const pos = [];
+  for (let i = 0; i < tris.length; i += 3) {
+    // earcut gives CCW in (x,z); for +y normals we need (x,z)->(x,y,z) winding reversed
+    for (const k of [tris[i], tris[i + 2], tris[i + 1]]) pos.push(data[k * 2], hs[k] - sink, data[k * 2 + 1]);
+  }
+  // skirt down to the seabed so the island never floats
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length];
+    pos.push(ax, 1.5 - sink, az, bx, -30 - sink, bz, bx, 1.5 - sink, bz);
+    pos.push(ax, 1.5 - sink, az, ax, -30 - sink, az, bx, -30 - sink, bz);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // fix any upside-down triangles (winding differs with polygon orientation)
+  const a = geo.attributes.position.array;
+  for (let i = 0; i < a.length - 9 * poly.length * 2; i += 9) {
+    const ux = a[i + 3] - a[i], uz = a[i + 5] - a[i + 2], vx = a[i + 6] - a[i], vz = a[i + 8] - a[i + 2];
+    if (ux * vz - uz * vx > 0) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; }
+  }
+  const fr = mulberry32(hashString(loc.id) ^ 77);
+  return new THREE.Mesh(colorFaces(geo, (x, y) => terrainColor(pal, y + sink, maxH, loc.volcanic, fr)), vcol);
+}
+
+/** Translucent shoal ring around the coastline, seen through the semi-transparent sea. */
+function shoalFor(poly, pal) {
+  const outer = offsetPolygon(poly, 70, outwardNormals(poly));
+  const pos = [];
+  for (let i = 0; i < poly.length; i++) {
+    const j = (i + 1) % poly.length;
+    const a = [poly[i][0], -2, poly[i][1]], b = [poly[j][0], -2, poly[j][1]], c = [outer[j][0], -14, outer[j][1]], d = [outer[i][0], -14, outer[i][1]];
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat(pal.shallows, { side: THREE.DoubleSide }));
+}
+
+// ───────────────────────────── Feature props ─────────────────────────────
+
+const STONE = '#8f887a', DSTONE = '#4c4844', WOOD = '#7a5634', DWOOD = '#3e2816', BONE = '#e9e0c4', ROOF = '#7a2e22';
+
+function palm(rnd, s = 1) {
+  const g = new THREE.Group();
+  const h = (14 + rnd() * 10) * s, lean = (rnd() - 0.5) * 0.4;
+  const trunk = cyl(0.8 * s, 1.3 * s, h, mat('#7a5a3a'), 0, h / 2, 0, 5); trunk.rotation.z = lean; g.add(trunk);
+  const top = new THREE.Vector3(-Math.sin(lean) * h, h * Math.cos(lean), 0);
+  for (let i = 0; i < 6; i++) {
+    const f = cone(2.2 * s, 10 * s, mat(i % 2 ? '#3e8a3e' : '#5aa04a'), 0, 0, 0, 3);
+    f.position.copy(top); f.rotation.set(Math.PI / 2 + 0.6, 0, (i / 6) * Math.PI * 2); f.rotateX(0); f.translateY(4 * s);
+    g.add(f);
+  }
+  return g;
+}
+function hut(w, d, h, wall, roof) {
+  const g = new THREE.Group();
+  g.add(box(w, h, d, mat(wall), 0, h / 2, 0));
+  const r = cone(Math.max(w, d) * 0.78, h * 0.8, mat(roof), 0, h + h * 0.4, 0, 4); r.rotation.y = Math.PI / 4; g.add(r);
+  return g;
+}
+function tower(r, h, col, cap = true) {
+  const g = new THREE.Group();
+  g.add(cyl(r * 0.9, r, h, mat(col), 0, h / 2, 0, 7));
+  if (cap) for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; g.add(box(r * 0.4, r * 0.4, r * 0.4, mat(col), Math.cos(a) * r * 0.85, h + r * 0.2, Math.sin(a) * r * 0.85)); }
+  return g;
+}
+function wallSeg(len, h, col) { return box(len, h, h * 0.35, mat(col), 0, h / 2, 0); }
+function arch(span, h, thick, col) {
+  const g = new THREE.Group();
+  const geo = new THREE.TorusGeometry(span / 2, thick, 4, 9, Math.PI);
+  g.add(mesh(geo, mat(col), 0, h - span / 2, 0));
+  g.add(box(thick * 1.8, h - span / 2, thick * 1.8, mat(col), -span / 2, (h - span / 2) / 2, 0));
+  g.add(box(thick * 1.8, h - span / 2, thick * 1.8, mat(col), span / 2, (h - span / 2) / 2, 0));
+  return g;
+}
+function ribcage(len, h) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const z = -len / 2 + (i / 7) * len, r = h * (0.6 + 0.4 * Math.sin((i / 7) * Math.PI));
+    const rib = mesh(new THREE.TorusGeometry(r, r * 0.06, 3, 8, Math.PI), mat(BONE), 0, 0, z);
+    g.add(rib);
+  }
+  g.add(box(r0(len), len * 0.05, len, mat(BONE), 0, h * 0.95, 0));
+  return g;
+}
+const r0 = (len) => len * 0.05;
+function galleonWreck(L) {
+  const g = new THREE.Group();
+  g.add(box(L * 0.22, L * 0.15, L, mat(DWOOD), 0, L * 0.06, 0));
+  g.add(box(L * 0.2, L * 0.12, L * 0.25, mat(WOOD), 0, L * 0.18, L * 0.35));
+  const m = cyl(0.8, 1.2, L * 0.5, mat(DWOOD), 0, L * 0.3, -L * 0.1, 5); m.rotation.z = 0.7; g.add(m);
+  g.rotation.z = 0.35;
+  return g;
+}
+function lanternPost(color = '#ffb347', h = 10) {
+  const g = new THREE.Group();
+  g.add(cyl(0.4, 0.5, h, mat(DWOOD), 0, h / 2, 0, 4), ball(1.1, glow(color), 0, h + 0.8, 0));
+  return g;
+}
+function dock(len = 70) {
+  const g = new THREE.Group();
+  g.add(box(10, 1.2, len, mat(WOOD), 0, 2.2, 0));
+  for (let z = -len / 2; z <= len / 2; z += 10) for (const x of [-5, 5]) g.add(cyl(0.7, 0.7, 12, mat(DWOOD), x, -2.5, z, 4));
+  g.add(lanternPost('#ffb347', 8).translateZ(len / 2 - 3).translateX(4));
+  return g;
+}
+
+/** Hideout wings driven by hideout_upgrades. */
+function hideoutWings(up, pets, flameColor) {
+  const g = new THREE.Group();
+  const L = (k) => up?.[k] || 0;
+  // Tavern wing: roof gains storeys and banners per level
+  const tav = new THREE.Group(); tav.name = 'wing_tavern';
+  const lv = L('tavern');
+  tav.add(box(46, 16, 34, mat('#9a7a56'), 0, 8, 0));
+  for (let i = 0; i < Math.max(1, lv); i++) {
+    const r = cone(34 - i * 4, 12, mat(i % 2 ? '#8a3a2a' : ROOF), 0, 22 + i * 9, 0, 4); r.rotation.y = Math.PI / 4; tav.add(r);
+  }
+  for (let i = 0; i < lv; i++) {
+    tav.add(cyl(0.4, 0.4, 16, mat(DWOOD), -20 + i * 10, 22, -18, 4));
+    tav.add(box(0.2, 7, 4.5, mat(['#b3261e', '#c9a227', '#2a6a9a', '#3e8a3e', '#6a3a8a'][i % 5]), -20 + i * 10, 26, -15.5));
+  }
+  for (const x of [-12, 12]) tav.add(box(4, 4, 0.4, glow('#ffcf7a', 0.9), x, 9, -17.3));
+  tav.position.set(-150, 0, 120);
+  g.add(tav);
+
+  // Drydock: slipways + cranes
+  const dd = new THREE.Group(); dd.name = 'wing_drydock';
+  const dl = L('drydock');
+  for (let i = 0; i < Math.max(1, Math.ceil(dl / 2)); i++) {
+    const slip = box(14, 1.5, 80, mat(WOOD), i * 20, 1, 0); slip.rotation.x = -0.12; dd.add(slip);
+    for (let k = 0; k < 4; k++) dd.add(box(1.2, 8, 1.2, mat(DWOOD), i * 20 + (k % 2 ? 6 : -6), 3, -30 + (k > 1 ? 40 : 0)));
+  }
+  for (let i = 0; i < dl; i++) {
+    const crane = new THREE.Group();
+    crane.add(box(2, 34, 2, mat(DWOOD), 0, 17, 0));
+    const arm = box(30, 1.6, 1.6, mat(WOOD), 12, 33, 0); crane.add(arm);
+    crane.add(box(0.2, 14, 0.2, mat('#222'), 26, 26, 0), box(3, 3, 3, mat('#5a4a3a'), 26, 18, 0));
+    crane.position.set(-12 + i * 14, 0, -30 + (i % 2) * 40); crane.rotation.y = i * 0.9;
+    dd.add(crane);
+  }
+  dd.position.set(150, 0, 140);
+  g.add(dd);
+
+  // Arena brazier beacon on the arena arch (size/brightness per beacon level)
+  const bl = L('beacon');
+  const bz = new THREE.Group(); bz.name = 'wing_beacon';
+  bz.add(cyl(3, 6, 10, mat(DSTONE), 0, 5, 0, 6));
+  bz.add(cyl(6 + bl, 3, 4, mat('#2a2622'), 0, 12, 0, 6));
+  const fire = cone(4 + bl * 1.6, 8 + bl * 4, glow(flameColor || '#ff9a3a', 0.9), 0, 16 + bl * 2, 0, 5);
+  bz.add(fire);
+  const fl = new THREE.PointLight(flameColor || '#ff9a3a', 2 + bl, 160 + bl * 60, 1.4); fl.position.set(0, 22, 0); bz.add(fl);
+  bz.position.set(0, 64, 40);
+  bz.userData.fire = fire;
+  g.add(bz);
+
+  // Armory: cannon racks + forge chimney
+  const ar = new THREE.Group(); ar.name = 'wing_armory';
+  const al = L('armory');
+  ar.add(box(30, 12, 22, mat(STONE), 0, 6, 0));
+  const ch = box(5, 18 + al * 6, 5, mat(DSTONE), 10, 9 + al * 3, 6); ar.add(ch);
+  ar.add(box(3, 2, 3, glow('#ff6a1a'), 10, 18 + al * 6, 6));
+  for (let i = 0; i < al * 2; i++) {
+    const c = cyl(0.9, 1.2, 9, mat('#2c2a28'), -14 + i * 4, 2, -16, 6); c.rotation.x = Math.PI / 2 - 0.1; ar.add(c);
+    ar.add(box(3, 1.4, 6, mat(DWOOD), -14 + i * 4, 0.7, -15));
+  }
+  ar.position.set(-110, 0, -170);
+  g.add(ar);
+
+  // Menagerie: perches showing unlocked pets
+  const me = new THREE.Group(); me.name = 'wing_menagerie';
+  const ml = L('menagerie');
+  if (ml > 0) {
+    me.add(cyl(28, 30, 2, mat('#7a8a5a'), 0, 1, 0, 8));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; me.add(box(0.8, 6, 0.8, mat(DWOOD), Math.cos(a) * 28, 4, Math.sin(a) * 28)); }
+    const shown = pets.slice(0, 2 + ml * 2);
+    shown.forEach((p, i) => {
+      const a = (i / Math.max(1, shown.length)) * Math.PI * 2;
+      const perch = new THREE.Group();
+      perch.add(cyl(0.5, 0.6, 5, mat(DWOOD), 0, 2.5, 0, 4), box(5, 0.6, 5, mat(WOOD), 0, 5.2, 0));
+      const pet = buildPet(p, { scale: 2.2 }); pet.position.y = 5.5; pet.rotation.y = -a;
+      perch.add(pet); perch.userData.pet = pet;
+      perch.position.set(Math.cos(a) * 16, 2, Math.sin(a) * 16);
+      me.add(perch);
+    });
+  } else {
+    me.add(box(20, 1, 20, mat('#6a5a3a'), 0, 0.5, 0));
+    for (let i = 0; i < 4; i++) me.add(box(0.6, 6, 0.6, mat(DWOOD), (i % 2 ? 9 : -9), 3, i > 1 ? 9 : -9));
+  }
+  me.position.set(130, 0, -150);
+  g.add(me);
+  return g;
+}
+
+function featureMesh(loc, f, ctx) {
+  const rnd = mulberry32(hashString(`${loc.id}:${f.type}:${f.dx}:${f.dz}`));
+  const g = new THREE.Group();
+  const R = loc.blueprint.radius || 300;
+  switch (f.type) {
+    case 'sea_spire': {
+      const h = f.height || 240;
+      for (let i = 0; i < 4; i++) g.add(cyl(26 - i * 5, 34 - i * 5, h / 4, mat(i % 2 ? STONE : '#a49a88'), 0, -20 + (i + 0.5) * (h / 4), 0, 6));
+      g.add(cyl(30, 30, 4, mat(WOOD), 0, h - 18, 0, 8));
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.add(box(1, 6, 1, mat(DWOOD), Math.cos(a) * 28, h - 13, Math.sin(a) * 28)); }
+      g.position.y = -20 - ctx.ground;
+      g.userData.top = h - 20;
+      break;
+    }
+    case 'sky_bridge': {
+      const span = f.span || 220, y = 220;
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11, sag = Math.sin(t * Math.PI) * 14;
+        g.add(box(4, 1, span / 12 + 1, mat(i % 2 ? WOOD : '#8e6a44'), 0, y - sag, -span / 2 + t * span));
+      }
+      for (const x of [-3, 3]) for (let i = 0; i < 6; i++) { const t = i / 5; g.add(box(0.3, 0.3, span / 5, mat('#c9b890'), x, y + 5 - Math.sin((t + 0.1) * Math.PI) * 14, -span / 2 + t * span + span / 10)); }
+      g.position.y = -ctx.ground;
+      break;
+    }
+    case 'tavern': {
+      if (loc.type === 'guild_hideout') {
+        const t = hut(40, 30, 14, '#9a7a56', ROOF); t.position.y = 205; g.add(t); // tavern atop the spire bridge
+        g.add(box(3, 3, 0.4, glow('#ffcf7a'), -8, 212, -15.4), box(3, 3, 0.4, glow('#ffcf7a'), 8, 212, -15.4));
+        g.position.y = -ctx.ground;
+      } else {
+        g.add(hut(30, 22, 12, '#a6845e', ROOF), box(3, 3, 0.4, glow('#ffcf7a'), 0, 7, -11.3), lanternPost('#ffb347', 9).translateX(18));
+      }
+      break;
+    }
+    case 'arena_arch': {
+      g.add(arch(80, 64, 6, STONE));
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; g.add(box(6, 10 + (i % 3) * 4, 6, mat(STONE), Math.cos(a) * 70, 5, 40 + Math.sin(a) * 40)); }
+      g.add(cyl(60, 62, 2, mat('#c9b48a'), 0, 1, 40, 10));
+      break;
+    }
+    case 'dock': g.add(dock(R > 400 ? 90 : 60)); g.position.y = -ctx.ground; break;
+    case 'lantern_post': g.add(lanternPost(ctx.flameColor || '#ffb347', 14)); break;
+    case 'memorial_statue': {
+      g.add(box(18, 8, 18, mat(STONE), 0, 4, 0), box(14, 3, 14, mat('#a49a88'), 0, 9.5, 0));
+      const dog = buildPet({ species: 'dog', breed: 'inu', colors: { primary: '#d4a017', secondary: '#d4a017', accent: '#d4a017' } }, { scale: 6, solid: '#d4a017' });
+      dog.position.y = 11; g.add(dog);
+      g.add(lanternPost('#ffd86a', 8).translateX(10).translateZ(-10), lanternPost('#ffd86a', 8).translateX(-10).translateZ(-10));
+      g.userData.statue = dog;
+      break;
+    }
+    case 'dark_fortress': {
+      const r = f.radius || 100;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const t = tower(14, 50 + (i % 2) * 20, '#2a2630'); t.position.set(Math.cos(a) * r * 0.7, 0, Math.sin(a) * r * 0.7); g.add(t);
+        const w = wallSeg(r * 0.75, 30, '#38323c'); w.position.set(Math.cos(a + Math.PI / 6) * r * 0.6, 0, Math.sin(a + Math.PI / 6) * r * 0.6); w.rotation.y = -(a + Math.PI / 6) + Math.PI / 2; g.add(w);
+      }
+      const keep = tower(26, 90, '#241f2a'); g.add(keep);
+      g.add(cone(30, 40, mat('#1a1620'), 0, 110, 0, 6));
+      for (let i = 0; i < 8; i++) g.add(box(3, 5, 0.4, glow('#7dffd8', 0.8), Math.cos(i) * 27, 30 + (i % 4) * 14, Math.sin(i) * 27));
+      break;
+    }
+    case 'chalice_beacon': {
+      const h = f.height || 220;
+      g.add(cyl(6, 10, h, mat('#2a2630'), 0, h / 2, 0, 6));
+      const pts = [[0, 0], [14, 0], [4, 6], [4, 14], [26, 24], [30, 44], [26, 46], [0, 30]].map(([x, y]) => new THREE.Vector2(x, y));
+      g.add(mesh(new THREE.LatheGeometry(pts, 7), mat('#6a5a2a', { emissive: '#2a1a00' }), 0, h, 0));
+      const flame = cone(20, 46, glow('#7dffd8', 0.85), 0, h + 64, 0, 6); g.add(flame);
+      const l = new THREE.PointLight('#7dffd8', 4, 600, 1.2); l.position.set(0, h + 60, 0); g.add(l);
+      g.userData.flame = flame;
+      break;
+    }
+    case 'ruined_battlement': for (let i = 0; i < 5; i++) { const w = wallSeg(30, 10 + rnd() * 14, STONE); w.position.set(i * 26 - 52, 0, rnd() * 10); w.rotation.y = rnd() * 0.3; g.add(w); } break;
+    case 'collapsed_tower': { const t = tower(14, 34, STONE, false); t.rotation.z = 0.25; g.add(t); for (let i = 0; i < 6; i++) g.add(box(6, 4, 5, mat(STONE), 20 + i * 6, 2, (rnd() - 0.5) * 20)); break; }
+    case 'fallen_lantern': { const t = lanternPost('#7a6a4a', 40); t.rotation.z = 1.35; t.position.y = 4; g.add(t); break; }
+    case 'fort_battlement': {
+      const r = 60;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const t = tower(10, 34, STONE); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.add(t);
+        const w = wallSeg(r * 1.3, 20, '#9a9284'); w.position.set(Math.cos(a + Math.PI / 4) * r * 0.72, 0, Math.sin(a + Math.PI / 4) * r * 0.72); w.rotation.y = -(a + Math.PI / 4) + Math.PI / 2; g.add(w);
+      }
+      g.add(box(30, 26, 30, mat('#8a8274'), 0, 13, 0));
+      break;
+    }
+    case 'skull_tower': { g.add(tower(12, 40, DSTONE)); g.add(ball(10, mat(BONE), 0, 52, 0, 0)); g.add(ball(2.4, glow('#ff4a3a'), -3.5, 52, -8), ball(2.4, glow('#ff4a3a'), 3.5, 52, -8)); break; }
+    case 'lantern_tower': { g.add(tower(9, 44, '#9a9284', false)); g.add(cyl(7, 7, 8, glow('#ffd27a', 0.9), 0, 48, 0, 6), cone(9, 8, mat(ROOF), 0, 56, 0, 6)); break; }
+    case 'canyon': {
+      for (const side of [-1, 1]) for (let i = 0; i < 5; i++) g.add(box(30, 50 + rnd() * 40, 40, mat(i % 2 ? '#b07a4a' : '#9a6a3e'), side * ((f.radius || 60) + 10), 20, -80 + i * 40));
+      break;
+    }
+    case 'rope_bridge': for (let i = 0; i < 14; i++) g.add(box(5, 0.8, 7, mat(WOOD), 0, 70 - Math.sin((i / 13) * Math.PI) * 8, -45 + i * 7)); break;
+    case 'waterfall': { const w = box(14, 60, 2, mat('#bfe8ff', { opacity: 0.7, transparent: true }), 0, 30, 0); g.add(w); g.add(cyl(14, 16, 2, mat('#e8f8ff', { opacity: 0.8 }), 0, 1, 4, 7)); g.userData.water = w; break; }
+    case 'lagoon': break; // carved by heightAt
+    case 'sea_arch': case 'stone_arch': { const s = f.type === 'sea_arch' ? 90 : 70; const a = arch(s, s * 0.9, s * 0.12, '#a69a84'); a.position.y = f.type === 'sea_arch' ? -ctx.ground - 6 : 0; g.add(a); break; }
+    case 'hollow': g.add(mesh(new THREE.SphereGeometry(40, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat('#7a6a54', { side: THREE.DoubleSide }), 0, 0, 0)); break;
+    case 'giant_ribcage': g.add(ribcage(140, 40)); g.position.y = -ctx.ground - 4; break;
+    case 'giant_skull': { g.add(ball(34, mat(BONE), 0, 18, 0, 1)); g.add(ball(9, mat('#1a1610'), -12, 22, -28), ball(9, mat('#1a1610'), 12, 22, -28)); g.add(box(44, 10, 30, mat(BONE), 0, -2, -26)); break; }
+    case 'beached_galleon': g.add(galleonWreck(90)); break;
+    case 'shipwreck_debris': for (let i = 0; i < 6; i++) { const b = box(4 + rnd() * 8, 2, 16 + rnd() * 20, mat(i % 2 ? DWOOD : WOOD), (rnd() - 0.5) * 50, 1, (rnd() - 0.5) * 50); b.rotation.set(rnd() * 0.6, rnd() * 3, rnd() * 0.4); g.add(b); } g.position.y = -ctx.ground; break;
+    case 'lookout': { for (const [x, z] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) g.add(box(1.2, 28, 1.2, mat(DWOOD), x, 14, z)); g.add(box(14, 1.2, 14, mat(WOOD), 0, 28, 0)); const r = cone(11, 8, mat(ROOF), 0, 36, 0, 4); r.rotation.y = Math.PI / 4; g.add(r); break; }
+    case 'caldera': {
+      const r = f.radius || 70;
+      g.add(mesh(new THREE.CylinderGeometry(r * 0.7, r, 26, 9, 1, true), mat('#3a2a26', { side: THREE.DoubleSide }), 0, 8, 0));
+      const lava = cyl(r * 0.68, r * 0.68, 1, glow('#ff5a14'), 0, 16, 0, 9); g.add(lava);
+      const l = new THREE.PointLight('#ff6a1a', 3, 500, 1.2); l.position.set(0, 40, 0); g.add(l);
+      g.userData.lava = lava; g.userData.light = l;
+      break;
+    }
+    case 'lava_flow': for (let i = 0; i < 8; i++) g.add(box(8, 1, 14, glow(i % 2 ? '#ff5a14' : '#ffa21a'), Math.sin(i * 0.6) * 8, 0.6, i * 12)); break;
+    case 'geyser': { g.add(cyl(6, 8, 2, mat('#6a6058'), 0, 1, 0, 6)); const p = cone(4, 30, mat('#e8f4ff', { opacity: 0.6 }), 0, 16, 0, 5); g.add(p); g.userData.geyser = p; break; }
+    case 'ash_field': for (let i = 0; i < 10; i++) g.add(cone(6 + rnd() * 6, 4 + rnd() * 6, mat('#5a524a'), (rnd() - 0.5) * 80, 2, (rnd() - 0.5) * 80, 5)); break;
+    case 'merchant_stall': for (let i = 0; i < 3; i++) { const s = new THREE.Group(); s.add(box(10, 4, 6, mat(WOOD), 0, 2, 0)); for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) s.add(box(0.5, 9, 0.5, mat(DWOOD), x, 4.5, z)); s.add(box(12, 0.4, 8, mat(['#b3261e', '#2a6a9a', '#c9a227'][i]), 0, 9, 0)); s.position.x = i * 16 - 16; g.add(s); } break;
+    case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
+    case 'harbor': case 'bay': break;
+    case 'palm_grove': for (let i = 0; i < 7; i++) { const p = palm(rnd); p.position.set((rnd() - 0.5) * 70, 0, (rnd() - 0.5) * 70); p.userData.relGround = true; g.add(p); } break;
+    case 'cave': { g.add(ball(26, mat('#6a6052'), 0, 8, 0, 0)); g.add(box(14, 14, 4, mat('#120e0a'), 0, 6, -24)); break; }
+    case 'smuggler_cave': { g.add(ball(22, mat('#5a5246'), 0, 6, 0, 0)); g.add(box(12, 12, 4, mat('#120e0a'), 0, 5, -20)); g.add(lanternPost('#ffb347', 6).translateZ(-26).translateX(8)); break; }
+    case 'ruins': for (let i = 0; i < 6; i++) g.add(box(5, 6 + rnd() * 16, 5, mat(STONE), (rnd() - 0.5) * 60, 4, (rnd() - 0.5) * 60)); break;
+    case 'skull_rock': { g.add(ball(26, mat('#a49a88'), 0, 18, 0, 0)); g.add(ball(7, mat('#1a1610'), -9, 22, -21), ball(7, mat('#1a1610'), 9, 22, -21)); break; }
+    case 'tidepool': g.add(cyl(14, 14, 0.6, mat('#3fb0c0', { opacity: 0.8 }), 0, 0.5, 0, 7)); break;
+    case 'shrine_entrance': case 'treasury_door': {
+      const gold = f.type === 'treasury_door';
+      g.add(box(22, 26, 10, mat(gold ? '#7a6a3a' : '#6a8a8a'), 0, 13, 0), box(10, 16, 2, glow(gold ? '#ffd86a' : '#7affd8', 0.8), 0, 8, -5.2));
+      for (const x of [-14, 14]) g.add(cyl(2.5, 3, 30, mat(gold ? '#9a8a4a' : '#7aa0a0'), x, 15, -2, 6));
+      g.position.y = -ctx.ground;
+      break;
+    }
+    case 'mer_statue': { g.add(cyl(3, 4, 16, mat('#6a9a9a'), 0, 8, 0, 6), ball(4, mat('#6a9a9a'), 0, 20, 0), cone(5, 10, mat('#5a8a8a'), 0, 2, 4, 4).rotateX(0.6)); g.add(cyl(0.4, 0.4, 24, mat('#c9a227'), 5, 12, 0, 4)); g.position.y = -ctx.ground; break; }
+    default: g.add(box(6, 6, 6, mat(STONE), 0, 3, 0));
+  }
+  return g;
+}
+
+/**
+ * Build a full island group in world coordinates.
+ * @param {object} loc  worldMap location
+ * @param {object} region worldMap region (palette)
+ * @param {object} opts { hideout: {upgrades, pets[], flameColor} }
+ */
+export function buildIsland(loc, region, opts = {}) {
+  const root = new THREE.Group();
+  root.name = `island:${loc.id}`;
+  root.position.set(loc.x, 0, loc.z);
+  const pal = region.palette;
+  const sunken = SUNKEN.has(loc.type);
+  const sink = sunken ? 28 : 0;
+  const maxH = Math.max(20, ...loc.blueprint.peaks.map((p) => p.height));
+  const animated = [];
+
+  for (const poly of allCoastlines(loc)) {
+    root.add(terrainFor(loc, poly, pal, maxH, sink));
+    root.add(shoalFor(poly, pal));
+  }
+
+  for (const f of loc.blueprint.features) {
+    let ground = heightAt(loc, f.dx, f.dz);
+    ground = ground < 0 ? 0 : ground - sink;
+    const m = featureMesh(loc, f, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
+    m.position.x += f.dx; m.position.z += f.dz; m.position.y += Math.max(0, ground);
+    m.rotation.y = -(f.heading || 0);
+    // palms sit on the terrain individually
+    m.children.forEach((c) => { if (c.userData.relGround) c.position.y = Math.max(0, heightAt(loc, f.dx + c.position.x, f.dz + c.position.z)) - Math.max(0, ground); });
+    if (m.userData.flame || m.userData.lava || m.userData.water || m.userData.geyser || m.userData.statue) animated.push(m);
+    root.add(m);
+  }
+
+  // scatter palms/rocks on non-volcanic islands
+  const rnd = mulberry32(hashString(loc.id) ^ 0x51);
+  const R = loc.blueprint.radius || 300;
+  const count = sunken ? 0 : Math.round(R / 22);
+  for (let i = 0; i < count; i++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * 0.9, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const h = heightAt(loc, x, z);
+    if (h < 6 || h > maxH * 0.7) continue;
+    if (loc.volcanic) { const rk = cone(4 + rnd() * 5, 6 + rnd() * 8, mat('#3a3230'), x, h + 2, z, 4); root.add(rk); continue; }
+    const p = palm(rnd, 0.8 + rnd() * 0.5); p.position.set(x, h - 1, z); root.add(p);
+  }
+
+  if (loc.type === 'guild_hideout') {
+    const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor);
+    wings.children.forEach((w) => { w.position.y += Math.max(0, heightAt(loc, w.position.x, w.position.z)); });
+    root.add(wings);
+    root.userData.wings = wings;
+  }
+
+  root.userData.update = (t) => {
+    for (const m of animated) {
+      const u = m.userData;
+      if (u.flame) u.flame.scale.set(1 + Math.sin(t * 5) * 0.08, 1 + Math.sin(t * 7) * 0.12, 1);
+      if (u.lava) { u.lava.material.color.setHSL(0.04 + Math.sin(t) * 0.01, 1, 0.5 + Math.sin(t * 2) * 0.06); u.light.intensity = 2.5 + Math.sin(t * 3) * 0.8; }
+      if (u.geyser) { const k = (Math.sin(t * 0.8) + 1) / 2; u.geyser.scale.y = 0.1 + k * k * 1.6; }
+      if (u.statue) u.statue.userData.update?.(t * 0.25);
+    }
+    const w = root.userData.wings;
+    if (w) w.traverse((o) => { if (o.userData.fire) o.userData.fire.scale.y = 1 + Math.sin(t * 6) * 0.15; if (o.userData.pet) o.userData.pet.userData.update?.(t); });
+  };
+  return root;
+}

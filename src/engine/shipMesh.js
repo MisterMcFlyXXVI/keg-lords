@@ -1,0 +1,568 @@
+// Procedural low-poly ships (Sloop, Brigantine, Galleon) with four independent cosmetic slots:
+//   hull          → hull planking palette
+//   deck_fittings → rails, wheel, capstan, cannons, lantern posts
+//   sails         → 256×256 CanvasTexture sails with a procedural emblem + emissary flag
+//   figurehead    → 3D figurehead geometry type
+// plus ship-name nameplate, lantern flames, perched pet, physical deck cargo (kegs, chests,
+// weeping/embering cursed chests), the below-deck galley stove, hull breaches and bilge water.
+//
+// Local space: bow points to -z, +y up, waterline at y = 0.
+
+import * as THREE from 'three';
+import {
+  mat, glow, box, cyl, cone, ball, mesh, colorFaces, canvasTexture,
+} from './lowpoly.js';
+import { buildPet } from './petMesh.js';
+
+export const SHIP_DIMS = {
+  sloop: { L: 34, W: 10, deck: 3, depth: 5, masts: [{ z: -3, h: 30 }], nest: 0 },
+  brigantine: { L: 46, W: 13, deck: 3.5, depth: 6, masts: [{ z: -9, h: 34 }, { z: 7, h: 30 }], nest: 0 },
+  galleon: { L: 62, W: 17, deck: 4.5, depth: 7, masts: [{ z: -17, h: 40 }, { z: 0, h: 46 }, { z: 16, h: 36 }], nest: 1 },
+};
+
+const WOOD = '#8a6440';
+const DARK_WOOD = '#4a2e18';
+const IRON = '#2c2a28';
+
+// ───────────────────────────── Sail emblems (canvas) ─────────────────────────────
+
+function star(ctx, cx, cy, n, r0, r1, rot = -Math.PI / 2) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? r1 : r0, a = rot + (i / (n * 2)) * Math.PI * 2;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.closePath();
+}
+function skull(ctx, cx, cy, s, fill, eyes) {
+  ctx.fillStyle = fill;
+  ctx.beginPath(); ctx.arc(cx, cy, s, Math.PI, 0); ctx.lineTo(cx + s * 0.7, cy + s * 0.9); ctx.lineTo(cx - s * 0.7, cy + s * 0.9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = eyes;
+  ctx.beginPath(); ctx.arc(cx - s * 0.4, cy + s * 0.05, s * 0.25, 0, 7); ctx.arc(cx + s * 0.4, cy + s * 0.05, s * 0.25, 0, 7); ctx.fill();
+  ctx.fillRect(cx - s * 0.08, cy + s * 0.35, s * 0.16, s * 0.25);
+}
+function bone(ctx, x0, y0, x1, y1, w, fill) {
+  ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.fillStyle = fill;
+  for (const [x, y] of [[x0, y0], [x1, y1]]) { ctx.beginPath(); ctx.arc(x, y, w * 0.9, 0, 7); ctx.fill(); }
+}
+
+/** Draw emblem `id` centred in an S×S canvas. pal = set palette. */
+export function drawEmblem(ctx, id, pal, S = 256) {
+  const c = S / 2, P = pal.primaryHex, T = pal.trimHex, G = pal.glowHex;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  switch (id) {
+    case 'stripes':
+      for (let i = 0; i < 6; i++) if (i % 2) { ctx.fillStyle = P; ctx.globalAlpha = 0.8; ctx.fillRect(0, (i * S) / 6, S, S / 6); }
+      break;
+    case 'keg_crown':
+      ctx.fillStyle = P; ctx.beginPath(); ctx.ellipse(c, c + 18, 46, 58, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = T; ctx.lineWidth = 8; for (const y of [c - 10, c + 46]) { ctx.beginPath(); ctx.moveTo(c - 44, y); ctx.lineTo(c + 44, y); ctx.stroke(); }
+      ctx.fillStyle = T; ctx.beginPath(); ctx.moveTo(c - 44, c - 44); ctx.lineTo(c - 50, c - 84); ctx.lineTo(c - 22, c - 62); ctx.lineTo(c, c - 92); ctx.lineTo(c + 22, c - 62); ctx.lineTo(c + 50, c - 84); ctx.lineTo(c + 44, c - 44); ctx.closePath(); ctx.fill();
+      break;
+    case 'anchor':
+      ctx.strokeStyle = P; ctx.lineWidth = 14; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(c, c - 62, 14, 0, 7); ctx.moveTo(c, c - 48); ctx.lineTo(c, c + 64); ctx.moveTo(c - 40, c - 26); ctx.lineTo(c + 40, c - 26);
+      ctx.moveTo(c - 66, c + 22); ctx.quadraticCurveTo(c - 58, c + 72, c, c + 66); ctx.quadraticCurveTo(c + 58, c + 72, c + 66, c + 22); ctx.stroke();
+      break;
+    case 'compass_star':
+      ctx.fillStyle = P; star(ctx, c, c, 4, 92, 18); ctx.fill();
+      ctx.fillStyle = T; star(ctx, c, c, 4, 60, 14, -Math.PI / 4); ctx.fill();
+      ctx.strokeStyle = P; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(c, c, 70, 0, 7); ctx.stroke();
+      break;
+    case 'crown':
+      ctx.fillStyle = T; ctx.strokeStyle = P; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(c - 70, c + 40); ctx.lineTo(c - 80, c - 40); ctx.lineTo(c - 36, c); ctx.lineTo(c, c - 60); ctx.lineTo(c + 36, c); ctx.lineTo(c + 80, c - 40); ctx.lineTo(c + 70, c + 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = P; for (const x of [-80, 0, 80]) { ctx.beginPath(); ctx.arc(c + x, c - (x ? 44 : 64), 10, 0, 7); ctx.fill(); }
+      break;
+    case 'laurel':
+      ctx.fillStyle = P;
+      for (const side of [-1, 1]) for (let i = 0; i < 8; i++) {
+        const a = Math.PI / 2 + side * (0.4 + i * 0.28), x = c + Math.cos(a) * 80, y = c + Math.sin(a) * 80;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a + side * 0.9); ctx.beginPath(); ctx.ellipse(0, 0, 18, 8, 0, 0, 7); ctx.fill(); ctx.restore();
+      }
+      ctx.fillStyle = T; star(ctx, c, c, 5, 34, 14); ctx.fill();
+      break;
+    case 'skull':
+      bone(ctx, c - 70, c + 70, c + 70, c - 20, 12, T); bone(ctx, c + 70, c + 70, c - 70, c - 20, 12, T);
+      skull(ctx, c, c - 10, 52, P, '#111');
+      break;
+    case 'ghost_skull':
+      ctx.shadowColor = G; ctx.shadowBlur = 30; skull(ctx, c, c - 10, 60, G, P); ctx.shadowBlur = 0;
+      break;
+    case 'barnacles':
+      for (let i = 0; i < 34; i++) {
+        const x = (Math.sin(i * 12.9898) * 43758.5453) % 1, y = (Math.sin(i * 78.233) * 12543.21) % 1, r = 6 + (i % 5) * 4;
+        ctx.fillStyle = i % 3 ? P : T; ctx.beginPath(); ctx.arc(Math.abs(x) * S, Math.abs(y) * S, r, 0, 7); ctx.fill();
+        ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.arc(Math.abs(x) * S, Math.abs(y) * S, r * 0.35, 0, 7); ctx.fill();
+      }
+      break;
+    case 'kraken':
+      ctx.strokeStyle = P; ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * 0.15 + (i / 5) * Math.PI * 0.7; ctx.lineWidth = 14 - i % 2 * 4;
+        ctx.beginPath(); ctx.moveTo(c, c - 10); ctx.bezierCurveTo(c + Math.cos(a) * 60, c + 20, c + Math.cos(a) * 110, c + 60, c + Math.cos(a) * 90 + 20 * Math.sin(i), c + 104); ctx.stroke();
+      }
+      ctx.fillStyle = P; ctx.beginPath(); ctx.ellipse(c, c - 40, 48, 56, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = G; ctx.beginPath(); ctx.arc(c - 18, c - 30, 9, 0, 7); ctx.arc(c + 18, c - 30, 9, 0, 7); ctx.fill();
+      break;
+    case 'bones':
+      bone(ctx, c - 80, c - 80, c + 80, c + 80, 16, P); bone(ctx, c + 80, c - 80, c - 80, c + 80, 16, P);
+      ctx.fillStyle = T; ctx.beginPath(); ctx.arc(c, c, 18, 0, 7); ctx.fill();
+      break;
+    case 'shark':
+      ctx.fillStyle = P; ctx.beginPath(); ctx.moveTo(c - 90, c + 50); ctx.quadraticCurveTo(c - 10, c - 120, c + 40, c - 90); ctx.quadraticCurveTo(c + 10, c - 20, c + 90, c + 50); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = T; ctx.lineWidth = 6; ctx.beginPath(); for (let i = 0; i < 8; i++) { ctx.lineTo(c - 70 + i * 20, c + 64 + (i % 2) * 16); } ctx.stroke();
+      break;
+    case 'dragon':
+      ctx.fillStyle = P;
+      ctx.beginPath(); ctx.moveTo(c, c + 10); ctx.lineTo(c - 110, c - 70); ctx.lineTo(c - 70, c - 20); ctx.lineTo(c - 100, c + 10); ctx.lineTo(c - 50, c + 20); ctx.lineTo(c, c + 90);
+      ctx.lineTo(c + 50, c + 20); ctx.lineTo(c + 100, c + 10); ctx.lineTo(c + 70, c - 20); ctx.lineTo(c + 110, c - 70); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = G; ctx.shadowColor = G; ctx.shadowBlur = 20; ctx.beginPath(); ctx.moveTo(c, c - 90); ctx.quadraticCurveTo(c + 24, c - 40, c, c - 10); ctx.quadraticCurveTo(c - 24, c - 40, c, c - 90); ctx.fill();
+      break;
+    case 'flame':
+      ctx.shadowColor = G; ctx.shadowBlur = 24;
+      for (const [s, col] of [[1, P], [0.65, G], [0.35, '#fff6c0']]) {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(c, c - 100 * s); ctx.bezierCurveTo(c + 80 * s, c - 20 * s, c + 60 * s, c + 90 * s, c, c + 90 * s);
+        ctx.bezierCurveTo(c - 60 * s, c + 90 * s, c - 80 * s, c - 20 * s, c, c - 100 * s); ctx.fill();
+      }
+      break;
+    case 'rose':
+      ctx.strokeStyle = '#2f5e34'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(c, c + 10); ctx.quadraticCurveTo(c - 20, c + 70, c + 6, c + 110); ctx.stroke();
+      for (let r = 60; r > 8; r -= 12) { ctx.fillStyle = (r / 12) % 2 > 1 ? P : T; ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.257 + r; ctx.ellipse(c + Math.cos(a) * r * 0.25, c - 20 + Math.sin(a) * r * 0.25, r * 0.6, r * 0.45, a, 0, 7); } ctx.fill(); }
+      break;
+    case 'phoenix':
+      ctx.fillStyle = P; ctx.shadowColor = G; ctx.shadowBlur = 22;
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(c, c); for (let i = 0; i < 5; i++) ctx.lineTo(c + side * (40 + i * 18), c - 90 + i * 22); ctx.lineTo(c + side * 30, c + 20); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = T; ctx.beginPath(); ctx.ellipse(c, c, 22, 44, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(c - 20, c + 40); ctx.lineTo(c, c + 110); ctx.lineTo(c + 20, c + 40); ctx.fill();
+      break;
+    case 'chalice':
+      ctx.fillStyle = P; ctx.beginPath(); ctx.moveTo(c - 56, c - 60); ctx.quadraticCurveTo(c - 52, c + 10, c, c + 14); ctx.quadraticCurveTo(c + 52, c + 10, c + 56, c - 60); ctx.closePath(); ctx.fill();
+      ctx.fillRect(c - 8, c + 10, 16, 50); ctx.fillRect(c - 40, c + 58, 80, 12);
+      ctx.fillStyle = G; ctx.shadowColor = G; ctx.shadowBlur = 24; ctx.beginPath(); ctx.ellipse(c, c - 72, 30, 22, 0, 0, 7); ctx.fill();
+      break;
+    case 'wave':
+      ctx.strokeStyle = P; ctx.lineWidth = 12; ctx.lineCap = 'round';
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); for (let x = 0; x <= S; x += 8) ctx.lineTo(x, c - 60 + k * 40 + Math.sin(x / 22 + k) * 12); ctx.stroke(); }
+      break;
+    case 'sun':
+      ctx.fillStyle = P; star(ctx, c, c, 12, 96, 50); ctx.fill();
+      ctx.fillStyle = T; ctx.beginPath(); ctx.arc(c, c, 46, 0, 7); ctx.fill();
+      break;
+    case 'lantern':
+      ctx.fillStyle = G; ctx.shadowColor = G; ctx.shadowBlur = 30; ctx.fillRect(c - 30, c - 30, 60, 70); ctx.shadowBlur = 0;
+      ctx.strokeStyle = P; ctx.lineWidth = 10; ctx.strokeRect(c - 34, c - 34, 68, 78);
+      ctx.beginPath(); ctx.moveTo(c - 40, c - 34); ctx.lineTo(c, c - 80); ctx.lineTo(c + 40, c - 34); ctx.stroke(); ctx.beginPath(); ctx.arc(c, c - 92, 12, 0, 7); ctx.stroke();
+      break;
+    case 'storm':
+      ctx.fillStyle = P; for (const [x, y, r] of [[-50, -50, 40], [0, -70, 50], [50, -50, 40], [0, -36, 46]]) { ctx.beginPath(); ctx.arc(c + x, c + y, r, 0, 7); ctx.fill(); }
+      ctx.fillStyle = G; ctx.shadowColor = G; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.moveTo(c + 10, c - 20); ctx.lineTo(c - 30, c + 40); ctx.lineTo(c, c + 40); ctx.lineTo(c - 20, c + 110); ctx.lineTo(c + 40, c + 20); ctx.lineTo(c + 10, c + 20); ctx.closePath(); ctx.fill();
+      break;
+    case 'pearl':
+      ctx.fillStyle = P; ctx.beginPath(); ctx.ellipse(c, c + 30, 90, 46, 0, 0, Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(c, c + 20, 90, 60, 0, Math.PI, 0); ctx.globalAlpha = 0.7; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = G; ctx.shadowColor = G; ctx.shadowBlur = 26; ctx.beginPath(); ctx.arc(c, c + 20, 26, 0, 7); ctx.fill();
+      break;
+    default: break; // plain
+  }
+  ctx.restore();
+}
+
+/** 256×256 sail cloth: aged canvas, stitched panels, patches and the set's emblem. */
+export function makeSailTexture(pal, emblem) {
+  return canvasTexture(256, 256, (ctx, S) => {
+    ctx.fillStyle = pal.secondaryHex; ctx.fillRect(0, 0, S, S);
+    // panel seams + weathering
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 2;
+    for (let x = 32; x < S; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, S); ctx.stroke(); }
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.03 + (i % 7) * 0.006})`;
+      ctx.fillRect((i * 97) % S, (i * 57) % S, 3, 3);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(170, 190, 40, 30); ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.setLineDash([3, 3]); ctx.strokeRect(170, 190, 40, 30); ctx.setLineDash([]);
+    drawEmblem(ctx, emblem, pal, S);
+    ctx.strokeStyle = pal.trimHex; ctx.lineWidth = 8; ctx.strokeRect(4, 4, S - 8, S - 8);
+  });
+}
+
+function nameplateTexture(name, pal) {
+  return canvasTexture(256, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#2a180c'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = pal.trimHex; ctx.lineWidth = 4; ctx.strokeRect(3, 3, w - 6, h - 6);
+    ctx.fillStyle = pal.trimHex; ctx.font = "italic bold 30px 'Iowan Old Style', Georgia, serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(name || '').slice(0, 22), w / 2, h / 2 + 2, w - 20);
+  });
+}
+
+function flagTexture(color, emblemId, pal) {
+  return canvasTexture(128, 64, (ctx, w, h) => {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, w, h);
+    ctx.save(); ctx.translate(w / 2 - 32, 0); ctx.scale(0.25, 0.25); drawEmblem(ctx, emblemId, { ...pal, primaryHex: '#f4ead2', trimHex: '#2a1a0a', glowHex: '#fff6c0' }, 256); ctx.restore();
+  });
+}
+
+// ───────────────────────────── Figureheads ─────────────────────────────
+
+export function buildFigurehead(type, pal, s = 1) {
+  const g = new THREE.Group();
+  const P = mat(pal.primaryHex), T = mat(pal.trimHex), G = glow(pal.glowHex);
+  switch (type) {
+    case 'lion': {
+      g.add(box(1.6, 1.6, 1.8, T, 0, 0, 0));
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; const c = cone(0.45, 1.3, P, Math.cos(a) * 1.1, Math.sin(a) * 1.1, 0.4, 4); c.rotation.z = a - Math.PI / 2; g.add(c); }
+      g.add(box(1, 0.7, 0.8, T, 0, -0.45, -1.1), ball(0.16, G, -0.4, 0.3, -0.9), ball(0.16, G, 0.4, 0.3, -0.9));
+      break;
+    }
+    case 'kraken': {
+      g.add(ball(1.2, P, 0, 0.6, 0, 1));
+      g.add(ball(0.22, G, -0.45, 0.5, -1), ball(0.22, G, 0.45, 0.5, -1));
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        for (let i = 0; i < 4; i++) g.add(ball(0.35 - i * 0.06, k % 2 ? P : T, Math.cos(a) * (0.6 + i * 0.25), -0.6 - i * 0.45, Math.sin(a) * 0.5 - i * 0.25));
+      }
+      break;
+    }
+    case 'siren': {
+      g.add(cyl(0.45, 0.6, 2, P, 0, 0, 0), ball(0.55, mat('#e8c8a8'), 0, 1.4, -0.1));
+      g.add(box(1.2, 1.8, 0.4, mat(pal.trimHex), 0, 1.1, 0.4));
+      for (const x of [-0.6, 0.6]) g.add(cyl(0.14, 0.14, 1.6, mat('#e8c8a8'), x, 0.6, 0.3, 4).rotateX(0.6));
+      g.add(cone(0.6, 1.8, P, 0, -1.6, 0.4, 5).rotateX(Math.PI - 0.4));
+      g.add(ball(0.18, G, 0, 2.2, -0.2));
+      break;
+    }
+    case 'skeleton_king': {
+      g.add(ball(1.0, mat('#efe6cc'), 0, 0, 0, 1));
+      g.add(box(1.2, 0.5, 0.9, mat('#e0d6b8'), 0, -0.9, -0.2));
+      g.add(ball(0.24, G, -0.38, 0.1, -0.82), ball(0.24, G, 0.38, 0.1, -0.82));
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(cone(0.22, 0.8, T, Math.cos(a) * 0.75, 1.1, Math.sin(a) * 0.75, 4)); }
+      g.add(cyl(0.85, 0.85, 0.35, T, 0, 0.85, 0, 6));
+      break;
+    }
+    case 'shrouded_shark': {
+      const head = cone(1.0, 3.2, P, 0, 0, -0.8, 6); head.rotation.x = -Math.PI / 2; g.add(head);
+      g.add(cone(0.4, 1.4, P, 0, 1.0, 0.4, 3));
+      g.add(cone(1.4, 2.2, mat(pal.secondaryHex), 0, 0.5, 0.9, 6));
+      g.add(box(1.1, 0.12, 0.4, mat('#f4f0e0'), 0, -0.45, -1.4));
+      g.add(ball(0.16, G, -0.55, 0.2, -1.0), ball(0.16, G, 0.55, 0.2, -1.0));
+      break;
+    }
+    case 'ashen_dragon': {
+      g.add(box(1.2, 1.1, 2.8, P, 0, 0, -0.4));
+      g.add(box(1.0, 0.4, 1.6, T, 0, -0.55, -1.2));
+      for (const x of [-0.5, 0.5]) { const h = cone(0.2, 1.6, T, x, 0.9, 0.6, 4); h.rotation.x = 0.8; g.add(h); }
+      g.add(ball(0.17, G, -0.4, 0.2, -1.6), ball(0.17, G, 0.4, 0.2, -1.6));
+      g.add(cone(0.35, 1.2, G, 0, -0.3, -2.4, 5).rotateX(-Math.PI / 2));
+      break;
+    }
+    case 'chalice': {
+      const pts = [[0, -1.6], [0.9, -1.6], [0.25, -1.2], [0.2, -0.2], [1.1, 0.4], [1.3, 1.4], [1.1, 1.5], [0, 0.6]].map(([x, y]) => new THREE.Vector2(x, y));
+      g.add(mesh(new THREE.LatheGeometry(pts, 7), T));
+      g.add(cone(0.8, 1.6, G, 0, 2.2, 0, 5));
+      break;
+    }
+    case 'rose': {
+      g.add(cyl(0.12, 0.12, 2.4, mat('#2f5e34'), 0, -1.2, 0, 4));
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + r, pet = cone(0.5 - r * 0.12, 1.2 - r * 0.25, r % 2 ? P : T, Math.cos(a) * (0.5 - r * 0.15), 0.4 + r * 0.2, Math.sin(a) * (0.5 - r * 0.15), 4);
+        pet.rotation.z = Math.cos(a) * 0.5; pet.rotation.x = Math.sin(a) * 0.5; g.add(pet);
+      }
+      for (const y of [-0.8, -1.6]) g.add(cone(0.1, 0.4, mat('#2f5e34'), 0.15, y, 0, 3).rotateZ(-1.2));
+      break;
+    }
+    case 'barnacle_anchor':
+    default: {
+      g.add(cyl(0.22, 0.22, 3.2, mat(IRON), 0, 0, 0, 5));
+      g.add(cyl(0.18, 0.18, 2.2, mat(IRON), 0, 1.1, 0, 5).rotateZ(Math.PI / 2));
+      const arm = new THREE.TorusGeometry(1.3, 0.22, 4, 8, Math.PI); arm.rotateZ(Math.PI);
+      g.add(mesh(arm, mat(IRON), 0, -0.9, 0));
+      for (let i = 0; i < 9; i++) g.add(ball(0.18 + (i % 3) * 0.06, i % 2 ? P : T, Math.sin(i * 2.1) * 0.5, -1.2 + i * 0.35, -0.2));
+    }
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+
+// ───────────────────────────── Hull ─────────────────────────────
+
+function hullGeometry(d, pal) {
+  const { L, W, deck, depth } = d;
+  const N = 12;
+  const half = (t) => {
+    if (t < 0.35) return (W / 2) * Math.max(0.04, Math.pow(Math.sin((t / 0.35) * Math.PI / 2), 0.75));
+    if (t > 0.85) return (W / 2) * (1 - (t - 0.85) * 1.4);
+    return W / 2;
+  };
+  const sheer = (t) => deck + 1.2 + (t < 0.15 ? (0.15 - t) * 9 : 0) + (t > 0.8 ? (t - 0.8) * 8 : 0);
+  const sections = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, z = -L / 2 + t * L, w = half(t), top = sheer(t), keel = -depth * (t < 0.1 ? 0.5 + t * 5 : 1);
+    sections.push([[-w, top], [-w * 1.02, deck * 0.35], [-w * 0.78, -depth * 0.55], [0, keel], [w * 0.78, -depth * 0.55], [w * 1.02, deck * 0.35], [w, top]].map(([x, y]) => new THREE.Vector3(x, y, z)));
+  }
+  const pos = [];
+  const quad = (a, b, c, e) => pos.push(a, b, c, a, c, e);
+  for (let i = 0; i < N; i++) for (let j = 0; j < 6; j++) quad(sections[i][j], sections[i + 1][j], sections[i + 1][j + 1], sections[i][j + 1]);
+  // transom
+  const st = sections[N], ctr = new THREE.Vector3(0, deck * 0.5, L / 2);
+  for (let j = 0; j < 6; j++) pos.push(ctr, st[j], st[j + 1]);
+  const geo = new THREE.BufferGeometry().setFromPoints(pos);
+  const below = new THREE.Color(pal.primaryHex).multiplyScalar(0.55).getStyle();
+  return colorFaces(geo, (x, y) => (y > deck + 0.6 ? pal.trimHex : y > -0.2 ? pal.primaryHex : below));
+}
+
+function deckOutline(d, inset = 0.92) {
+  const { L, W } = d, N = 12, pts = [];
+  const half = (t) => (t < 0.35 ? (W / 2) * Math.max(0.04, Math.pow(Math.sin((t / 0.35) * Math.PI / 2), 0.75)) : t > 0.85 ? (W / 2) * (1 - (t - 0.85) * 1.4) : W / 2);
+  for (let i = 0; i <= N; i++) { const t = i / N; pts.push([half(t) * inset, -L / 2 + t * L]); }
+  for (let i = N; i >= 0; i--) { const t = i / N; pts.push([-half(t) * inset, -L / 2 + t * L]); }
+  return { pts, half };
+}
+
+// ───────────────────────────── Build ─────────────────────────────
+
+const CARGO_COLORS = { chest: '#b7863f', skull: '#efe6cc', trade_good: '#a07850', fish: '#7aa0c0', trophy: '#e0e0d0', curio: '#6a5a8a', keg: '#3a2a1a', cursed: '#2a1a3a' };
+
+/**
+ * @param {object} o  { type, look:{hull,deck_fittings,sails,figurehead}, shipName, flameColor,
+ *                      emissaryColor, pet (variant+species), cargo: [items] }
+ */
+export function buildShip(o) {
+  const d = SHIP_DIMS[o.type] || SHIP_DIMS.sloop;
+  const { L, W, deck } = d;
+  const look = o.look;
+  const ship = new THREE.Group();
+  ship.name = 'ship';
+  const animated = [];
+
+  // hull (double-sided so the bilge view sees the inside planking)
+  const hullMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  const hull = new THREE.Mesh(hullGeometry(d, look.hull.palette), hullMat);
+  ship.add(hull);
+
+  // deck & lower deck
+  const { pts, half } = deckOutline(d);
+  const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const deckGeo = new THREE.ShapeGeometry(shape); deckGeo.rotateX(-Math.PI / 2);
+  const deckWood = new THREE.Color(WOOD).lerp(new THREE.Color(look.deck_fittings.palette.secondaryHex), 0.2).getStyle();
+  ship.add(mesh(deckGeo, mat(deckWood, { side: THREE.DoubleSide }), 0, deck, 0));
+  const lower = deckOutline(d, 0.7);
+  const lowerGeo = new THREE.ShapeGeometry(new THREE.Shape(lower.pts.map(([x, z]) => new THREE.Vector2(x * 0.9, -z * 0.75)))); lowerGeo.rotateX(-Math.PI / 2);
+  ship.add(mesh(lowerGeo, mat(DARK_WOOD), 0, -d.depth * 0.45, 0));
+
+  // planks lines on deck
+  const fit = look.deck_fittings.palette;
+  const FT = mat(fit.trimHex), FP = mat(fit.primaryHex), DW = mat(DARK_WOOD);
+  for (let x = -W / 2 + 1.2; x < W / 2 - 1; x += 1.4) ship.add(box(0.06, 0.05, L * 0.62, DW, x, deck + 0.03, 0.04 * L));
+
+  // rails
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 12; i++) {
+      const t0 = i / 12, t1 = (i + 1) / 12, z0 = -L / 2 + t0 * L, z1 = -L / 2 + t1 * L;
+      const x0 = side * half(t0) * 0.97, x1 = side * half(t1) * 0.97;
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const r = box(0.35, 0.3, len, FT, (x0 + x1) / 2, deck + 1.6, (z0 + z1) / 2);
+      r.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+      ship.add(r);
+      ship.add(box(0.25, 1.4, 0.25, FP, x0, deck + 0.8, z0));
+    }
+  }
+
+  // stern castle & cabin with nameplate
+  const castleH = o.type === 'sloop' ? 2.2 : 3.4;
+  const cabinZ = L * 0.36;
+  ship.add(box(W * 0.62, castleH, L * 0.16, mat(look.hull.palette.primaryHex), 0, deck + castleH / 2, cabinZ));
+  ship.add(box(W * 0.7, 0.3, L * 0.18, FT, 0, deck + castleH, cabinZ));
+  for (const x of [-W * 0.2, 0, W * 0.2]) ship.add(box(0.9, 0.8, 0.1, glow(o.flameColor, 0.85), x, deck + castleH * 0.55, cabinZ + L * 0.081));
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.6, W * 0.15), new THREE.MeshBasicMaterial({ map: nameplateTexture(o.shipName, look.hull.palette) }));
+  plate.position.set(0, deck * 0.75, L / 2 + 0.08);
+  ship.add(plate);
+
+  // helm wheel
+  const helmZ = cabinZ - L * 0.1;
+  const wheel = new THREE.Group();
+  wheel.position.set(0, deck + 2.6, helmZ);
+  wheel.add(mesh(new THREE.TorusGeometry(1.4, 0.12, 4, 10), FT));
+  for (let i = 0; i < 8; i++) { const sp = box(0.1, 3.4, 0.1, FP, 0, 0, 0); sp.rotation.z = (i / 8) * Math.PI; wheel.add(sp); }
+  ship.add(wheel, box(0.5, 2.4, 0.5, DW, 0, deck + 1.2, helmZ + 0.4));
+
+  // capstan
+  const capZ = L * 0.12;
+  ship.add(cyl(0.9, 1.1, 1.4, FP, 0, deck + 0.7, capZ, 8), cyl(1.1, 1.1, 0.2, FT, 0, deck + 1.45, capZ, 8));
+
+  // cannons
+  const cannons = { port: [], starboard: [] };
+  const perSide = Math.max(1, Math.round((o.cannons || 2) / 2));
+  for (const side of [-1, 1]) for (let i = 0; i < perSide; i++) {
+    const z = -L * 0.18 + (i / Math.max(1, perSide - 1 || 1)) * L * 0.32 * (perSide > 1 ? 1 : 0);
+    const cg = new THREE.Group();
+    cg.position.set(side * (half(0.5) - 1.6), deck + 0.9, z);
+    cg.add(box(1.4, 0.6, 1.6, DW, 0, -0.4, 0));
+    const pivot = new THREE.Group();
+    const barrel = cyl(0.32, 0.42, 3, mat(IRON), 0, 0, 0, 7); barrel.rotation.z = Math.PI / 2; barrel.position.x = side * 1.2;
+    pivot.add(barrel, ball(0.3, FT, side * 2.6, 0, 0));
+    cg.add(pivot);
+    cg.userData = { pivot, side, muzzle: new THREE.Vector3(side * 2.8, 0, 0) };
+    ship.add(cg);
+    cannons[side < 0 ? 'port' : 'starboard'].push(cg);
+  }
+
+  // lanterns: bow & stern posts with Flame colour
+  const lanterns = [];
+  for (const z of [-L * 0.36, cabinZ + L * 0.06]) {
+    ship.add(box(0.2, 3.2, 0.2, DW, W * 0.25, deck + (z > 0 ? castleH : 0) + 1.6, z));
+    const lamp = ball(0.45, glow(o.flameColor), W * 0.25, deck + (z > 0 ? castleH : 0) + 3.4, z, 0);
+    lanterns.push(lamp); ship.add(lamp);
+  }
+  const lampLight = new THREE.PointLight(o.flameColor, 3, 70, 1.2);
+  lampLight.position.copy(lanterns[1].position);
+  ship.add(lampLight);
+
+  // masts, yards, sails, crow's nest, emissary flag
+  const sailTex = makeSailTexture(look.sails.palette, look.sails.sail_emblem);
+  const sailMat = new THREE.MeshLambertMaterial({ map: sailTex, side: THREE.DoubleSide, flatShading: true });
+  const sails = [];
+  let nestPos = null;
+  d.masts.forEach((m, mi) => {
+    ship.add(cyl(0.38, 0.55, m.h, mat(DARK_WOOD), 0, deck + m.h / 2, m.z, 6));
+    const tiers = o.type === 'galleon' ? 2 : 1;
+    for (let k = 0; k < tiers; k++) {
+      const sw = W * (1.5 - k * 0.35), sh = m.h * (k ? 0.28 : 0.42), y = deck + m.h * (k ? 0.78 : 0.42);
+      ship.add(cyl(0.18, 0.18, sw * 1.05, mat(DARK_WOOD), 0, y + sh / 2, m.z, 5).rotateZ(Math.PI / 2));
+      const sg = new THREE.PlaneGeometry(sw, sh, 4, 4);
+      const base = sg.attributes.position.array.slice();
+      const sail = mesh(sg, sailMat, 0, y, m.z + 0.5);
+      sail.userData = { base, sw, sh, top: y + sh / 2 };
+      sails.push(sail); ship.add(sail);
+    }
+    if (mi === d.nest) {
+      nestPos = new THREE.Vector3(0, deck + m.h * 0.86, m.z);
+      const nest = new THREE.CylinderGeometry(1.6, 1.3, 1.4, 8, 1, true);
+      ship.add(mesh(nest, mat(WOOD, { side: THREE.DoubleSide }), nestPos.x, nestPos.y, nestPos.z));
+      ship.add(cyl(1.5, 1.5, 0.15, mat(DARK_WOOD), nestPos.x, nestPos.y - 0.7, nestPos.z, 8));
+    }
+  });
+  const flagMast = d.masts[d.nest];
+  const flagColor = o.emissaryColor || look.sails.palette.trimHex;
+  const flag = mesh(new THREE.PlaneGeometry(4, 2, 4, 1), new THREE.MeshLambertMaterial({ map: flagTexture(flagColor, o.emissaryColor ? 'compass_star' : 'keg_crown', look.sails.palette), side: THREE.DoubleSide }), 0, deck + flagMast.h + 1, flagMast.z + 2);
+  flag.rotation.y = Math.PI / 2;
+  flag.userData.base = flag.geometry.attributes.position.array.slice();
+  ship.add(flag);
+  ship.add(cyl(0.12, 0.12, 2, mat(DARK_WOOD), 0, deck + flagMast.h + 0.5, flagMast.z, 4));
+
+  // bowsprit & figurehead
+  const bs = cyl(0.25, 0.35, L * 0.3, mat(DARK_WOOD), 0, deck + 2, -L / 2 - L * 0.08, 5); bs.rotation.x = -Math.PI / 2 + 0.35; ship.add(bs);
+  const fh = buildFigurehead(look.figurehead.figurehead, look.figurehead.palette, 0.7 + L / 80);
+  fh.position.set(0, deck + 0.8, -L / 2 - 0.5);
+  ship.add(fh);
+
+  // pet on the capstan
+  let pet = null;
+  if (o.pet) { pet = buildPet(o.pet, { scale: 0.9 }); pet.position.set(0, deck + 1.55, capZ); pet.rotation.y = Math.PI * 0.85; ship.add(pet); }
+
+  // physical deck cargo
+  const cargoGroup = new THREE.Group();
+  const particles = [];
+  (o.cargo || []).forEach((it, i) => {
+    const row = Math.floor(i / 2), col = i % 2;
+    const x = (col ? 1 : -1) * W * 0.18, z = -L * 0.05 + row * 2.4 - (o.type === 'sloop' ? 4 : 0);
+    let m;
+    if (it.category === 'keg') {
+      m = cyl(0.75, 0.75, 1.6, mat(it.explosive ? '#3a2416' : '#7a5230'), x, deck + 0.8, z, 8);
+      if (it.explosive) cargoGroup.add(cyl(0.78, 0.78, 0.25, mat('#b3261e'), x, deck + 1.0, z, 8));
+    } else if (it.category === 'skull') m = ball(0.7, mat('#efe6cc'), x, deck + 0.7, z, 1);
+    else {
+      m = box(1.8, 1.1, 1.1, mat(CARGO_COLORS[it.category] || WOOD), x, deck + 0.55, z);
+      cargoGroup.add(box(1.85, 0.2, 1.15, mat(it.curse === 'rage' ? '#ff5a1a' : it.curse === 'sorrows' ? '#3a6ad4' : '#c9a227'), x, deck + 0.9, z));
+    }
+    cargoGroup.add(m);
+    if (it.curse === 'sorrows' || it.curse === 'rage') {
+      const n = 24, arr = new Float32Array(n * 3), seeds = [];
+      for (let k = 0; k < n; k++) { seeds.push(Math.random()); arr[k * 3] = x; arr[k * 3 + 1] = deck + 1; arr[k * 3 + 2] = z; }
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: it.curse === 'rage' ? '#ff8a2a' : '#7ac8ff', size: it.curse === 'rage' ? 0.35 : 0.25, transparent: true, opacity: 0.9 }));
+      pts.userData = { kind: it.curse, x, z, y: deck + 1, seeds };
+      particles.push(pts); cargoGroup.add(pts);
+    }
+  });
+  ship.add(cargoGroup);
+
+  // below deck: galley stove, bilge water, hull breaches
+  const floorY = -d.depth * 0.45;
+  const stovePos = new THREE.Vector3(W * 0.12, floorY, L * 0.02);
+  const stove = new THREE.Group();
+  stove.position.copy(stovePos);
+  stove.add(box(2.4, 1.6, 1.8, mat(IRON), 0, 0.8, 0));
+  const grate = box(1.6, 0.4, 0.1, glow('#ff6a1a', 0.9), 0, 0.5, -0.92); stove.add(grate);
+  stove.add(cyl(0.25, 0.25, d.depth + deck, mat(IRON), 0.8, (d.depth + deck) / 2 + 1.4, 0.5, 5));
+  stove.add(cyl(0.9, 0.8, 0.2, mat('#1a1a1a'), 0, 1.7, 0, 8), box(1.4, 0.1, 0.12, mat(DARK_WOOD), -1.3, 1.72, 0));
+  ship.add(stove);
+  const bilge = mesh(new THREE.PlaneGeometry(W * 0.62, L * 0.62), new THREE.MeshLambertMaterial({ color: '#2a5a5a', transparent: true, opacity: 0.75, flatShading: true }), 0, floorY + 0.05, 0.03 * L);
+  bilge.rotation.x = -Math.PI / 2;
+  ship.add(bilge);
+  const holdLamp = new THREE.PointLight('#ffb25a', 4, Math.max(30, L * 0.8), 1.2);
+  holdLamp.position.set(W * 0.22, floorY + d.depth * 0.8, -L * 0.14);
+  ship.add(holdLamp, ball(0.35, glow('#ffcf7a'), holdLamp.position.x, holdLamp.position.y, holdLamp.position.z));
+  const breaches = [];
+  for (let i = 0; i < 5; i++) {
+    const side = i % 2 ? 1 : -1, z = -L * 0.2 + i * L * 0.1;
+    const b = new THREE.Group();
+    b.position.set(side * (half(0.5) * 0.8), floorY + 1.2 + (i % 3) * 0.5, z);
+    b.add(ball(0.7, mat('#0a0a0a'), 0, 0, 0));
+    const spray = cone(0.4, 1.6, new THREE.MeshLambertMaterial({ color: '#9ad8ff', transparent: true, opacity: 0.7 }), -side * 0.9, -0.3, 0, 5);
+    spray.rotation.z = side * Math.PI / 2; b.add(spray);
+    b.userData = { breachIndex: i };
+    b.visible = false;
+    breaches.push(b); ship.add(b);
+  }
+
+  // station anchors (local space)
+  const stern = new THREE.Vector3(0, deck + 1, L / 2);
+  const stations = {
+    helm: { pos: new THREE.Vector3(0, deck + castleH + 5, cabinZ + L * 0.13), look: new THREE.Vector3(0, deck + 2, -L * 1.5) },
+    cannons_port: { pos: new THREE.Vector3(W * 0.15, deck + 3.6, -L * 0.05), look: new THREE.Vector3(-80, 2, -L * 0.05) },
+    cannons_starboard: { pos: new THREE.Vector3(-W * 0.15, deck + 3.6, -L * 0.05), look: new THREE.Vector3(80, 2, -L * 0.05) },
+    bilge: { pos: new THREE.Vector3(-W * 0.12, floorY + 3.2, L * 0.22), look: new THREE.Vector3(W * 0.1, floorY + 1, -L * 0.05) },
+    crows_nest: { pos: nestPos.clone().add(new THREE.Vector3(0, 2.2, 0)), look: nestPos.clone().add(new THREE.Vector3(0, -6, -120)) },
+  };
+
+  // animation
+  let furlNow = 1;
+  const update = (t, { windStrength = 0.6, bilgeLevel = 0, breachCount = 0, furl = 1 } = {}) => {
+    furlNow += (furl - furlNow) * 0.08; // sails roll up/down smoothly toward the trim setting
+    for (const s of sails) {
+      s.scale.y = furlNow;
+      s.position.y = s.userData.top - (s.userData.sh * furlNow) / 2;
+      const a = s.geometry.attributes.position, b = s.userData.base, bill = 1.2 + windStrength * 2.4;
+      for (let i = 0; i < a.count; i++) {
+        const x = b[i * 3], y = b[i * 3 + 1];
+        const u = x / s.userData.sw + 0.5, v = y / s.userData.sh + 0.5;
+        a.array[i * 3 + 2] = -Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * bill * (1 + 0.06 * Math.sin(t * 3 + u * 4));
+      }
+      a.needsUpdate = true; s.geometry.computeVertexNormals();
+    }
+    const fa = flag.geometry.attributes.position, fb = flag.userData.base;
+    for (let i = 0; i < fa.count; i++) { const x = fb[i * 3]; fa.array[i * 3 + 2] = Math.sin(t * 6 + x * 1.4) * 0.35 * (x + 2) / 4; }
+    fa.needsUpdate = true;
+    lampLight.intensity = 2.6 + Math.sin(t * 13) * 0.3 + Math.sin(t * 7.3) * 0.3;
+    grate.material.opacity = 0.75 + Math.sin(t * 9) * 0.15;
+    if (pet) pet.userData.update?.(t);
+    for (const p of particles) {
+      const arr = p.geometry.attributes.position.array, { kind, x, z, y, seeds } = p.userData;
+      for (let k = 0; k < seeds.length; k++) {
+        const ph = (t * (kind === 'rage' ? 0.7 : 0.9) + seeds[k]) % 1;
+        arr[k * 3] = x + Math.sin(seeds[k] * 40) * 0.9 * (kind === 'rage' ? ph : 1);
+        arr[k * 3 + 2] = z + Math.cos(seeds[k] * 40) * 0.6;
+        arr[k * 3 + 1] = kind === 'rage' ? y + ph * 3.5 : y - ph * 1.1; // embers rise, tears fall
+      }
+      p.geometry.attributes.position.needsUpdate = true;
+    }
+    bilge.position.y = floorY + 0.05 + bilgeLevel * (d.depth * 0.9);
+    bilge.visible = bilgeLevel > 0.01;
+    breaches.forEach((b, i) => (b.visible = i < breachCount));
+  };
+
+  return { group: ship, dims: d, stations, cannons, wheel, stove, stovePos, breaches, update, sails, stern };
+}

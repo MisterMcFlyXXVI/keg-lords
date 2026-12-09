@@ -1,0 +1,391 @@
+{
+ "notes": "Shipboard pets. One pet aboard at a time; it perches on the railing or capstan. Perks are subtle helpers, never combat power.",
+ "species": {
+  "dog": {
+   "name": "Dog",
+   "perk": {
+    "type": "lightning_warning",
+    "lead_seconds": 45,
+    "message": "barks at the sky. Lightning is coming for the powder!"
+   },
+   "breeds": {
+    "inu": {
+     "name": "Inu",
+     "variants": [
+      {
+       "id": "inu_russet",
+       "name": "Russet Inu",
+       "colors": {
+        "primary": "#c8743a",
+        "secondary": "#f4e6d0",
+        "accent": "#2a1a10"
+       },
+       "price_gold": 1500
+      },
+      {
+       "id": "inu_sesame",
+       "name": "Sesame Inu",
+       "colors": {
+        "primary": "#8a5a34",
+        "secondary": "#e8d4b0",
+        "accent": "#1a1008"
+       },
+       "price_gold": 1800
+      },
+      {
+       "id": "inu_ghost",
+       "name": "Ghost Inu",
+       "colors": {
+        "primary": "#d8f4f0",
+        "secondary": "#9fe0d8",
+        "accent": "#5affe0"
+       },
+       "price_gold": 9000,
+       "requires": {
+        "legend": true
+       },
+       "special": "ghost"
+      }
+     ]
+    },
+    "whippet": {
+     "name": "Whippet",
+     "variants": [
+      {
+       "id": "whippet_fawn",
+       "name": "Fawn Whippet",
+       "colors": {
+        "primary": "#d4b48a",
+        "secondary": "#f0e4d0",
+        "accent": "#3a2a1a"
+       },
+       "price_gold": 1600
+      },
+      {
+       "id": "whippet_slate",
+       "name": "Slate Whippet",
+       "colors": {
+        "primary": "#6a7078",
+        "secondary": "#d8d8d8",
+        "accent": "#1a1a1a"
+       },
+       "price_gold": 1900
+      }
+     ]
+    },
+    "alsatian": {
+     "name": "Alsatian",
+     "variants": [
+      {
+       "id": "alsatian_saddle",
+       "name": "Black-Saddle Alsatian",
+       "colors": {
+        "primary": "#9a6a34",
+        "secondary": "#2a1e16",
+        "accent": "#e8d0a0"
+       },
+       "price_gold": 2200
+      },
+      {
+       "id": "alsatian_ashen",
+       "name": "Ashen Alsatian",
+       "colors": {
+        "primary": "#5a5450",
+        "secondary": "#2a2624",
+        "accent": "#ff7a2a"
+       },
+       "price_gold": 8000,
+       "requires": {
+        "rep": {
+         "company": "coinmongers",
+         "level": 6
+        }
+       },
+       "special": "ashen"
+      }
+     ]
+    }
+   }
+  },
+  "monkey": {
+   "name": "Monkey",
+   "perk": {
+    "type": "flotsam_spotter",
+    "radius": 2600,
+    "message": "chatters and points. Flotsam off the bow!"
+   },
+   "breeds": {
+    "capuchin": {
+     "name": "Capuchin",
+     "variants": [
+      {
+       "id": "capuchin_cream",
+       "name": "Cream Capuchin",
+       "colors": {
+        "primary": "#5a3a24",
+        "secondary": "#f0dcc0",
+        "accent": "#2a1a10"
+       },
+       "price_gold": 1400
+      },
+      {
+       "id": "capuchin_ghost",
+       "name": "Ghost Capuchin",
+       "colors": {
+        "primary": "#e0f8f4",
+        "secondary": "#a0e8e0",
+        "accent": "#5affe0"
+       },
+       "price_gold": 9000,
+       "requires": {
+        "legend": true
+       },
+       "special": "ghost"
+      }
+     ]
+    },
+    "barbary": {
+     "name": "Barbary",
+     "variants": [
+      {
+       "id": "barbary_sand",
+       "name": "Sandy Barbary",
+       "colors": {
+        "primary": "#b09060",
+        "secondary": "#d8c090",
+        "accent": "#4a3020"
+       },
+       "price_gold": 1500
+      },
+      {
+       "id": "barbary_ashen",
+       "name": "Ashen Barbary",
+       "colors": {
+        "primary": "#4a4442",
+        "secondary": "#8a8480",
+        "accent": "#ff8a3a"
+       },
+       "price_gold": 7500,
+       "requires": {
+        "rep": {
+         "company": "anglers_lodge",
+         "level": 5
+        }
+       },
+       "special": "ashen"
+      }
+     ]
+    }
+   }
+  },
+  "parrot": {
+   "name": "Parrot",
+   "perk": {
+    "type": "event_warning",
+    "radius": 3200,
+    "message": "squawks a warning. Trouble on the horizon!"
+   },
+   "breeds": {
+    "macaw": {
+     "name": "Macaw",
+     "variants": [
+      {
+       "id": "macaw_scarlet",
+       "name": "Scarlet Macaw",
+       "colors": {
+        "primary": "#d42a1e",
+        "secondary": "#f0c020",
+        "accent": "#1e6ad4"
+       },
+       "price_gold": 1700
+      },
+      {
+       "id": "macaw_hyacinth",
+       "name": "Hyacinth Macaw",
+       "colors": {
+        "primary": "#2a3ad4",
+        "secondary": "#f0d020",
+        "accent": "#1a1a40"
+       },
+       "price_gold": 2100
+      }
+     ]
+    },
+    "cockatoo": {
+     "name": "Cockatoo",
+     "variants": [
+      {
+       "id": "cockatoo_sulphur",
+       "name": "Sulphur Cockatoo",
+       "colors": {
+        "primary": "#f4f0e8",
+        "secondary": "#f0d040",
+        "accent": "#2a2a2a"
+       },
+       "price_gold": 1600
+      },
+      {
+       "id": "cockatoo_ashen",
+       "name": "Ashen Cockatoo",
+       "colors": {
+        "primary": "#5a5450",
+        "secondary": "#ff7a2a",
+        "accent": "#1a1a1a"
+       },
+       "price_gold": 7800,
+       "requires": {
+        "rep": {
+         "company": "barnacle_society",
+         "level": 6
+        }
+       },
+       "special": "ashen"
+      }
+     ]
+    }
+   }
+  },
+  "cat": {
+   "name": "Cat",
+   "perk": {
+    "type": "hull_drain_reduction",
+    "value": 0.35,
+    "message": "hunts the bilge rats. The leaks slow down."
+   },
+   "breeds": {
+    "wildcat": {
+     "name": "Wildcat",
+     "variants": [
+      {
+       "id": "wildcat_tabby",
+       "name": "Tabby Wildcat",
+       "colors": {
+        "primary": "#8a6a44",
+        "secondary": "#c8a878",
+        "accent": "#2a1e14"
+       },
+       "price_gold": 1300
+      },
+      {
+       "id": "wildcat_ghost",
+       "name": "Ghost Wildcat",
+       "colors": {
+        "primary": "#e0f8f4",
+        "secondary": "#a8e8e0",
+        "accent": "#5affe0"
+       },
+       "price_gold": 9000,
+       "requires": {
+        "legend": true
+       },
+       "special": "ghost"
+      }
+     ]
+    },
+    "ragdoll": {
+     "name": "Ragdoll",
+     "variants": [
+      {
+       "id": "ragdoll_seal",
+       "name": "Seal-Point Ragdoll",
+       "colors": {
+        "primary": "#f0e8dc",
+        "secondary": "#5a4030",
+        "accent": "#3a6ad4"
+       },
+       "price_gold": 2000
+      },
+      {
+       "id": "ragdoll_ashen",
+       "name": "Ashen Ragdoll",
+       "colors": {
+        "primary": "#4a4442",
+        "secondary": "#2a2624",
+        "accent": "#ff8a3a"
+       },
+       "price_gold": 7500,
+       "requires": {
+        "rep": {
+         "company": "lantern_brotherhood",
+         "level": 6
+        }
+       },
+       "special": "ashen"
+      }
+     ]
+    }
+   }
+  },
+  "fox": {
+   "name": "Fox",
+   "perk": {
+    "type": "cooking_bonus",
+    "value": 0.25,
+    "message": "sniffs the stove. Cooked food lasts longer."
+   },
+   "breeds": {
+    "red_fox": {
+     "name": "Red Fox",
+     "variants": [
+      {
+       "id": "fox_red",
+       "name": "Red Fox",
+       "colors": {
+        "primary": "#d4642a",
+        "secondary": "#f4ece0",
+        "accent": "#1a1008"
+       },
+       "price_gold": 1800
+      },
+      {
+       "id": "fox_ashen",
+       "name": "Ashen Fox",
+       "colors": {
+        "primary": "#5a5450",
+        "secondary": "#d8d0c8",
+        "accent": "#ff7a2a"
+       },
+       "price_gold": 8000,
+       "requires": {
+        "rep": {
+         "company": "coinmongers",
+         "level": 7
+        }
+       },
+       "special": "ashen"
+      }
+     ]
+    },
+    "arctic_fox": {
+     "name": "Arctic Fox",
+     "variants": [
+      {
+       "id": "fox_arctic",
+       "name": "Arctic Fox",
+       "colors": {
+        "primary": "#f4f4f4",
+        "secondary": "#d8e4ea",
+        "accent": "#1a1a1a"
+       },
+       "price_gold": 2200
+      },
+      {
+       "id": "fox_ghost",
+       "name": "Ghost Arctic Fox",
+       "colors": {
+        "primary": "#e0fff8",
+        "secondary": "#a0f0e8",
+        "accent": "#5affe0"
+       },
+       "price_gold": 9500,
+       "requires": {
+        "legend": true
+       },
+       "special": "ghost"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

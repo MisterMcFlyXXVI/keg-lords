@@ -1,0 +1,365 @@
+{
+ "notes": "Port & hideout cast. appears_at matches location types or ids. portrait drives the procedural low-poly bust. tracks tells the dialogue system which live data to read out.",
+ "npcs": [
+  {
+   "id": "rumour_broker",
+   "name": "Whisker Pell",
+   "title": "Bilge Rat Rumour Broker",
+   "appears_at": {
+    "types": [
+     "outpost",
+     "guild_hideout"
+    ]
+   },
+   "spot": "Leaning on the barrels outside the tavern door, by the archway",
+   "tracks": [
+    "world_events",
+    "lantern_flames",
+    "bilge_rat"
+   ],
+   "portrait": {
+    "skin": "#c99a74",
+    "hair": "#3a2a1a",
+    "hat": "bandana",
+    "hat_color": "#8a1e1a",
+    "beard": "stubble",
+    "eyepatch": false,
+    "coat": "#4a3a2a",
+    "accessory": "earring"
+   },
+   "greeting": [
+    "Psst. Over here, captain. Ears are cheap, rumours cost extra.",
+    "Ahh, a fresh face! Or a stale one. Hard to tell in this light."
+   ],
+   "lines": [
+    "They say the storm's got a mind of its own this week.",
+    "Never stack powder kegs under a thundercloud. Learned that the loud way.",
+    "The board's got new notes. Fresh as yesterday's fish."
+   ]
+  },
+  {
+   "id": "twin_stewards",
+   "name": "Brann & Bryony Halyard",
+   "title": "Twin Arena Stewards",
+   "appears_at": {
+    "ids": [
+     "guild_arena_k11"
+    ]
+   },
+   "spot": "Behind the long bar of the Twin Spire Tavern",
+   "tracks": [
+    "hideout_upgrades",
+    "crew_milestones"
+   ],
+   "duo": true,
+   "portrait": {
+    "skin": "#e0b48a",
+    "hair": "#c8642a",
+    "hat": "none",
+    "beard": "none",
+    "coat": "#2a4f3a",
+    "accessory": "none"
+   },
+   "portrait_b": {
+    "skin": "#e0b48a",
+    "hair": "#c8642a",
+    "hat": "none",
+    "beard": "none",
+    "coat": "#6e1418",
+    "accessory": "earring",
+    "long_hair": true
+   },
+   "greeting": [
+    "Brann: Welcome home, Keg Lord!  Bryony: Wipe your boots, the floor's new.",
+    "Bryony: Treasury's looking healthy.  Brann: Or hungry. Depends how you squint."
+   ],
+   "lines": [
+    "Brann: Every wing of this place was built on crew gold.",
+    "Bryony: Upgrade the drydock and your hulls hold together longer.",
+    "Brann: The beacon's what saves you when the sea doesn't."
+   ]
+  },
+  {
+   "id": "veiled_tallykeeper",
+   "name": "The Veiled Tallykeeper",
+   "title": "Keeper of Keg Legends",
+   "appears_at": {
+    "types": [
+     "guild_hideout",
+     "outpost"
+    ]
+   },
+   "spot": "The darkest corner of the tavern, beside a guttering candle",
+   "tracks": [
+    "legend"
+   ],
+   "legend": {
+    "companies": [
+     "coinmongers",
+     "lantern_brotherhood",
+     "chandlers_compact"
+    ],
+    "level_required": 10
+   },
+   "portrait": {
+    "skin": "#8a8a80",
+    "hair": "#1a1a1a",
+    "hat": "hood",
+    "hat_color": "#1e1c22",
+    "beard": "none",
+    "coat": "#1e1c22",
+    "accessory": "none",
+    "glowing_eyes": "#9ffff0"
+   },
+   "greeting": [
+    "...You sought me out. Few do.",
+    "The tally does not lie, captain. Let us read yours."
+   ],
+   "lines": [
+    "Three companies must call you friend before the tally names you Legend.",
+    "Legends sail voyages lesser crews never hear of.",
+    "I have watched many ships sink chasing what you chase."
+   ]
+  },
+  {
+   "id": "rep_coinmongers",
+   "name": "Goldie Mumford",
+   "title": "Coinmongers' Clerk",
+   "company": "coinmongers",
+   "appears_at": {
+    "types": [
+     "outpost"
+    ]
+   },
+   "spot": "Under the striped coin tent by the beach",
+   "tracks": [
+    "company"
+   ],
+   "portrait": {
+    "skin": "#e8c098",
+    "hair": "#8a8a8a",
+    "hat": "tricorn",
+    "hat_color": "#c9a227",
+    "beard": "mutton",
+    "coat": "#6e4b1a",
+    "accessory": "monocle"
+   },
+   "greeting": [
+    "Gold, gold, glorious gold! What've you dug up?",
+    "Every chest has a ledger line. Let's write yours."
+   ],
+   "lines": [
+    "Strongboxes from the Cinder Reach fetch a premium. Mind the heat.",
+    "A good map is half a fortune. The other half is a shovel."
+   ]
+  },
+  {
+   "id": "rep_lantern",
+   "name": "Brother Wick",
+   "title": "Brotherhood Lantern-Monk",
+   "company": "lantern_brotherhood",
+   "appears_at": {
+    "types": [
+     "outpost"
+    ]
+   },
+   "spot": "In the green-lantern tent, among hanging skulls",
+   "tracks": [
+    "company"
+   ],
+   "portrait": {
+    "skin": "#d8c0a8",
+    "hair": "#2a2a2a",
+    "hat": "hood",
+    "hat_color": "#2a4a2a",
+    "beard": "none",
+    "coat": "#2a4a2a",
+    "accessory": "lantern",
+    "glowing_eyes": "#7dff9a"
+   },
+   "greeting": [
+    "The lanterns flicker when you approach. Interesting.",
+    "Bring me the skulls of the restless, and I shall bring them rest."
+   ],
+   "lines": [
+    "Bastion lords guard their skulls jealously.",
+    "Even the dead keep accounts."
+   ]
+  },
+  {
+   "id": "rep_chandlers",
+   "name": "Pennywhistle Crane",
+   "title": "Chandlers' Pier Agent",
+   "company": "chandlers_compact",
+   "appears_at": {
+    "types": [
+     "outpost"
+    ]
+   },
+   "spot": "On the end of the pier with a clipboard and a whistle",
+   "tracks": [
+    "company"
+   ],
+   "portrait": {
+    "skin": "#a87850",
+    "hair": "#1a1a1a",
+    "hat": "cap",
+    "hat_color": "#1f3c6e",
+    "beard": "goatee",
+    "coat": "#1f3c6e",
+    "accessory": "pipe"
+   },
+   "greeting": [
+    "Cargo in, coin out. Simple as tides.",
+    "You're late. Everyone's late. Let's see the crates."
+   ],
+   "lines": [
+    "Powder kegs pay well because they explode. That's the business.",
+    "Keep crates dry and the silk stays sellable."
+   ]
+  },
+  {
+   "id": "rep_anglers",
+   "name": "Ma Kettlebone",
+   "title": "Anglers' Seapost Cook",
+   "company": "anglers_lodge",
+   "appears_at": {
+    "types": [
+     "seapost",
+     "outpost"
+    ]
+   },
+   "spot": "At the seapost stewpot, ladle in hand",
+   "tracks": [
+    "company",
+    "galley"
+   ],
+   "portrait": {
+    "skin": "#c48a60",
+    "hair": "#d8d8d8",
+    "hat": "bandana",
+    "hat_color": "#d27a4a",
+    "beard": "none",
+    "coat": "#6a4a2a",
+    "accessory": "none",
+    "long_hair": true
+   },
+   "greeting": [
+    "Hungry? Course you are. Everyone at sea's hungry.",
+    "Fresh fish? Raw fish? Burnt fish? I'll take two of the three."
+   ],
+   "lines": [
+    "Cook it 'til the sizzle mellows. Too long and it's charcoal.",
+    "A well-fed crew sails faster. That's not superstition, that's soup."
+   ]
+  },
+  {
+   "id": "rep_barnacle",
+   "name": "Old Crusty Fennimore",
+   "title": "Barnacle Society Archivist",
+   "company": "barnacle_society",
+   "appears_at": {
+    "types": [
+     "seapost",
+     "guild_hideout"
+    ]
+   },
+   "spot": "Among stacked bottles and curios",
+   "tracks": [
+    "company"
+   ],
+   "portrait": {
+    "skin": "#d8b090",
+    "hair": "#e8e8e8",
+    "hat": "tricorn",
+    "hat_color": "#3a2a4a",
+    "beard": "full",
+    "coat": "#3a2a4a",
+    "accessory": "monocle"
+   },
+   "greeting": [
+    "A curio? A curse? Either will do nicely.",
+    "Oh my. Is that chest weeping? Bring it closer."
+   ],
+   "lines": [
+    "Cursed chests are worth the trouble. Mostly.",
+    "Every bottle holds a story. Most of them are lies."
+   ]
+  },
+  {
+   "id": "chalice_emissary",
+   "name": "Lady Vesper Morrow",
+   "title": "Blackchalice Emissary",
+   "appears_at": {
+    "types": [
+     "landmark"
+    ],
+    "ids": [
+     "blackchalice_keep"
+    ]
+   },
+   "spot": "Atop the dark keep, beside the burning chalice beacon",
+   "tracks": [
+    "emissary"
+   ],
+   "portrait": {
+    "skin": "#e8d0c0",
+    "hair": "#1a0a0c",
+    "hat": "crown",
+    "hat_color": "#c41a22",
+    "beard": "none",
+    "coat": "#1a0a0c",
+    "accessory": "earring",
+    "long_hair": true,
+    "glowing_eyes": "#ff3a3a"
+   },
+   "greeting": [
+    "Raise a flag, captain, and the whole sea will know whose side you're on.",
+    "The chalice burns for those who pledge."
+   ],
+   "lines": [
+    "An emissary's flag earns a quarter more from its company.",
+    "Flags draw eyes. Not all of them friendly."
+   ]
+  },
+  {
+   "id": "sky_lord_ashmaw",
+   "name": "Captain Ashmaw",
+   "title": "The Burning Sky Lord",
+   "appears_at": {
+    "events": [
+     "phantom_armada"
+    ]
+   },
+   "spot": "Looming in the clouds over the Phantom Armada",
+   "tracks": [
+    "world_events"
+   ],
+   "sky_lord": true,
+   "portrait": {
+    "skin": "#ff7a1a",
+    "hair": "#ffd060",
+    "hat": "none",
+    "beard": "flames",
+    "coat": "#2a0a04",
+    "accessory": "none",
+    "glowing_eyes": "#fff0a0",
+    "skull": true
+   },
+   "greeting": [
+    "SO. ANOTHER FLEA ON MY OCEAN.",
+    "YOUR LITTLE KEG CLUB AMUSES ME."
+   ],
+   "taunts": [
+    "BURN, LITTLE SHIP! BURN!",
+    "MY ARMADA NEVER SLEEPS. NEITHER WILL YOU.",
+    "I HAVE SUNK GREATER CREWS FOR SPORT!",
+    "THE SEA REMEMBERS EVERY KEG YOU LOST!"
+   ],
+   "lines": [
+    "NONE ESCAPE THE ARMADA.",
+    "FLEE WHILE YOUR SAILS STILL HOLD."
+   ]
+  }
+ ]
+}
