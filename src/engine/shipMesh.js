@@ -324,6 +324,94 @@ function deckOutline(d, inset = 0.92) {
 // ───────────────────────────── Build ─────────────────────────────
 
 const CARGO_COLORS = { chest: '#b7863f', skull: '#efe6cc', trade_good: '#a07850', fish: '#7aa0c0', trophy: '#e0e0d0', curio: '#6a5a8a', keg: '#3a2a1a', cursed: '#2a1a3a' };
+const BRASS = '#b08d3c';
+const BONE = '#efe3c6';
+
+// ───────────────────────────── Deck fittings (wheel + cannons + capstan) ─────────────────────────────
+
+/** Accent families for the unified deck-fitting skin, keyed off the equipped deck_fittings set. */
+function fittingTheme(set) {
+  const id = set?.id || '';
+  const tier = set?.tier || '';
+  return {
+    spectral: /legend|phantom|ghost|soul|nightwake|pearl|tidecaller|frostbite/.test(id),
+    barnacle: /limpet|barnacle|inkwell|marrow/.test(id),
+    monster: /limpet|shark|leviathan|marrow|wyrm/.test(id) || tier === 'sea_monster',
+    ashen: /wyrm|ash|cinder|soul|firebird/.test(id) || tier === 'volcanic',
+    gold: /spire|regent|commodore|victor|aurum|regal|brass|emerald|colours/.test(id),
+  };
+}
+
+/**
+ * One naval cannon, built pointing +x; port guns are the same mesh rotated PI.
+ * Truck carriage (cheeks, transoms, four wheels), brass trunnions, tapered ringed barrel
+ * with cascabel and flared muzzle, coiled breeching rope, plus theme accents.
+ */
+function buildCannon(fit, theme) {
+  const g = new THREE.Group();
+  const P = mat(fit.primaryHex), S = mat(fit.secondaryHex), T = mat(fit.trimHex);
+  const IRNM = mat(IRON), BORE = mat('#121212');
+
+  // ── truck carriage
+  g.add(box(1.55, 0.16, 0.98, S, 0, 0.4, 0));
+  g.add(box(0.26, 0.62, 1.0, S, -0.66, 0.68, 0));
+  g.add(box(0.2, 0.46, 0.88, S, 0.58, 0.52, 0));
+  for (const z of [-0.44, 0.44]) g.add(box(1.5, 0.66, 0.14, S, 0, 0.76, z));
+  for (const z of [-0.51, 0.51]) for (const x of [-0.34, 0.3]) g.add(box(0.1, 0.78, 0.05, T, x, 0.76, z));
+  for (const x of [-0.54, 0.54]) for (const z of [-0.54, 0.54]) {
+    g.add(cyl(0.28, 0.28, 0.2, P, x, 0.28, z, 8).rotateX(Math.PI / 2));
+    g.add(cyl(0.09, 0.09, 0.24, T, x, 0.28, z, 6).rotateX(Math.PI / 2));
+  }
+
+  // ── barrel on its trunnions
+  const pivot = new THREE.Group();
+  pivot.position.set(0.06, 1.0, 0);
+  for (const z of [-0.52, 0.52]) pivot.add(cyl(0.1, 0.1, 0.3, mat(BRASS), 0, 0, z, 6).rotateX(Math.PI / 2));
+  const piece = (rt, rb, len, x, m = P) => { const o = cyl(rt, rb, len, m, x, 0, 0, 9); o.rotation.z = -Math.PI / 2; pivot.add(o); return o; };
+  piece(0.4, 0.46, 0.6, 0.3);          // breech
+  piece(0.47, 0.47, 0.13, 0.63, T);    // breech band
+  piece(0.34, 0.4, 0.8, 1.05);         // first reinforce
+  piece(0.36, 0.36, 0.11, 1.47, T);    // middle band
+  piece(0.28, 0.34, 0.85, 1.94);       // chase
+  piece(0.3, 0.42, 0.34, 2.5, T);      // flared muzzle
+  piece(0.46, 0.46, 0.12, 2.68, T);    // muzzle lip
+  piece(0.22, 0.22, 0.05, 2.75, BORE); // bore
+  pivot.add(ball(0.26, P, -0.08, 0, 0));
+  pivot.add(cyl(0.14, 0.1, 0.22, T, -0.34, 0, 0, 6).rotateZ(-Math.PI / 2)); // cascabel
+
+  // coiled breeching rope trailing behind the carriage
+  const rope = mat('#8a7a5a');
+  for (let k = 0; k < 2; k++) {
+    const loop = mesh(new THREE.TorusGeometry(0.34 - k * 0.1, 0.07, 4, 8), rope, -0.86, 0.62 - k * 0.05, 0);
+    loop.rotation.y = Math.PI / 2;
+    g.add(loop);
+  }
+
+  // ── theme accents
+  if (theme.gold) for (const x of [0.95, 1.75]) {
+    const ring = mesh(new THREE.TorusGeometry(x < 1.2 ? 0.42 : 0.32, 0.05, 4, 10), T, x, 0, 0);
+    ring.rotation.y = Math.PI / 2; pivot.add(ring);
+  }
+  if (theme.spectral) {
+    const ring = mesh(new THREE.TorusGeometry(0.44, 0.055, 4, 10), glow(fit.glowHex || '#9ffff0'), 1.2, 0, 0);
+    ring.rotation.y = Math.PI / 2; pivot.add(ring);
+  }
+  if (theme.monster || theme.ashen) {
+    const collar = cone(0.56, 0.5, mat(theme.ashen ? fit.trimHex : fit.primaryHex), 2.86, 0, 0, 7);
+    collar.rotation.z = -Math.PI / 2; pivot.add(collar);
+    for (const s of [-1, 1]) { const spur = cone(0.12, 0.42, mat(fit.trimHex), 2.72, s * 0.38, 0, 4); spur.rotation.z = -Math.PI / 2; pivot.add(spur); }
+  }
+  if (theme.barnacle) {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      g.add(ball(0.09 + (i % 3) * 0.03, mat(BONE), 0.15 + Math.cos(a) * 0.52, 0.32 + (i % 2) * 0.14, Math.sin(a) * 0.56));
+    }
+  }
+
+  g.add(pivot);
+  g.userData = { pivot, recoil: 0, side: 1, baseX: 0 };
+  return g;
+}
 
 /**
  * @param {object} o  { type, look:{hull,deck_fittings,sails,figurehead}, shipName, flameColor,
@@ -354,6 +442,7 @@ export function buildShip(o) {
 
   // planks lines on deck
   const fit = look.deck_fittings.palette;
+  const theme = fittingTheme(look.deck_fittings);
   const FT = mat(fit.trimHex), FP = mat(fit.primaryHex), DW = mat(DARK_WOOD);
   for (let x = -W / 2 + 1.2; x < W / 2 - 1; x += 1.4) ship.add(box(0.06, 0.05, L * 0.62, DW, x, deck + 0.03, 0.04 * L));
 
@@ -380,33 +469,65 @@ export function buildShip(o) {
   plate.position.set(0, deck * 0.75, L / 2 + 0.08);
   ship.add(plate);
 
-  // helm wheel
+  // helm wheel (deck_fittings: trim rim, secondary spokes, primary hub)
   const helmZ = cabinZ - L * 0.1;
   const wheel = new THREE.Group();
   wheel.position.set(0, deck + 2.6, helmZ);
-  wheel.add(mesh(new THREE.TorusGeometry(1.4, 0.12, 4, 10), FT));
-  for (let i = 0; i < 8; i++) { const sp = box(0.1, 3.4, 0.1, FP, 0, 0, 0); sp.rotation.z = (i / 8) * Math.PI; wheel.add(sp); }
+  wheel.add(mesh(new THREE.TorusGeometry(1.4, 0.12, 4, 12), FT));
+  for (let i = 0; i < 8; i++) {
+    const sp = box(0.1, 3.4, 0.1, mat(fit.secondaryHex), 0, 0, 0); sp.rotation.z = (i / 8) * Math.PI; wheel.add(sp);
+    const a = (i / 8) * Math.PI * 2;
+    wheel.add(box(0.13, 0.5, 0.13, FP, Math.cos(a) * 1.66, Math.sin(a) * 1.66, 0).rotateZ(a));
+  }
+  wheel.add(cyl(0.42, 0.42, 0.34, FP, 0, 0, 0, 8).rotateX(Math.PI / 2));
+  if (theme.spectral) wheel.add(mesh(new THREE.TorusGeometry(1.56, 0.05, 4, 12), glow(fit.glowHex)));
+  if (theme.gold) wheel.add(mesh(new THREE.TorusGeometry(1.16, 0.045, 4, 12), FT));
   ship.add(wheel, box(0.5, 2.4, 0.5, DW, 0, deck + 1.2, helmZ + 0.4));
 
-  // capstan
+  // capstan (deck_fittings: primary drum, trim bands and cap, secondary whelps)
   const capZ = L * 0.12;
-  ship.add(cyl(0.9, 1.1, 1.4, FP, 0, deck + 0.7, capZ, 8), cyl(1.1, 1.1, 0.2, FT, 0, deck + 1.45, capZ, 8));
+  const capstan = new THREE.Group();
+  capstan.position.set(0, deck, capZ);
+  capstan.add(cyl(0.9, 1.1, 1.4, FP, 0, 0.7, 0, 8));
+  for (const y of [0.35, 1.02]) capstan.add(cyl(1.03, 1.03, 0.14, FT, 0, y, 0, 8));
+  for (let i = 0; i < 4; i++) capstan.add(box(2.2, 0.12, 0.14, mat(fit.secondaryHex), 0, 1.14, 0).rotateY((i / 4) * Math.PI));
+  capstan.add(cyl(0.5, 0.64, 0.24, FT, 0, 1.42, 0, 8));
+  if (theme.spectral) capstan.add(mesh(new THREE.TorusGeometry(1.02, 0.05, 4, 10), glow(fit.glowHex), 0, 0.7, 0).rotateX(Math.PI / 2));
+  ship.add(capstan);
 
-  // cannons
+  // broadside cannons: 1 / 2 / 4 per side by class
   const cannons = { port: [], starboard: [] };
-  const perSide = Math.max(1, Math.round((o.cannons || 2) / 2));
+  const perSide = o.type === 'galleon' ? 4 : o.type === 'brigantine' ? 2 : Math.max(1, Math.round((o.cannons || 2) / 2));
+  const gunZ = (i) => (perSide > 1 ? -L * 0.16 + (i * L * 0.3) / (perSide - 1) : -L * 0.12);
   for (const side of [-1, 1]) for (let i = 0; i < perSide; i++) {
-    const z = -L * 0.18 + (i / Math.max(1, perSide - 1 || 1)) * L * 0.32 * (perSide > 1 ? 1 : 0);
-    const cg = new THREE.Group();
-    cg.position.set(side * (half(0.5) - 1.6), deck + 0.9, z);
-    cg.add(box(1.4, 0.6, 1.6, DW, 0, -0.4, 0));
-    const pivot = new THREE.Group();
-    const barrel = cyl(0.32, 0.42, 3, mat(IRON), 0, 0, 0, 7); barrel.rotation.z = Math.PI / 2; barrel.position.x = side * 1.2;
-    pivot.add(barrel, ball(0.3, FT, side * 2.6, 0, 0));
-    cg.add(pivot);
-    cg.userData = { pivot, side, muzzle: new THREE.Vector3(side * 2.8, 0, 0) };
+    const cg = buildCannon(fit, theme);
+    const x = side * (half(0.5) - 2.3);
+    cg.position.set(x, deck, gunZ(i));
+    cg.rotation.y = side < 0 ? Math.PI : 0;
+    cg.userData.side = side;
+    cg.userData.baseX = x;
     ship.add(cg);
     cannons[side < 0 ? 'port' : 'starboard'].push(cg);
+  }
+  const activeGun = (side, index) => {
+    const list = cannons[side];
+    return list[clampIndex(index ?? Math.floor(list.length / 2), list.length)];
+  };
+  const clampIndex = (i, n) => Math.max(0, Math.min(n - 1, i));
+  /** Camera pose + muzzle for the active broadside gun, with live traverse and elevation. */
+  function cannonPose(side, yaw = 0, pitch = 0, index) {
+    const gun = activeGun(side, index);
+    gun.userData.pivot.rotation.set(0, yaw, pitch);
+    gun.userData.pivot.updateMatrixWorld(true);
+    const eye = gun.userData.pivot.localToWorld(new THREE.Vector3(-1.9, 0, 0));
+    eye.y += 0.95;
+    const look = gun.userData.pivot.localToWorld(new THREE.Vector3(20, 0, 0));
+    return { pos: eye, look, gun, muzzle: gun.userData.pivot.localToWorld(new THREE.Vector3(2.9, 0, 0)) };
+  }
+  function kick(side, index) {
+    const gun = activeGun(side, index);
+    gun.userData.recoil = 1;
+    return gun;
   }
 
   // lanterns: bow & stern posts with Flame colour
@@ -522,15 +643,29 @@ export function buildShip(o) {
   const stern = new THREE.Vector3(0, deck + 1, L / 2);
   const stations = {
     helm: { pos: new THREE.Vector3(0, deck + castleH + 5, cabinZ + L * 0.13), look: new THREE.Vector3(0, deck + 2, -L * 1.5) },
-    cannons_port: { pos: new THREE.Vector3(W * 0.15, deck + 3.6, -L * 0.05), look: new THREE.Vector3(-80, 2, -L * 0.05) },
-    cannons_starboard: { pos: new THREE.Vector3(-W * 0.15, deck + 3.6, -L * 0.05), look: new THREE.Vector3(80, 2, -L * 0.05) },
+    cannons_port: { pos: new THREE.Vector3(-(W / 2 - 3.2), deck + 1.95, gunZ(Math.floor(perSide / 2))), look: new THREE.Vector3(-80, deck + 1, gunZ(Math.floor(perSide / 2))) },
+    cannons_starboard: { pos: new THREE.Vector3(W / 2 - 3.2, deck + 1.95, gunZ(Math.floor(perSide / 2))), look: new THREE.Vector3(80, deck + 1, gunZ(Math.floor(perSide / 2))) },
     bilge: { pos: new THREE.Vector3(-W * 0.12, floorY + 3.2, L * 0.22), look: new THREE.Vector3(W * 0.1, floorY + 1, -L * 0.05) },
     crows_nest: { pos: nestPos.clone().add(new THREE.Vector3(0, 2.2, 0)), look: nestPos.clone().add(new THREE.Vector3(0, -6, -120)) },
   };
 
   // animation
-  let furlNow = 1;
-  const update = (t, { windStrength = 0.6, bilgeLevel = 0, breachCount = 0, furl = 1 } = {}) => {
+  let furlNow = 1, lastAnimT = 0, capstanSpin = 0, anchoredNow = true, capstanDir = 1;
+  const update = (t, { windStrength = 0.6, bilgeLevel = 0, breachCount = 0, furl = 1, anchored = true } = {}) => {
+    const dtU = Math.min(0.05, Math.max(0.001, t - lastAnimT || 0.016));
+    lastAnimT = t;
+    // cannon recoil kickback
+    for (const sideName of ['port', 'starboard']) for (const gun of cannons[sideName]) {
+      const u = gun.userData;
+      if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dtU * 3.4);
+      gun.position.x = u.baseX - u.side * u.recoil * 0.6;
+    }
+    // capstan turns while an anchor is raised or dropped
+    if (anchored !== anchoredNow) { anchoredNow = anchored; capstanDir = anchored ? 1 : -1; capstanSpin = 1.5; }
+    if (capstanSpin > 0) {
+      capstanSpin = Math.max(0, capstanSpin - dtU);
+      capstan.rotation.y += dtU * 6.4 * capstanDir * (capstanSpin / 1.5);
+    }
     furlNow += (furl - furlNow) * 0.08; // sails roll up/down smoothly toward the trim setting
     for (const s of sails) {
       s.scale.y = furlNow;
@@ -564,5 +699,5 @@ export function buildShip(o) {
     breaches.forEach((b, i) => (b.visible = i < breachCount));
   };
 
-  return { group: ship, dims: d, stations, cannons, wheel, stove, stovePos, breaches, update, sails, stern };
+  return { group: ship, dims: d, stations, cannons, wheel, capstan, cannonPose, kick, perSide, stove, stovePos, breaches, update, sails, stern };
 }
