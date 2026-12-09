@@ -1,0 +1,66 @@
+{
+  "notes": "Wind multipliers apply to the Sail Pace base speed. Angle is between the ship's heading and the direction the wind blows TOWARD: 0deg = tailwind, 90deg = crosswind (beam reach), 180deg = headwind. Values in between are interpolated.",
+  "ships": {
+    "sloop": {
+      "id": "sloop",
+      "name": "Sloop",
+      "crew": { "min": 1, "max": 2 },
+      "wind": { "headwind": 0.92, "crosswind": 1.0, "tailwind": 0.9 },
+      "turning": 1.0,
+      "cargo_slots": 8,
+      "cannons": 2,
+      "masts": 1,
+      "hull_hp": 100,
+      "description": "Fore-and-aft rigged and nimble: claws upwind better than anything afloat, but runs out of legs with the wind dead astern."
+    },
+    "brigantine": {
+      "id": "brigantine",
+      "name": "Brigantine",
+      "crew": { "min": 2, "max": 3 },
+      "wind": { "headwind": 0.8, "crosswind": 1.08, "tailwind": 1.02 },
+      "turning": 0.85,
+      "cargo_slots": 14,
+      "cannons": 6,
+      "masts": 2,
+      "hull_hp": 160,
+      "description": "Two masts and a mixed rig: the fastest hull on a beam reach and a solid all-rounder."
+    },
+    "galleon": {
+      "id": "galleon",
+      "name": "Galleon",
+      "crew": { "min": 3, "max": 4 },
+      "wind": { "headwind": 0.66, "crosswind": 0.96, "tailwind": 1.18 },
+      "turning": 0.65,
+      "cargo_slots": 22,
+      "cannons": 8,
+      "masts": 3,
+      "hull_hp": 240,
+      "description": "Three square-rigged masts: unstoppable running before the wind, a slog when beating into it."
+    }
+  },
+  "sail_paces": {
+    "full_billow": { "id": "full_billow", "label": "Full Billow", "minutes_per_square": 1.5, "hull_strain": 1.0 },
+    "half_sail": { "id": "half_sail", "label": "Half Sail", "minutes_per_square": 3.5, "hull_strain": 0.6 },
+    "reefed": { "id": "reefed", "label": "Reefed", "minutes_per_square": 7.0, "hull_strain": 0.3 }
+  },
+  "upgrades": {
+    "hull_plating": { "label": "Reinforced Hull Plating", "max": 3, "cost": [800, 2000, 4500], "effect": "+10% max hull HP per level" },
+    "sail_trim": { "label": "Weathered Sail Trim", "max": 3, "cost": [1000, 2500, 5000], "effect": "+3% sailing speed per level" },
+    "keg_lockers": { "label": "Lead-Lined Keg Lockers", "max": 2, "cost": [1500, 4000], "effect": "-30% lightning keg strike chance per level" }
+  },
+  "cosmetics": {
+    "hull": ["Weathered Oak", "Tar-Black", "Cerulean Lacquer", "Copper-Sheathed", "Ember Varnish"],
+    "deck_fittings": ["Ship's Standard", "Brass & Teak", "Bonewood", "Keg Lord Barrelwork"],
+    "sails": ["Canvas White", "Crimson Patchwork", "Midnight Indigo", "Golden Keg Crest", "Ashen Grey"],
+    "figurehead": ["Plain Prow", "Roaring Kraken", "Keg-Bearing Mermaid", "Iron Hound", "Gilded Gull"]
+  },
+  "lantern_flames": ["Amber", "Emerald", "Violet", "Crimson", "Ghost-White", "Keg Gold"],
+  "pets": ["None", "Ship's Cat", "Parrot", "Monkey", "Bulldog", "Snake"],
+  "weapons": ["Cutlass", "Flintlock Pistol", "Blunderbuss", "Long Rifle", "Throwing Knives", "Boarding Hook"],
+  "food_buffs": {
+    "none": { "label": "Empty Stomach", "hull_regen": 0 },
+    "grilled_fish": { "label": "Grilled Fish", "hull_regen": 1 },
+    "hearty_stew": { "label": "Hearty Stew", "hull_regen": 2 },
+    "keg_lords_feast": { "label": "Keg Lords' Feast", "hull_regen": 3 }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "factions": {
+    "coin_keepers": { "name": "The Coin Keepers", "trade": "Treasure chests", "color": "#c9a227", "icon": "chest" },
+    "skullbound_order": { "name": "The Skullbound Order", "trade": "Bounty skulls", "color": "#7a4fa3", "icon": "skull" },
+    "tradewind_company": { "name": "The Tradewind Company", "trade": "Cargo crates & deliveries", "color": "#2f7d6b", "icon": "crate" },
+    "anglers_lodge": { "name": "The Anglers' Lodge", "trade": "Fish & game", "color": "#3b6fa8", "icon": "fish" },
+    "black_tide": { "name": "The Black Tide Brotherhood", "trade": "Plunder from rival crews", "color": "#3a3a3a", "icon": "flag" },
+    "fabled_compass": { "name": "The Fabled Compass", "trade": "Legendary relics", "color": "#4aa8c8", "icon": "compass" },
+    "deckhand_dispatch": { "name": "Deckhand Dispatch", "trade": "Odd jobs & sea-shanty errands", "color": "#8a5a2b", "icon": "scroll", "reputation": false }
+  },
+  "loot": {
+    "battered_chest": { "name": "Battered Chest", "kind": "chest", "faction": "coin_keepers", "value": 180, "slots": 1 },
+    "seafarers_chest": { "name": "Seafarer's Chest", "kind": "chest", "faction": "coin_keepers", "value": 420, "slots": 1 },
+    "captains_coffer": { "name": "Captain's Coffer", "kind": "chest", "faction": "coin_keepers", "value": 900, "slots": 2 },
+    "lords_strongbox": { "name": "Lord's Strongbox", "kind": "chest", "faction": "coin_keepers", "value": 2100, "slots": 2 },
+    "grim_skull": { "name": "Grim Skull", "kind": "skull", "faction": "skullbound_order", "value": 220, "slots": 1 },
+    "hexed_skull": { "name": "Hexed Skull", "kind": "skull", "faction": "skullbound_order", "value": 560, "slots": 1 },
+    "warlord_skull": { "name": "Warlord Skull", "kind": "skull", "faction": "skullbound_order", "value": 1600, "slots": 1 },
+    "tea_crate": { "name": "Crate of Fine Tea", "kind": "crate", "faction": "tradewind_company", "value": 260, "slots": 1 },
+    "silk_bolts": { "name": "Bolts of Silk", "kind": "crate", "faction": "tradewind_company", "value": 380, "slots": 1 },
+    "spice_crate": { "name": "Crate of Rare Spices", "kind": "crate", "faction": "tradewind_company", "value": 520, "slots": 1 },
+    "smoked_snapper": { "name": "Smoked Snapper", "kind": "fish", "faction": "anglers_lodge", "value": 120, "slots": 1 },
+    "glimmerfin": { "name": "Trophy Glimmerfin", "kind": "fish", "faction": "anglers_lodge", "value": 680, "slots": 1 },
+    "kraken_tentacle": { "name": "Cured Sea-Beast Meat", "kind": "fish", "faction": "anglers_lodge", "value": 450, "slots": 1 },
+    "rival_flag": { "name": "Captured Rival Flag", "kind": "flag", "faction": "black_tide", "value": 750, "slots": 1 },
+    "compass_relic": { "name": "Fabled Compass Relic", "kind": "relic", "faction": "fabled_compass", "value": 3200, "slots": 2 },
+    "message_bottle": { "name": "Message in a Bottle", "kind": "trinket", "faction": "deckhand_dispatch", "value": 90, "slots": 1 }
+  },
+  "kegs": {
+    "gunpowder_keg": {
+      "name": "Gunpowder Keg",
+      "kind": "keg",
+      "faction": "tradewind_company",
+      "value": 300,
+      "slots": 1,
+      "lightning_strike_chance": 0.14,
+      "explosion_hull_damage": 35,
+      "description": "Volatile. Every storm-tossed leg risks a lightning strike that detonates a keg on deck."
+    }
+  },
+  "cursed_chests": {
+    "weeping_coffer": {
+      "name": "Weeping Coffer",
+      "kind": "cursed",
+      "faction": "coin_keepers",
+      "value": 1400,
+      "slots": 2,
+      "effect": "leak",
+      "hull_damage_per_leg": 2,
+      "description": "Weeps brine without end. The bilge fills a little every leg it stays aboard."
+    },
+    "wrathful_coffer": {
+      "name": "Wrathful Coffer",
+      "kind": "cursed",
+      "faction": "coin_keepers",
+      "value": 1600,
+      "slots": 2,
+      "effect": "fire",
+      "fire_chance": 0.15,
+      "fire_hull_damage": 10,
+      "description": "Smoulders with rage. Embers leap from it and set the deck alight."
+    },
+    "tipsy_coffer": {
+      "name": "Tipsy Coffer",
+      "kind": "cursed",
+      "faction": "coin_keepers",
+      "value": 1200,
+      "slots": 2,
+      "effect": "drunken_helm",
+      "stumble_chance": 0.2,
+      "stumble_delay_sec": 30,
+      "description": "Reeks of grog. The helmsman keeps veering off course while it's aboard."
+    }
+  },
+  "contract_templates": [
+    { "id": "ck_lost_chests", "faction": "coin_keepers", "title": "Recover a Buried Stash", "target_types": ["large_island", "small_island"], "loot": [["battered_chest", 1, 3], ["seafarers_chest", 0, 2]], "kegs": [0, 1], "cursed_chance": 0.15, "bonus": 150 },
+    { "id": "ck_captains_hoard", "faction": "coin_keepers", "title": "A Captain's Hoard", "target_types": ["large_island"], "loot": [["seafarers_chest", 1, 2], ["captains_coffer", 1, 1]], "kegs": [0, 2], "cursed_chance": 0.3, "bonus": 400 },
+    { "id": "ck_vault_raid", "faction": "coin_keepers", "title": "Raid a Sunken Vault", "target_types": ["sunken_vault"], "loot": [["captains_coffer", 1, 2], ["lords_strongbox", 0, 1]], "kegs": [0, 0], "cursed_chance": 0.25, "bonus": 650 },
+    { "id": "so_bounty", "faction": "skullbound_order", "title": "Bounty: Skeleton Captain", "target_types": ["large_island", "small_island"], "loot": [["grim_skull", 1, 2], ["hexed_skull", 0, 1]], "kegs": [0, 1], "cursed_chance": 0, "bonus": 150 },
+    { "id": "so_fort", "faction": "skullbound_order", "title": "Storm a Skeleton Fort", "target_types": ["fort"], "loot": [["hexed_skull", 1, 2], ["warlord_skull", 1, 1], ["captains_coffer", 0, 1]], "kegs": [1, 3], "cursed_chance": 0.1, "bonus": 800 },
+    { "id": "so_phantom", "faction": "skullbound_order", "title": "Break a Phantom Fortress", "target_types": ["phantom_fort"], "loot": [["warlord_skull", 1, 1], ["lords_strongbox", 0, 1]], "kegs": [1, 2], "cursed_chance": 0.2, "bonus": 1000 },
+    { "id": "tc_cargo_run", "faction": "tradewind_company", "title": "Cargo Run", "target_types": ["outpost", "seapost"], "loot": [["tea_crate", 1, 3], ["silk_bolts", 0, 2]], "kegs": [0, 0], "cursed_chance": 0, "bonus": 200 },
+    { "id": "tc_powder_haul", "faction": "tradewind_company", "title": "Powder Haul (Handle with Care)", "target_types": ["large_island", "outpost"], "loot": [["spice_crate", 0, 1]], "kegs": [2, 4], "cursed_chance": 0, "bonus": 500 },
+    { "id": "al_trophy_hunt", "faction": "anglers_lodge", "title": "Trophy Catch", "target_types": ["small_island", "sunken_shrine"], "loot": [["smoked_snapper", 1, 3], ["glimmerfin", 0, 1]], "kegs": [0, 0], "cursed_chance": 0, "bonus": 120 },
+    { "id": "al_beast_hunt", "faction": "anglers_lodge", "title": "Hunt the Deep Beast", "target_types": ["large_island", "sunken_shrine"], "loot": [["kraken_tentacle", 1, 2], ["glimmerfin", 0, 1]], "kegs": [0, 1], "cursed_chance": 0, "bonus": 300 },
+    { "id": "bt_flag_raid", "faction": "black_tide", "title": "Flag Raid", "target_types": ["landmark", "fort"], "loot": [["rival_flag", 1, 2]], "kegs": [1, 2], "cursed_chance": 0.1, "bonus": 400 },
+    { "id": "fc_relic", "faction": "fabled_compass", "title": "Follow the Fabled Compass", "target_types": ["uncharted", "sunken_shrine", "landmark"], "loot": [["compass_relic", 1, 1]], "kegs": [0, 1], "cursed_chance": 0.2, "bonus": 1200 },
+    { "id": "dd_bottle_errand", "faction": "deckhand_dispatch", "title": "Bottle Errand", "target_types": ["small_island", "large_island"], "loot": [["message_bottle", 1, 3], ["smoked_snapper", 0, 1]], "kegs": [0, 0], "cursed_chance": 0, "bonus": 250 },
+    { "id": "dd_shanty_tour", "faction": "deckhand_dispatch", "title": "Shanty Tour of the Isles", "target_types": ["large_island", "landmark"], "loot": [["message_bottle", 2, 4]], "kegs": [0, 1], "cursed_chance": 0.05, "bonus": 450 }
+  ],
+  "selling": {
+    "guild_hideout": { "accepts": "all", "price_multiplier": 1.05 },
+    "outpost": { "accepts": "all", "price_multiplier": 1.0 },
+    "seapost": { "accepts": ["crate", "fish", "keg", "trinket"], "price_multiplier": 0.9 }
+  },
+  "split": { "personal": 0.7, "guild": 0.3 },
+  "reputation_per_gold": 0.1
+}

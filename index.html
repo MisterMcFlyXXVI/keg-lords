@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Keg Lords</title>
+    <meta name="description" content="Keg Lords: a retro low-poly pirate sailing game for a crew of old salts." />
+    <meta name="theme-color" content="#2a1c10" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Keg Lords" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar"></header>
+      <main id="views">
+        <section id="view-chart" class="view active">
+          <canvas id="chart" aria-label="Sea chart"></canvas>
+          <div id="chart-tools"></div>
+          <div id="sheet" class="sheet" hidden></div>
+        </section>
+        <section id="view-deck" class="view"></section>
+        <section id="view-port" class="view"></section>
+        <section id="view-ship" class="view"></section>
+      </main>
+      <div id="drawer" class="drawer" hidden></div>
+      <nav id="tabbar" aria-label="Main"></nav>
+      <div id="modal-root" hidden></div>
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
