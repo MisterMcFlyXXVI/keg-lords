@@ -446,16 +446,23 @@ export function buildShip(o) {
   const FT = mat(fit.trimHex), FP = mat(fit.primaryHex), DW = mat(DARK_WOOD);
   for (let x = -W / 2 + 1.2; x < W / 2 - 1; x += 1.4) ship.add(box(0.06, 0.05, L * 0.62, DW, x, deck + 0.03, 0.04 * L));
 
-  // rails
+  // broadside layout (needed before the rails so the gun ports can be cut)
+  const perSide = o.type === 'galleon' ? 4 : o.type === 'brigantine' ? 2 : Math.max(1, Math.round((o.cannons || 2) / 2));
+  const gunZ = (i) => (perSide > 1 ? -L * 0.16 + (i * L * 0.3) / (perSide - 1) : -L * 0.12);
+  const gunPorts = Array.from({ length: perSide }, (_, i) => gunZ(i));
+  const atGunPort = (z) => gunPorts.some((gz) => gz > z - 1.5 && gz < z + 1.5);
+
+  // rails, with a gap at every gun port so the guns bear clear
   for (const side of [-1, 1]) {
     for (let i = 0; i < 12; i++) {
       const t0 = i / 12, t1 = (i + 1) / 12, z0 = -L / 2 + t0 * L, z1 = -L / 2 + t1 * L;
+      if (atGunPort((z0 + z1) / 2)) continue;
       const x0 = side * half(t0) * 0.97, x1 = side * half(t1) * 0.97;
       const len = Math.hypot(x1 - x0, z1 - z0);
       const r = box(0.35, 0.3, len, FT, (x0 + x1) / 2, deck + 1.6, (z0 + z1) / 2);
       r.rotation.y = Math.atan2(x1 - x0, z1 - z0);
       ship.add(r);
-      ship.add(box(0.25, 1.4, 0.25, FP, x0, deck + 0.8, z0));
+      if (!atGunPort(z0)) ship.add(box(0.25, 1.4, 0.25, FP, x0, deck + 0.8, z0));
     }
   }
 
@@ -497,8 +504,6 @@ export function buildShip(o) {
 
   // broadside cannons: 1 / 2 / 4 per side by class
   const cannons = { port: [], starboard: [] };
-  const perSide = o.type === 'galleon' ? 4 : o.type === 'brigantine' ? 2 : Math.max(1, Math.round((o.cannons || 2) / 2));
-  const gunZ = (i) => (perSide > 1 ? -L * 0.16 + (i * L * 0.3) / (perSide - 1) : -L * 0.12);
   for (const side of [-1, 1]) for (let i = 0; i < perSide; i++) {
     const cg = buildCannon(fit, theme);
     const x = side * (half(0.5) - 2.3);
@@ -508,6 +513,18 @@ export function buildShip(o) {
     cg.userData.baseX = x;
     ship.add(cg);
     cannons[side < 0 ? 'port' : 'starboard'].push(cg);
+
+    // gun port cut through the bulwark, so the barrel fires out of an opening, not over the rail
+    const z = gunZ(i);
+    const t = (z + L / 2) / L;
+    const hx = half(t) * 1.002;
+    const port = new THREE.Group();
+    port.position.set(side * hx, deck + 1.0, z);
+    port.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;
+    port.add(box(1.12, 0.8, 0.14, mat('#120c08'), 0, 0, 0)); // dark opening
+    port.add(box(1.34, 0.12, 0.2, FT, 0, 0.46, 0), box(1.34, 0.12, 0.2, FT, 0, -0.46, 0));
+    port.add(box(0.12, 1.04, 0.2, FT, -0.61, 0, 0), box(0.12, 1.04, 0.2, FT, 0.61, 0, 0));
+    ship.add(port);
   }
   const activeGun = (side, index) => {
     const list = cannons[side];
@@ -515,14 +532,18 @@ export function buildShip(o) {
   };
   const clampIndex = (i, n) => Math.max(0, Math.min(n - 1, i));
   /** Camera pose + muzzle for the active broadside gun, with live traverse and elevation. */
+  const q = new THREE.Quaternion();
   function cannonPose(side, yaw = 0, pitch = 0, index) {
     const gun = activeGun(side, index);
-    gun.userData.pivot.rotation.set(0, yaw, pitch);
-    gun.userData.pivot.updateMatrixWorld(true);
-    const eye = gun.userData.pivot.localToWorld(new THREE.Vector3(-1.9, 0, 0));
+    const pivot = gun.userData.pivot;
+    pivot.rotation.set(0, yaw, pitch);
+    pivot.updateMatrixWorld(true);
+    pivot.getWorldQuaternion(q);
+    const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(q).normalize();
+    // eye 3.2 behind the breech and clear above the gunwale rail; sight parallel to the bore
+    const eye = pivot.localToWorld(new THREE.Vector3(-3.6, 0, 0));
     eye.y += 0.95;
-    const look = gun.userData.pivot.localToWorld(new THREE.Vector3(20, 0, 0));
-    return { pos: eye, look, gun, muzzle: gun.userData.pivot.localToWorld(new THREE.Vector3(2.9, 0, 0)) };
+    return { pos: eye, look: eye.clone().addScaledVector(axis, 60), gun, muzzle: pivot.localToWorld(new THREE.Vector3(2.9, 0, 0)) };
   }
   function kick(side, index) {
     const gun = activeGun(side, index);

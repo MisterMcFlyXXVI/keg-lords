@@ -1073,7 +1073,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       camLook.lerpVectors(ui.glideFrom.look, target.look, k);
     } else { camera.position.copy(target.pos); camLook.copy(target.look); }
     camera.lookAt(camLook);
-    const fov = ui.station === 'crows_nest' ? 60 / ui.zoom : ui.station === 'bilge' ? 75 : 62;
+    const fov = ui.station === 'crows_nest' ? 60 / ui.zoom : ui.station === 'bilge' ? 75 : ui.station === 'cannons' ? 52 : 62;
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 10)); camera.updateProjectionMatrix(); }
     sky.position.copy(camera.position);
 
