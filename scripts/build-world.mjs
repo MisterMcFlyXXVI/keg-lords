@@ -1,0 +1,440 @@
+// Generates src/data/worldMap.json deterministically.
+// Run: node scripts/build-world.mjs   (the JSON is committed; this script just makes it reproducible)
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const CELL = 1000;
+const N = 26;
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const TAU = Math.PI * 2;
+
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const slug = (s) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const cellOf = (g) => { const [L, n] = g.split('-'); return { col: LETTERS.indexOf(L), row: Number(n) - 1 }; };
+const gridName = (col, row) => `${LETTERS[col]}-${row + 1}`;
+const r1 = (v) => Math.round(v);
+// Heading convention shared with the game: 0 = north (-z), clockwise; dx = sin(h)*r, dz = -cos(h)*r
+const polar = (h, r) => [Math.sin(h) * r, -Math.cos(h) * r];
+
+// ───────────────────────────── Regions ─────────────────────────────
+const REGIONS = {
+  jadewater_shallows: {
+    name: 'The Jadewater Shallows', quadrant: 'NW', bounds: { col: [0, 12], row: [0, 12] },
+    chart_tint: 'rgba(54, 186, 182, 0.17)', label_color: '#1f5f5c',
+    palette: { sand: '#eadcae', grass: '#86c48c', foliage: '#3e9a62', rock: '#a99f8a', shallows: '#5fd6c8', deep: '#1d6f8a', accent: '#f2c84b' },
+  },
+  mossback_isles: {
+    name: 'The Mossback Isles', quadrant: 'SW', bounds: { col: [0, 12], row: [13, 25] },
+    chart_tint: 'rgba(62, 132, 74, 0.17)', label_color: '#2c4f2a',
+    palette: { sand: '#d8c99c', grass: '#5d8c48', foliage: '#2d5c33', rock: '#7b7f6c', shallows: '#69c3a1', deep: '#1c5859', accent: '#b9d36a' },
+  },
+  ochre_wilds: {
+    name: 'The Ochre Wilds', quadrant: 'NE', bounds: { col: [13, 25], row: [0, 12] },
+    chart_tint: 'rgba(132, 118, 92, 0.19)', label_color: '#4a4031',
+    palette: { sand: '#d5bb82', grass: '#999858', foliage: '#5b683a', rock: '#6c7680', shallows: '#80b2ae', deep: '#2b4e62', accent: '#d08a2e' },
+  },
+  cinder_reach: {
+    name: 'The Cinder Reach', quadrant: 'SE', bounds: { col: [13, 25], row: [13, 25] },
+    chart_tint: 'rgba(150, 58, 36, 0.17)', label_color: '#5a1d10',
+    palette: { sand: '#4a403a', grass: '#6a5a3a', foliage: '#3c3a2a', rock: '#3a3230', shallows: '#8a9a96', deep: '#3a2f2c', accent: '#ff5a1f', lava: '#ff5a1f', ash: '#8a8480' },
+  },
+};
+const regionAt = (col, row) => (col < 13 ? (row < 13 ? 'jadewater_shallows' : 'mossback_isles') : (row < 13 ? 'ochre_wilds' : 'cinder_reach'));
+
+// ───────────────────────────── Shape archetypes ─────────────────────────────
+function blob(rnd, R, { elong = 1, rot = 0, pts = 22, wobble = 1 } = {}) {
+  const p1 = rnd() * TAU, p2 = rnd() * TAU, p3 = rnd() * TAU;
+  const out = [];
+  for (let i = 0; i < pts; i++) {
+    const t = (i / pts) * TAU;
+    const r = R * (1 + wobble * (0.16 * Math.sin(2 * t + p1) + 0.09 * Math.sin(3 * t + p2) + 0.05 * Math.sin(5 * t + p3))) / (1 + 0.3 * wobble);
+    let [x, z] = polar(t, r);
+    x /= elong; // elongate along z by squashing x, so the shape always stays within radius R
+    const c = Math.cos(rot), s = Math.sin(rot);
+    out.push([r1(x * c - z * s), r1(x * s + z * c)]);
+  }
+  return out;
+}
+// Crescent / horseshoe: a thick arc of land with an opening facing `openHeading`.
+function crescent(rnd, R, openHeading, { gap = 0.5, inner = 0.55, innerShift = 0.22, pts = 26 } = {}) {
+  const out = [];
+  const half = Math.floor(pts / 2);
+  const a0 = openHeading + gap, a1 = openHeading + TAU - gap;
+  for (let i = 0; i <= half; i++) {
+    const t = a0 + (a1 - a0) * (i / half);
+    const r = R * (0.95 + 0.08 * Math.sin(t * 3 + rnd()));
+    out.push(polar(t, r));
+  }
+  const [cx, cz] = polar(openHeading, R * innerShift);
+  const b0 = openHeading + TAU - gap * 1.25, b1 = openHeading + gap * 1.25;
+  for (let i = 0; i <= half; i++) {
+    const t = b0 + (b1 - b0) * (i / half);
+    const [x, z] = polar(t, R * inner * (0.96 + 0.06 * rnd()));
+    out.push([x + cx, z + cz]);
+  }
+  return out.map(([x, z]) => [r1(x), r1(z)]);
+}
+function twinLobe(rnd, R, rot) {
+  const out = [];
+  for (let i = 0; i < 26; i++) {
+    const t = (i / 26) * TAU;
+    const r = R * (0.5 + 0.5 * Math.abs(Math.cos(t - rot))) * (0.94 + 0.1 * rnd());
+    out.push(polar(t, r).map(r1));
+  }
+  return out;
+}
+function octagon(R) {
+  return Array.from({ length: 8 }, (_, i) => polar((i / 8) * TAU + Math.PI / 8, R).map(r1));
+}
+
+// ───────────────────────────── Location table (original names, fixed grid squares) ─────────────────────────────
+// [grid, id|null, name, type, archetype?]
+const TABLE = [
+  // Central crew hideout & special landmarks
+  ['K-11', 'guild_arena_k11', 'The Twin Spire Tavern', 'guild_hideout', 'hideout'],
+  ['I-12', null, 'Blackchalice Keep', 'landmark', 'chalice'],
+  ['L-14', null, 'The Broken Crown Bastion', 'landmark', 'ruined_sea_fort'],
+  ['K-9', 'uncharted_k9', 'Uncharted Islet (K-9)', 'uncharted', 'memorial'],
+  // Outposts
+  ['D-10', null, 'Port Halyard', 'outpost'], ['F-7', null, 'Tallow Harbor', 'outpost'], ['J-18', null, 'Brasswick Landing', 'outpost'],
+  ['Q-17', null, 'Saltmarrow Port', 'outpost'], ['R-8', null, 'Grimtide Haven', 'outpost'], ['M-8', null, 'Lanternmoor', 'outpost'],
+  ['V-17', null, 'Ember Quay', 'outpost'],
+  // Seaposts
+  ['B-7', null, 'The Barrel & Bell', 'seapost'], ['H-10', null, 'Gully\'s Goods', 'seapost'], ['F-17', null, 'Fathom Supply', 'seapost'],
+  ['L-15', null, 'The Driftwood Exchange', 'seapost'], ['S-10', null, 'Quartermaster\'s Rest', 'seapost'], ['O-4', null, 'The Salted Ledger', 'seapost'],
+  ['Y-12', null, 'Bilgewick\'s Wares', 'seapost'], ['U-20', null, 'Cinderbark Traders', 'seapost'],
+  // Skeleton forts
+  ['C-6', null, 'Fort Gallowmere', 'fort'], ['I-8', null, 'Ironjaw Keep', 'fort'], ['E-14', null, 'Blackpowder Redoubt', 'fort'],
+  ['H-17', null, 'Gravelmaw Hold', 'fort'], ['O-17', null, 'Hookhand Keep', 'fort'], ['P-9', null, 'Fort Rattlebones', 'fort'],
+  ['L-6', null, 'Stormwatch Keep', 'fort'], ['P-5', null, 'Fort Tallowskull', 'fort'], ['Z-11', null, 'Ashfang Citadel', 'fort'],
+  // Phantom sea forts
+  ['J-6', null, 'Brinewatch Bastion', 'sea_fort'], ['B-11', null, 'Greywake Bastion', 'sea_fort'], ['A-21', null, 'Mournwater Bastion', 'sea_fort'],
+  ['F-21', null, 'Gloamtide Bastion', 'sea_fort'], ['S-6', null, 'Drowned Crown Bastion', 'sea_fort'], ['P-14', null, 'Lantern Rock Bastion', 'sea_fort'],
+  // Large islands
+  ['F-3', null, 'Gullwing Bay', 'large_island', 'crescent_south'],
+  ['C-4', null, 'Saltpine Isle', 'large_island'],
+  ['G-10', null, 'Parrot\'s Perch', 'large_island'],
+  ['H-6', null, 'Ivory Bluffs', 'large_island'],
+  ['B-9', null, 'Horseshoe Key', 'large_island', 'horseshoe'],
+  ['B-13', null, 'Windlass Point', 'large_island', 'peninsula'],
+  ['F-12', null, 'Mosswood Isle', 'large_island'],
+  ['E-17', null, 'Fernback Island', 'large_island', 'twin'],
+  ['G-16', null, 'Cleaver\'s Gorge', 'large_island', 'split_canyon'],
+  ['H-19', null, 'The Four Sisters', 'large_island', 'four_islet_ring'],
+  ['L-20', null, 'Ringwater Atoll', 'large_island', 'ring'],
+  ['K-16', null, 'Old Tortoise', 'large_island'],
+  ['M-16', null, 'Archstone Hollow', 'large_island', 'arch'],
+  ['P-19', null, 'Sulfur Spine', 'large_island', 'volcano_ridge'],
+  ['M-10', null, 'Wreckers\' Strand', 'large_island', 'beached_galleon'],
+  ['O-11', null, 'Copperhead Isle', 'large_island'],
+  ['R-12', null, 'Leviathan\'s Rest', 'large_island', 'ribcage'],
+  ['Q-3', null, 'Cutthroat Ridge', 'large_island', 'peninsula'],
+  ['P-7', null, 'Thornwater Isle', 'large_island'],
+  ['M-4', null, 'Rumblecrag', 'large_island', 'twin'],
+  ['V-12', null, 'Hangman\'s Hook', 'large_island', 'peninsula'],
+  ['Y-16', null, 'Duskfire Isle', 'large_island', 'volcano'],
+  ['W-14', null, 'Charwood Peninsula', 'large_island', 'volcano_ridge'],
+  ['W-21', null, 'Obsidian Throat', 'large_island', 'volcano'],
+  ['V-23', null, 'Brimfire Caldera', 'large_island', 'volcano'],
+  // Small islands
+  ...[
+    ['D-5', 'Gull Rock Cay'], ['G-8', 'Biscuit Isle'], ['D-8', 'Tumbledown Cay'], ['H-9', 'Parley Rock'], ['H-11', 'Lantern Key'],
+    ['G-5', 'Crabclaw Cay'], ['G-3', 'Pelican Spit'], ['I-4', 'Grog Isle'], ['D-12', 'Driftwood Key'], ['C-11', 'Starfish Shoal'],
+    ['K-14', 'Marooner\'s Cay'], ['I-14', 'Coconut Cay'], ['I-16', 'Splinter Isle'], ['I-20', 'Hermit\'s Knob'], ['L-17', 'Shellback Isle'],
+    ['M-18', 'Bosun\'s Whistle'], ['N-19', 'Bramble Key'], ['O-15', 'Dead Man\'s Thumb'], ['R-5', 'Sabre Isle'], ['O-3', 'Scupper Cay'],
+    ['N-6', 'Kettle Rock'], ['O-9', 'Doubloon Cay'], ['S-11', 'Squall Isle'], ['X-11', 'Gallows Cay'], ['X-18', 'Sootfall Islet'],
+    ['U-14', 'Ember Cay'], ['Y-13', 'Ashfall Key'], ['U-16', 'Blackglass Islet'], ['Z-18', 'Sizzling Shoal'], ['Y-20', 'Clinker Cay'],
+    ['U-21', 'Smolder Rock'],
+  ].map(([g, n]) => [g, null, n, 'small_island']),
+  // Sunken shrines & treasuries
+  ['H-5', null, 'Shrine of Pearls', 'sunken_shrine'], ['D-14', null, 'Shrine of Echoes', 'sunken_shrine'],
+  ['N-20', null, 'Shrine of the Tidecaller', 'sunken_shrine'], ['G-18', null, 'Shrine of Lost Bells', 'sunken_shrine'],
+  ['Q-5', null, 'Shrine of the Hungry Deep', 'sunken_shrine'], ['N-12', null, 'Shrine of Drowned Lanterns', 'sunken_shrine'],
+  ['D-3', null, 'Treasury of the Coral King', 'sunken_treasury'], ['H-15', null, 'Treasury of Forgotten Kings', 'sunken_treasury'],
+  ['L-3', null, 'Treasury of the Wild Tide', 'sunken_treasury'],
+];
+
+const ICONS = {
+  guild_hideout: 'twin_spire_arch', landmark: 'landmark', uncharted: 'memorial',
+  outpost: 'outpost_anchor', seapost: 'seapost_barrel', fort: 'skull_battlement', sea_fort: 'green_lantern_tower',
+  sunken_shrine: 'shrine_shell', sunken_treasury: 'sunken_treasury', large_island: 'island', small_island: 'islet',
+};
+const LANDMARK_ICONS = { chalice: 'dark_chalice', ruined_sea_fort: 'ruined_sea_fort' };
+const SIZE = { large_island: [370, 430], small_island: [165, 235], outpost: [290, 330], seapost: [80, 95], fort: [200, 235],
+  sea_fort: [95, 115], sunken_shrine: [110, 130], sunken_treasury: [140, 160] };
+
+// Decorations live in open water; the generator refuses to build if any location sits inside one.
+const DECORATIONS = [
+  { type: 'compass_rose', grid: 'C-22', radius_cells: 1 },
+  { type: 'kraken_sketch', grid: 'X-3', radius_cells: 1 },
+  { type: 'sea_serpent_sketch', grid: 'X-25', radius_cells: 0 },
+  { type: 'sea_serpent_sketch', grid: 'B-25', radius_cells: 0, mirror: true },
+];
+
+// World events reference location TYPES; their display names live here, not in JS.
+const WORLD_EVENTS = [
+  { id: 'ghostfire_fort', name: 'Ghostfire over the Fort', target_types: ['fort'], reward_hint: 'Warden\'s skull & vault key', icon: 'skull_cloud' },
+  { id: 'bastion_lit', name: 'The Bastion Lanterns Burn', target_types: ['sea_fort'], reward_hint: 'Bastion Lord\'s skull', icon: 'green_lantern' },
+  { id: 'phantom_armada', name: 'Phantom Armada', target_types: ['large_island', 'small_island'], offset: true, reward_hint: 'Ghostly ballast chests', icon: 'ghost_ship' },
+  { id: 'leviathan_stirring', name: 'The Leviathan Stirs', target_types: ['small_island'], offset: true, reward_hint: 'Leviathan ink & megalodon tooth', icon: 'tentacle' },
+  { id: 'golden_convoy', name: 'Golden Convoy', target_types: ['outpost'], reward_hint: 'Escort a silk & spice flotilla', icon: 'convoy' },
+];
+
+// ───────────────────────────── Blueprints ─────────────────────────────
+function pickFeatures(rnd, list, n) {
+  const pool = [...list]; const out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+  return out;
+}
+function innerPoint(rnd, R, f = 0.45) { const [x, z] = polar(rnd() * TAU, R * f * Math.sqrt(rnd())); return [r1(x), r1(z)]; }
+function feature(type, dx, dz, heading = 0, extra = {}) { return { type, dx: r1(dx), dz: r1(dz), heading: +heading.toFixed(3), ...extra }; }
+function peak(dx, dz, height, radius) { return { dx: r1(dx), dz: r1(dz), height: r1(height), radius: r1(radius) }; }
+
+function blueprintFor(loc, rnd) {
+  const [lo, hi] = SIZE[loc.type] || [240, 280];
+  let R = lo + rnd() * (hi - lo);
+  const peaks = [], features = [];
+  let coastline;
+  let extraIslets = null;
+  const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
+  const dock = (r = R) => { const [x, z] = polar(dockHeading, r * 0.92); return feature('dock', x, z, dockHeading); };
+
+  switch (loc.archetype) {
+    case 'hideout': {
+      R = 430;
+      coastline = blob(rnd, R, { wobble: 0.6 });
+      peaks.push(peak(-110, -70, 210, 150), peak(110, -70, 210, 150), peak(0, 120, 60, 200));
+      features.push(feature('sea_spire', -110, -70, 0, { height: 260 }), feature('sea_spire', 110, -70, 0, { height: 260 }),
+        feature('sky_bridge', 0, -70, Math.PI / 2, { span: 220 }), feature('tavern', 0, -70, Math.PI),
+        feature('arena_arch', 0, 40, Math.PI), feature('dock', 0, R * 0.92, Math.PI), feature('lantern_post', -60, 300, 0),
+        feature('lantern_post', 60, 300, 0));
+      break;
+    }
+    case 'memorial': {
+      R = 250; coastline = blob(rnd, R, { wobble: 0.8 });
+      peaks.push(peak(0, -40, 70, 130));
+      features.push(feature('memorial_statue', 0, -20, Math.PI), feature('palm_grove', 90, 60, 0), feature('dock', 0, R * 0.9, Math.PI));
+      break;
+    }
+    case 'chalice': { // dark fortress on a sheer rock, crowned by a chalice beacon
+      R = 280; coastline = crescent(rnd, R, Math.PI * 0.5, { gap: 0.45, inner: 0.42, innerShift: 0.3 });
+      peaks.push(peak(-90, 0, 190, 150));
+      features.push(feature('dark_fortress', -90, 0, Math.PI / 2, { radius: 110 }), feature('chalice_beacon', -90, -10, 0, { height: 240 }),
+        feature('dock', 130, 0, Math.PI / 2), feature('cave', -160, -110, -Math.PI / 2));
+      break;
+    }
+    case 'ruined_sea_fort': {
+      R = 210; coastline = blob(rnd, R, { wobble: 1.2, pts: 14 });
+      peaks.push(peak(0, 0, 70, 150));
+      features.push(feature('ruined_battlement', 0, 0, 0, { radius: 150 }), feature('collapsed_tower', 50, -40, 0.7),
+        feature('fallen_lantern', -60, 50, 2.1), feature('dock', 0, R * 0.95, Math.PI));
+      break;
+    }
+    case 'split_canyon': { // an island cleaved by a narrow sea gorge from the south-west
+      const open = Math.PI * 1.25;
+      coastline = crescent(rnd, R, open, { gap: 0.14, inner: 0.16, innerShift: 0.0, pts: 30 });
+      peaks.push(peak(...polar(open + 1.2, R * 0.5).map(r1), 190, 170), peak(...polar(open - 1.2, R * 0.5).map(r1), 170, 160));
+      features.push(feature('canyon', ...polar(open, R * 0.45), open, { length: r1(R * 0.9), width: 70 }),
+        feature('rope_bridge', ...polar(open, R * 0.35), open + Math.PI / 2, { span: 110 }), feature('waterfall', ...polar(open, R * 0.1), open));
+      break;
+    }
+    case 'four_islet_ring': { // four islets around a shared shallow lagoon
+      R = 420;
+      const islets = [];
+      for (let k = 0; k < 4; k++) {
+        const h = k * (TAU / 4) + Math.PI / 4;
+        const [cx, cz] = polar(h, R * 0.62);
+        islets.push(blob(rnd, R * 0.3, { wobble: 1, elong: 1.4, rot: h + Math.PI / 2, pts: 14 }).map(([x, z]) => [r1(x + cx), r1(z + cz)]));
+        peaks.push(peak(cx, cz, 60 + rnd() * 50, R * 0.2));
+        if (k === 2) features.push(feature('dock', cx * 0.7, cz * 0.7, h + Math.PI));
+      }
+      coastline = islets[0];
+      extraIslets = islets.slice(1);
+      features.push(feature('lagoon', 0, 0, 0, { radius: r1(R * 0.45), open: true }), feature('palm_grove', ...polar(Math.PI / 4, R * 0.62), 0));
+      break;
+    }
+    case 'crescent_south': { // sheltered south-facing crescent harbor
+      coastline = crescent(rnd, R, Math.PI, { gap: 0.55, inner: 0.52, innerShift: 0.28 });
+      peaks.push(peak(-R * 0.55, -R * 0.3, 150, 160), peak(R * 0.55, -R * 0.3, 120, 140), peak(0, -R * 0.75, 90, 110));
+      features.push(feature('harbor', 0, R * 0.25, Math.PI, { radius: r1(R * 0.45) }), feature('dock', 0, R * 0.05, Math.PI),
+        feature('smuggler_cave', -R * 0.6, R * 0.35, Math.PI), feature('palm_grove', R * 0.6, -R * 0.1, 0));
+      break;
+    }
+    case 'horseshoe': { // horseshoe bay opening east
+      const open = Math.PI / 2;
+      coastline = crescent(rnd, R, open, { gap: 0.7, inner: 0.5, innerShift: 0.0 });
+      peaks.push(peak(-R * 0.7, 0, 160, 170), peak(0, -R * 0.7, 110, 130), peak(0, R * 0.7, 100, 120));
+      features.push(feature('bay', R * 0.15, 0, open, { radius: r1(R * 0.48) }), feature('dock', R * 0.05, 0, open), feature('waterfall', -R * 0.6, -R * 0.3, open));
+      break;
+    }
+    case 'ring': { // ring lagoon with sea arches north & south
+      coastline = blob(rnd, R, { wobble: 0.35, pts: 26 });
+      peaks.push(peak(R * 0.75, 0, 80, 110), peak(-R * 0.75, 0, 95, 110));
+      features.push(feature('lagoon', 0, 0, 0, { radius: r1(R * 0.6) }), feature('sea_arch', 0, -R * 0.82, 0, { span: 120 }),
+        feature('sea_arch', 0, R * 0.82, Math.PI, { span: 120 }), feature('palm_grove', R * 0.72, R * 0.3, 0));
+      break;
+    }
+    case 'arch': {
+      coastline = blob(rnd, R, { wobble: 1 });
+      peaks.push(peak(-R * 0.3, -R * 0.2, 170, 180), peak(R * 0.35, R * 0.25, 110, 130));
+      features.push(feature('stone_arch', R * 0.05, -R * 0.05, 0.8, { span: 160, height: 140 }), feature('hollow', -R * 0.1, R * 0.3, 0), dock());
+      break;
+    }
+    case 'ribcage': {
+      coastline = blob(rnd, R, { elong: 1.5, rot: 0.4, wobble: 0.8 });
+      peaks.push(peak(-R * 0.3, R * 0.2, 120, 150));
+      features.push(feature('giant_ribcage', R * 0.15, -R * 0.15, 0.4, { length: 360, ribs: 9 }), feature('giant_skull', R * 0.45, -R * 0.45, 0.4), dock());
+      break;
+    }
+    case 'beached_galleon': {
+      coastline = blob(rnd, R, { wobble: 0.9 });
+      peaks.push(peak(-R * 0.25, -R * 0.25, 140, 170));
+      const h = 2.2; const [x, z] = polar(h, R * 0.72);
+      features.push(feature('beached_galleon', x, z, h + Math.PI / 2, { length: 140 }), feature('shipwreck_debris', x * 1.15, z * 1.15, h), dock());
+      break;
+    }
+    case 'peninsula': {
+      coastline = blob(rnd, R, { elong: 2.4, rot: rnd() * Math.PI, wobble: 0.7 });
+      peaks.push(peak(0, 0, 130, 150));
+      features.push(feature('lookout', 0, 0, 0), dock());
+      break;
+    }
+    case 'twin': {
+      const rot = rnd() * Math.PI;
+      coastline = twinLobe(rnd, R, rot);
+      const [ax, az] = polar(rot, R * 0.55);
+      peaks.push(peak(ax, az, 150, 150), peak(-ax, -az, 130, 140));
+      features.push(feature('rope_bridge', 0, 0, rot, { span: r1(R * 0.9) }), dock());
+      break;
+    }
+    case 'volcano':
+    case 'volcano_ridge': {
+      const ridge = loc.archetype === 'volcano_ridge';
+      coastline = blob(rnd, R, { elong: ridge ? 2 : 1, rot: rnd() * Math.PI, wobble: 1 });
+      peaks.push(peak(0, 0, 300 + rnd() * 120, R * 0.55));
+      if (ridge) peaks.push(peak(R * 0.3, R * 0.2, 160, 130));
+      features.push(feature('caldera', 0, 0, 0, { radius: r1(R * 0.2) }));
+      const n = 2 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n; i++) { const h = rnd() * TAU; const [x, z] = polar(h, R * 0.45); features.push(feature('lava_flow', x, z, h, { length: r1(R * 0.4) })); }
+      features.push(feature('geyser', ...innerPoint(rnd, R, 0.6), 0), dock());
+      break;
+    }
+    case 'volcanic_small': {
+      coastline = blob(rnd, R, { wobble: 1 });
+      peaks.push(peak(0, 0, 120 + rnd() * 80, R * 0.5));
+      if (rnd() < 0.55) features.push(feature('caldera', 0, 0, 0, { radius: r1(R * 0.18) }));
+      features.push(feature(rnd() < 0.5 ? 'geyser' : 'ash_field', ...innerPoint(rnd, R), 0));
+      break;
+    }
+    default: {
+      if (loc.type === 'seapost') {
+        coastline = octagon(R);
+        features.push(feature('merchant_stall', 0, 0, 0), feature('dock', 0, R, Math.PI), feature('lantern_post', R * 0.6, -R * 0.6, 0));
+      } else if (loc.type === 'sea_fort') {
+        coastline = blob(rnd, R, { wobble: 1.2, pts: 12 });
+        peaks.push(peak(0, 0, 60, R * 0.8));
+        features.push(feature('lantern_tower', 0, 0, 0, { height: 180 }), feature('fort_battlement', 0, 0, 0, { radius: r1(R * 0.8) }), feature('dock', 0, R, Math.PI));
+      } else if (loc.type === 'sunken_shrine' || loc.type === 'sunken_treasury') {
+        coastline = blob(rnd, R, { wobble: 1.3, pts: 14 });
+        peaks.push(peak(0, 0, 70, R * 0.7));
+        features.push(feature(loc.type === 'sunken_shrine' ? 'shrine_entrance' : 'treasury_door', 0, R * 0.6, Math.PI), feature('mer_statue', 0, -R * 0.3, 0));
+      } else if (loc.type === 'fort') {
+        coastline = blob(rnd, R, { wobble: 0.7 });
+        peaks.push(peak(0, 0, 110, R * 0.6));
+        features.push(feature('fort_battlement', 0, 0, 0, { radius: r1(R * 0.5) }), feature('skull_tower', 0, -R * 0.15, 0), dock());
+      } else if (loc.type === 'outpost') {
+        coastline = blob(rnd, R, { wobble: 0.8, elong: 1 + rnd() * 0.6, rot: rnd() * Math.PI });
+        peaks.push(peak(...innerPoint(rnd, R, 0.35), 140, 170));
+        features.push(feature('tavern', ...innerPoint(rnd, R, 0.3), 0), feature('merchant_stall', ...innerPoint(rnd, R, 0.4), 0),
+          feature('shipwright', ...innerPoint(rnd, R, 0.4), 0), dock());
+      } else {
+        const big = loc.type === 'large_island';
+        coastline = blob(rnd, R, { wobble: 1, elong: 1 + rnd() * (big ? 0.8 : 0.5), rot: rnd() * Math.PI, pts: big ? 24 : 16 });
+        const np = big ? 2 + Math.floor(rnd() * 2) : 1;
+        for (let i = 0; i < np; i++) peaks.push(peak(...innerPoint(rnd, R, 0.4), (big ? 90 : 40) + rnd() * (big ? 110 : 50), R * (0.3 + rnd() * 0.2)));
+        const extras = pickFeatures(rnd, ['palm_grove', 'cave', 'waterfall', 'ruins', 'skull_rock', 'shipwreck_debris', 'lookout', 'tidepool'], big ? 3 : 1);
+        for (const t of extras) features.push(feature(t, ...innerPoint(rnd, R, t === 'shipwreck_debris' ? 0.9 : 0.5), rnd() * TAU));
+        if (big) features.push(dock());
+      }
+    }
+  }
+  const bp = { radius: r1(R), coastline, peaks, features };
+  if (extraIslets) bp.islets = extraIslets;
+  return bp;
+}
+
+// ───────────────────────────── Build ─────────────────────────────
+const reserved = new Map();
+for (const d of DECORATIONS) {
+  const { col, row } = cellOf(d.grid);
+  for (let dc = -d.radius_cells; dc <= d.radius_cells; dc++)
+    for (let dr = -d.radius_cells; dr <= d.radius_cells; dr++) reserved.set(`${col + dc},${row + dr}`, d.type);
+}
+const locations = [];
+const ids = new Set();
+const cells = new Set();
+for (const [grid, fixedId, name, type, archetype] of TABLE) {
+  const id = fixedId || slug(name);
+  if (ids.has(id)) throw new Error(`Duplicate id ${id}`);
+  ids.add(id);
+  const { col, row } = cellOf(grid);
+  const key = `${col},${row}`;
+  if (cells.has(key)) throw new Error(`Duplicate grid square ${grid}`);
+  if (reserved.has(key)) throw new Error(`${grid} collides with decoration ${reserved.get(key)}`);
+  cells.add(key);
+  const region = regionAt(col, row);
+  let arch = archetype;
+  if (!arch && region === 'cinder_reach' && type === 'small_island') arch = 'volcanic_small';
+  const loc = { id, name, type, region, archetype: arch };
+  const rnd = mulberry32(hashString(id));
+  const bp = blueprintFor(loc, rnd);
+  locations.push({
+    id, name, type,
+    grid: gridName(col, row), col, row,
+    x: col * CELL + CELL / 2,
+    z: row * CELL + CELL / 2,
+    region,
+    icon: (arch && LANDMARK_ICONS[arch]) || ICONS[type],
+    volcanic: bp.features.some((f) => f.type === 'caldera'),
+    tradeable: ['guild_hideout', 'outpost', 'seapost'].includes(type),
+    blueprint: bp,
+  });
+}
+locations.sort((a, b) => a.row - b.row || a.col - b.col);
+
+const world = {
+  meta: {
+    title: 'Keg Lords Archipelago',
+    version: 1,
+    grid: { columns: LETTERS.split(''), rows: N, cell_size: CELL },
+    world_size: { x: N * CELL, z: N * CELL },
+    units: 'world units (1 grid square = 1000)',
+    heading_convention: '0 rad = north (-z), clockwise positive; dx = sin(h)*r, dz = -cos(h)*r',
+    origin: 'A-1 top-left corner is (0,0); +x east, +z south',
+    blueprint_notes: 'coastline is a closed polygon (optional islets[] holds extra polygons) of [dx,dz] offsets from the location centre. Renderers apply src/core/islandShape.js detailCoastline() for identical seeded fractal shorelines in 2D and 3D.',
+  },
+  home_outpost_id: 'guild_arena_k11',
+  world_events: WORLD_EVENTS,
+  regions: REGIONS,
+  decorations: DECORATIONS.map((d) => { const { col, row } = cellOf(d.grid); return { ...d, x: col * CELL + CELL / 2, z: row * CELL + CELL / 2 }; }),
+  locations,
+};
+
+const outPath = fileURLToPath(new URL('../src/data/worldMap.json', import.meta.url));
+writeFileSync(outPath, JSON.stringify(world, null, 1) + '\n');
+const counts = locations.reduce((m, l) => ((m[l.type] = (m[l.type] || 0) + 1), m), {});
+console.log(`Wrote ${locations.length} locations`, counts);

@@ -1,0 +1,12370 @@
+{
+ "meta": {
+  "title": "Keg Lords Archipelago",
+  "version": 1,
+  "grid": {
+   "columns": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+   ],
+   "rows": 26,
+   "cell_size": 1000
+  },
+  "world_size": {
+   "x": 26000,
+   "z": 26000
+  },
+  "units": "world units (1 grid square = 1000)",
+  "heading_convention": "0 rad = north (-z), clockwise positive; dx = sin(h)*r, dz = -cos(h)*r",
+  "origin": "A-1 top-left corner is (0,0); +x east, +z south",
+  "blueprint_notes": "coastline is a closed polygon (optional islets[] holds extra polygons) of [dx,dz] offsets from the location centre. Renderers apply src/core/islandShape.js detailCoastline() for identical seeded fractal shorelines in 2D and 3D."
+ },
+ "home_outpost_id": "guild_arena_k11",
+ "world_events": [
+  {
+   "id": "ghostfire_fort",
+   "name": "Ghostfire over the Fort",
+   "target_types": [
+    "fort"
+   ],
+   "reward_hint": "Warden's skull & vault key",
+   "icon": "skull_cloud"
+  },
+  {
+   "id": "bastion_lit",
+   "name": "The Bastion Lanterns Burn",
+   "target_types": [
+    "sea_fort"
+   ],
+   "reward_hint": "Bastion Lord's skull",
+   "icon": "green_lantern"
+  },
+  {
+   "id": "phantom_armada",
+   "name": "Phantom Armada",
+   "target_types": [
+    "large_island",
+    "small_island"
+   ],
+   "offset": true,
+   "reward_hint": "Ghostly ballast chests",
+   "icon": "ghost_ship"
+  },
+  {
+   "id": "leviathan_stirring",
+   "name": "The Leviathan Stirs",
+   "target_types": [
+    "small_island"
+   ],
+   "offset": true,
+   "reward_hint": "Leviathan ink & megalodon tooth",
+   "icon": "tentacle"
+  },
+  {
+   "id": "golden_convoy",
+   "name": "Golden Convoy",
+   "target_types": [
+    "outpost"
+   ],
+   "reward_hint": "Escort a silk & spice flotilla",
+   "icon": "convoy"
+  }
+ ],
+ "regions": {
+  "jadewater_shallows": {
+   "name": "The Jadewater Shallows",
+   "quadrant": "NW",
+   "bounds": {
+    "col": [
+     0,
+     12
+    ],
+    "row": [
+     0,
+     12
+    ]
+   },
+   "chart_tint": "rgba(54, 186, 182, 0.17)",
+   "label_color": "#1f5f5c",
+   "palette": {
+    "sand": "#eadcae",
+    "grass": "#86c48c",
+    "foliage": "#3e9a62",
+    "rock": "#a99f8a",
+    "shallows": "#5fd6c8",
+    "deep": "#1d6f8a",
+    "accent": "#f2c84b"
+   }
+  },
+  "mossback_isles": {
+   "name": "The Mossback Isles",
+   "quadrant": "SW",
+   "bounds": {
+    "col": [
+     0,
+     12
+    ],
+    "row": [
+     13,
+     25
+    ]
+   },
+   "chart_tint": "rgba(62, 132, 74, 0.17)",
+   "label_color": "#2c4f2a",
+   "palette": {
+    "sand": "#d8c99c",
+    "grass": "#5d8c48",
+    "foliage": "#2d5c33",
+    "rock": "#7b7f6c",
+    "shallows": "#69c3a1",
+    "deep": "#1c5859",
+    "accent": "#b9d36a"
+   }
+  },
+  "ochre_wilds": {
+   "name": "The Ochre Wilds",
+   "quadrant": "NE",
+   "bounds": {
+    "col": [
+     13,
+     25
+    ],
+    "row": [
+     0,
+     12
+    ]
+   },
+   "chart_tint": "rgba(132, 118, 92, 0.19)",
+   "label_color": "#4a4031",
+   "palette": {
+    "sand": "#d5bb82",
+    "grass": "#999858",
+    "foliage": "#5b683a",
+    "rock": "#6c7680",
+    "shallows": "#80b2ae",
+    "deep": "#2b4e62",
+    "accent": "#d08a2e"
+   }
+  },
+  "cinder_reach": {
+   "name": "The Cinder Reach",
+   "quadrant": "SE",
+   "bounds": {
+    "col": [
+     13,
+     25
+    ],
+    "row": [
+     13,
+     25
+    ]
+   },
+   "chart_tint": "rgba(150, 58, 36, 0.17)",
+   "label_color": "#5a1d10",
+   "palette": {
+    "sand": "#4a403a",
+    "grass": "#6a5a3a",
+    "foliage": "#3c3a2a",
+    "rock": "#3a3230",
+    "shallows": "#8a9a96",
+    "deep": "#3a2f2c",
+    "accent": "#ff5a1f",
+    "lava": "#ff5a1f",
+    "ash": "#8a8480"
+   }
+  }
+ },
+ "decorations": [
+  {
+   "type": "compass_rose",
+   "grid": "C-22",
+   "radius_cells": 1,
+   "x": 2500,
+   "z": 21500
+  },
+  {
+   "type": "kraken_sketch",
+   "grid": "X-3",
+   "radius_cells": 1,
+   "x": 23500,
+   "z": 2500
+  },
+  {
+   "type": "sea_serpent_sketch",
+   "grid": "X-25",
+   "radius_cells": 0,
+   "x": 23500,
+   "z": 24500
+  },
+  {
+   "type": "sea_serpent_sketch",
+   "grid": "B-25",
+   "radius_cells": 0,
+   "mirror": true,
+   "x": 1500,
+   "z": 24500
+  }
+ ],
+ "locations": [
+  {
+   "id": "treasury_of_the_coral_king",
+   "name": "Treasury of the Coral King",
+   "type": "sunken_treasury",
+   "grid": "D-3",
+   "col": 3,
+   "row": 2,
+   "x": 3500,
+   "z": 2500,
+   "region": "jadewater_shallows",
+   "icon": "sunken_treasury",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 151,
+    "coastline": [
+     [
+      0,
+      -113
+     ],
+     [
+      57,
+      -119
+     ],
+     [
+      92,
+      -73
+     ],
+     [
+      107,
+      -24
+     ],
+     [
+      114,
+      26
+     ],
+     [
+      73,
+      58
+     ],
+     [
+      36,
+      75
+     ],
+     [
+      0,
+      101
+     ],
+     [
+      -51,
+      106
+     ],
+     [
+      -113,
+      90
+     ],
+     [
+      -128,
+      29
+     ],
+     [
+      -83,
+      -19
+     ],
+     [
+      -63,
+      -50
+     ],
+     [
+      -42,
+      -87
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 106
+     }
+    ],
+    "features": [
+     {
+      "type": "treasury_door",
+      "dx": 0,
+      "dz": 91,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -45,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "gullwing_bay",
+   "name": "Gullwing Bay",
+   "type": "large_island",
+   "grid": "F-3",
+   "col": 5,
+   "row": 2,
+   "x": 5500,
+   "z": 2500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 406,
+    "coastline": [
+     [
+      -194,
+      316
+     ],
+     [
+      -328,
+      235
+     ],
+     [
+      -408,
+      93
+     ],
+     [
+      -393,
+      -70
+     ],
+     [
+      -308,
+      -199
+     ],
+     [
+      -199,
+      -292
+     ],
+     [
+      -77,
+      -380
+     ],
+     [
+      81,
+      -400
+     ],
+     [
+      235,
+      -345
+     ],
+     [
+      306,
+      -198
+     ],
+     [
+      348,
+      -62
+     ],
+     [
+      369,
+      84
+     ],
+     [
+      333,
+      239
+     ],
+     [
+      214,
+      349
+     ],
+     [
+      136,
+      280
+     ],
+     [
+      180,
+      213
+     ],
+     [
+      202,
+      140
+     ],
+     [
+      204,
+      62
+     ],
+     [
+      173,
+      -12
+     ],
+     [
+      109,
+      -58
+     ],
+     [
+      39,
+      -89
+     ],
+     [
+      -39,
+      -93
+     ],
+     [
+      -109,
+      -58
+     ],
+     [
+      -169,
+      -9
+     ],
+     [
+      -198,
+      63
+     ],
+     [
+      -202,
+      140
+     ],
+     [
+      -186,
+      217
+     ],
+     [
+      -129,
+      271
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -223,
+      "dz": -122,
+      "height": 150,
+      "radius": 160
+     },
+     {
+      "dx": 223,
+      "dz": -122,
+      "height": 120,
+      "radius": 140
+     },
+     {
+      "dx": 0,
+      "dz": -305,
+      "height": 90,
+      "radius": 110
+     }
+    ],
+    "features": [
+     {
+      "type": "harbor",
+      "dx": 0,
+      "dz": 102,
+      "heading": 3.142,
+      "radius": 183
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 20,
+      "heading": 3.142
+     },
+     {
+      "type": "smuggler_cave",
+      "dx": -244,
+      "dz": 142,
+      "heading": 3.142
+     },
+     {
+      "type": "palm_grove",
+      "dx": 244,
+      "dz": -41,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "pelican_spit",
+   "name": "Pelican Spit",
+   "type": "small_island",
+   "grid": "G-3",
+   "col": 6,
+   "row": 2,
+   "x": 6500,
+   "z": 2500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 203,
+    "coastline": [
+     [
+      130,
+      36
+     ],
+     [
+      146,
+      87
+     ],
+     [
+      112,
+      130
+     ],
+     [
+      36,
+      123
+     ],
+     [
+      -27,
+      97
+     ],
+     [
+      -75,
+      70
+     ],
+     [
+      -106,
+      36
+     ],
+     [
+      -137,
+      1
+     ],
+     [
+      -159,
+      -44
+     ],
+     [
+      -132,
+      -79
+     ],
+     [
+      -89,
+      -103
+     ],
+     [
+      -37,
+      -127
+     ],
+     [
+      32,
+      -115
+     ],
+     [
+      79,
+      -74
+     ],
+     [
+      108,
+      -36
+     ],
+     [
+      121,
+      -1
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -1,
+      "dz": 59,
+      "height": 67,
+      "radius": 82
+     }
+    ],
+    "features": [
+     {
+      "type": "ruins",
+      "dx": -25,
+      "dz": -51,
+      "heading": 4.914
+     }
+    ]
+   }
+  },
+  {
+   "id": "treasury_of_the_wild_tide",
+   "name": "Treasury of the Wild Tide",
+   "type": "sunken_treasury",
+   "grid": "L-3",
+   "col": 11,
+   "row": 2,
+   "x": 11500,
+   "z": 2500,
+   "region": "jadewater_shallows",
+   "icon": "sunken_treasury",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 151,
+    "coastline": [
+     [
+      0,
+      -122
+     ],
+     [
+      46,
+      -96
+     ],
+     [
+      86,
+      -68
+     ],
+     [
+      92,
+      -21
+     ],
+     [
+      76,
+      17
+     ],
+     [
+      87,
+      69
+     ],
+     [
+      59,
+      122
+     ],
+     [
+      0,
+      136
+     ],
+     [
+      -52,
+      108
+     ],
+     [
+      -61,
+      49
+     ],
+     [
+      -76,
+      17
+     ],
+     [
+      -110,
+      -25
+     ],
+     [
+      -93,
+      -74
+     ],
+     [
+      -54,
+      -112
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 106
+     }
+    ],
+    "features": [
+     {
+      "type": "treasury_door",
+      "dx": 0,
+      "dz": 91,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -45,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "scupper_cay",
+   "name": "Scupper Cay",
+   "type": "small_island",
+   "grid": "O-3",
+   "col": 14,
+   "row": 2,
+   "x": 14500,
+   "z": 2500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 210,
+    "coastline": [
+     [
+      159,
+      -52
+     ],
+     [
+      158,
+      12
+     ],
+     [
+      128,
+      64
+     ],
+     [
+      97,
+      113
+     ],
+     [
+      48,
+      146
+     ],
+     [
+      -11,
+      145
+     ],
+     [
+      -75,
+      147
+     ],
+     [
+      -150,
+      129
+     ],
+     [
+      -181,
+      59
+     ],
+     [
+      -161,
+      -12
+     ],
+     [
+      -126,
+      -64
+     ],
+     [
+      -79,
+      -92
+     ],
+     [
+      -41,
+      -126
+     ],
+     [
+      14,
+      -179
+     ],
+     [
+      89,
+      -175
+     ],
+     [
+      134,
+      -115
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 27,
+      "dz": -31,
+      "height": 52,
+      "radius": 63
+     }
+    ],
+    "features": [
+     {
+      "type": "waterfall",
+      "dx": 42,
+      "dz": 93,
+      "heading": 5.347
+     }
+    ]
+   }
+  },
+  {
+   "id": "cutthroat_ridge",
+   "name": "Cutthroat Ridge",
+   "type": "large_island",
+   "grid": "Q-3",
+   "col": 16,
+   "row": 2,
+   "x": 16500,
+   "z": 2500,
+   "region": "ochre_wilds",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 420,
+    "coastline": [
+     [
+      80,
+      -327
+     ],
+     [
+      126,
+      -333
+     ],
+     [
+      170,
+      -311
+     ],
+     [
+      192,
+      -233
+     ],
+     [
+      176,
+      -118
+     ],
+     [
+      142,
+      -13
+     ],
+     [
+      111,
+      72
+     ],
+     [
+      83,
+      152
+     ],
+     [
+      47,
+      224
+     ],
+     [
+      6,
+      281
+     ],
+     [
+      -39,
+      331
+     ],
+     [
+      -88,
+      361
+     ],
+     [
+      -129,
+      342
+     ],
+     [
+      -151,
+      276
+     ],
+     [
+      -162,
+      197
+     ],
+     [
+      -170,
+      114
+     ],
+     [
+      -163,
+      15
+     ],
+     [
+      -130,
+      -84
+     ],
+     [
+      -86,
+      -157
+     ],
+     [
+      -45,
+      -214
+     ],
+     [
+      -6,
+      -268
+     ],
+     [
+      36,
+      -307
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 130,
+      "radius": 150
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -273,
+      "dz": -273,
+      "heading": 5.498
+     }
+    ]
+   }
+  },
+  {
+   "id": "saltpine_isle",
+   "name": "Saltpine Isle",
+   "type": "large_island",
+   "grid": "C-4",
+   "col": 2,
+   "row": 3,
+   "x": 2500,
+   "z": 3500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 380,
+    "coastline": [
+     [
+      148,
+      255
+     ],
+     [
+      86,
+      239
+     ],
+     [
+      32,
+      215
+     ],
+     [
+      -16,
+      207
+     ],
+     [
+      -71,
+      198
+     ],
+     [
+      -131,
+      165
+     ],
+     [
+      -188,
+      109
+     ],
+     [
+      -242,
+      38
+     ],
+     [
+      -280,
+      -49
+     ],
+     [
+      -277,
+      -131
+     ],
+     [
+      -225,
+      -177
+     ],
+     [
+      -158,
+      -184
+     ],
+     [
+      -111,
+      -191
+     ],
+     [
+      -78,
+      -217
+     ],
+     [
+      -36,
+      -242
+     ],
+     [
+      18,
+      -240
+     ],
+     [
+      77,
+      -216
+     ],
+     [
+      141,
+      -177
+     ],
+     [
+      200,
+      -116
+     ],
+     [
+      234,
+      -36
+     ],
+     [
+      235,
+      41
+     ],
+     [
+      225,
+      107
+     ],
+     [
+      218,
+      172
+     ],
+     [
+      198,
+      231
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 6,
+      "dz": 98,
+      "height": 199,
+      "radius": 181
+     },
+     {
+      "dx": -110,
+      "dz": 83,
+      "height": 114,
+      "radius": 137
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": -61,
+      "dz": 96,
+      "heading": 2.177
+     },
+     {
+      "type": "palm_grove",
+      "dx": 14,
+      "dz": -185,
+      "heading": 0.382
+     },
+     {
+      "type": "waterfall",
+      "dx": -73,
+      "dz": -117,
+      "heading": 5.668
+     },
+     {
+      "type": "dock",
+      "dx": -247,
+      "dz": 247,
+      "heading": 3.927
+     }
+    ]
+   }
+  },
+  {
+   "id": "grog_isle",
+   "name": "Grog Isle",
+   "type": "small_island",
+   "grid": "I-4",
+   "col": 8,
+   "row": 3,
+   "x": 8500,
+   "z": 3500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 176,
+    "coastline": [
+     [
+      96,
+      -113
+     ],
+     [
+      135,
+      -70
+     ],
+     [
+      138,
+      -12
+     ],
+     [
+      133,
+      42
+     ],
+     [
+      107,
+      91
+     ],
+     [
+      53,
+      104
+     ],
+     [
+      8,
+      104
+     ],
+     [
+      -39,
+      120
+     ],
+     [
+      -96,
+      112
+     ],
+     [
+      -143,
+      74
+     ],
+     [
+      -166,
+      14
+     ],
+     [
+      -131,
+      -42
+     ],
+     [
+      -79,
+      -67
+     ],
+     [
+      -50,
+      -99
+     ],
+     [
+      -10,
+      -130
+     ],
+     [
+      42,
+      -131
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 7,
+      "dz": 37,
+      "height": 60,
+      "radius": 58
+     }
+    ],
+    "features": [
+     {
+      "type": "skull_rock",
+      "dx": -48,
+      "dz": 15,
+      "heading": 2.27
+     }
+    ]
+   }
+  },
+  {
+   "id": "rumblecrag",
+   "name": "Rumblecrag",
+   "type": "large_island",
+   "grid": "M-4",
+   "col": 12,
+   "row": 3,
+   "x": 12500,
+   "z": 3500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 398,
+    "coastline": [
+     [
+      0,
+      -349
+     ],
+     [
+      89,
+      -360
+     ],
+     [
+      184,
+      -350
+     ],
+     [
+      248,
+      -280
+     ],
+     [
+      301,
+      -208
+     ],
+     [
+      338,
+      -128
+     ],
+     [
+      316,
+      -38
+     ],
+     [
+      265,
+      32
+     ],
+     [
+      221,
+      84
+     ],
+     [
+      178,
+      123
+     ],
+     [
+      179,
+      202
+     ],
+     [
+      146,
+      278
+     ],
+     [
+      82,
+      333
+     ],
+     [
+      0,
+      371
+     ],
+     [
+      -92,
+      375
+     ],
+     [
+      -177,
+      337
+     ],
+     [
+      -248,
+      280
+     ],
+     [
+      -295,
+      204
+     ],
+     [
+      -339,
+      129
+     ],
+     [
+      -329,
+      40
+     ],
+     [
+      -268,
+      -33
+     ],
+     [
+      -222,
+      -84
+     ],
+     [
+      -173,
+      -119
+     ],
+     [
+      -170,
+      -192
+     ],
+     [
+      -142,
+      -271
+     ],
+     [
+      -82,
+      -331
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 110,
+      "dz": -189,
+      "height": 150,
+      "radius": 150
+     },
+     {
+      "dx": -110,
+      "dz": 189,
+      "height": 130,
+      "radius": 140
+     }
+    ],
+    "features": [
+     {
+      "type": "rope_bridge",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0.525,
+      "span": 358
+     },
+     {
+      "type": "dock",
+      "dx": -259,
+      "dz": 259,
+      "heading": 3.927
+     }
+    ]
+   }
+  },
+  {
+   "id": "the_salted_ledger",
+   "name": "The Salted Ledger",
+   "type": "seapost",
+   "grid": "O-4",
+   "col": 14,
+   "row": 3,
+   "x": 14500,
+   "z": 3500,
+   "region": "ochre_wilds",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 89,
+    "coastline": [
+     [
+      34,
+      -82
+     ],
+     [
+      82,
+      -34
+     ],
+     [
+      82,
+      34
+     ],
+     [
+      34,
+      82
+     ],
+     [
+      -34,
+      82
+     ],
+     [
+      -82,
+      34
+     ],
+     [
+      -82,
+      -34
+     ],
+     [
+      -34,
+      -82
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 89,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 53,
+      "dz": -53,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "gull_rock_cay",
+   "name": "Gull Rock Cay",
+   "type": "small_island",
+   "grid": "D-5",
+   "col": 3,
+   "row": 4,
+   "x": 3500,
+   "z": 4500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 211,
+    "coastline": [
+     [
+      100,
+      131
+     ],
+     [
+      56,
+      152
+     ],
+     [
+      1,
+      156
+     ],
+     [
+      -57,
+      131
+     ],
+     [
+      -99,
+      76
+     ],
+     [
+      -130,
+      19
+     ],
+     [
+      -139,
+      -40
+     ],
+     [
+      -105,
+      -75
+     ],
+     [
+      -77,
+      -101
+     ],
+     [
+      -54,
+      -146
+     ],
+     [
+      -1,
+      -165
+     ],
+     [
+      62,
+      -141
+     ],
+     [
+      113,
+      -86
+     ],
+     [
+      119,
+      -17
+     ],
+     [
+      102,
+      29
+     ],
+     [
+      109,
+      78
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -41,
+      "dz": -69,
+      "height": 42,
+      "radius": 89
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": -26,
+      "dz": 94,
+      "heading": 3.078
+     }
+    ]
+   }
+  },
+  {
+   "id": "crabclaw_cay",
+   "name": "Crabclaw Cay",
+   "type": "small_island",
+   "grid": "G-5",
+   "col": 6,
+   "row": 4,
+   "x": 6500,
+   "z": 4500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 169,
+    "coastline": [
+     [
+      66,
+      -74
+     ],
+     [
+      102,
+      -54
+     ],
+     [
+      127,
+      -15
+     ],
+     [
+      134,
+      40
+     ],
+     [
+      107,
+      96
+     ],
+     [
+      47,
+      111
+     ],
+     [
+      -1,
+      101
+     ],
+     [
+      -42,
+      104
+     ],
+     [
+      -81,
+      91
+     ],
+     [
+      -108,
+      57
+     ],
+     [
+      -129,
+      15
+     ],
+     [
+      -122,
+      -37
+     ],
+     [
+      -90,
+      -81
+     ],
+     [
+      -51,
+      -121
+     ],
+     [
+      1,
+      -133
+     ],
+     [
+      40,
+      -100
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 19,
+      "dz": -10,
+      "height": 78,
+      "radius": 52
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": -44,
+      "dz": -2,
+      "heading": 1.238
+     }
+    ]
+   }
+  },
+  {
+   "id": "shrine_of_pearls",
+   "name": "Shrine of Pearls",
+   "type": "sunken_shrine",
+   "grid": "H-5",
+   "col": 7,
+   "row": 4,
+   "x": 7500,
+   "z": 4500,
+   "region": "jadewater_shallows",
+   "icon": "shrine_shell",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 113,
+    "coastline": [
+     [
+      0,
+      -87
+     ],
+     [
+      39,
+      -82
+     ],
+     [
+      68,
+      -54
+     ],
+     [
+      92,
+      -21
+     ],
+     [
+      76,
+      17
+     ],
+     [
+      43,
+      34
+     ],
+     [
+      29,
+      61
+     ],
+     [
+      0,
+      86
+     ],
+     [
+      -45,
+      93
+     ],
+     [
+      -81,
+      65
+     ],
+     [
+      -70,
+      16
+     ],
+     [
+      -60,
+      -14
+     ],
+     [
+      -58,
+      -46
+     ],
+     [
+      -33,
+      -69
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 79
+     }
+    ],
+    "features": [
+     {
+      "type": "shrine_entrance",
+      "dx": 0,
+      "dz": 68,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -34,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "fort_tallowskull",
+   "name": "Fort Tallowskull",
+   "type": "fort",
+   "grid": "P-5",
+   "col": 15,
+   "row": 4,
+   "x": 15500,
+   "z": 4500,
+   "region": "ochre_wilds",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 201,
+    "coastline": [
+     [
+      0,
+      -159
+     ],
+     [
+      40,
+      -135
+     ],
+     [
+      73,
+      -114
+     ],
+     [
+      114,
+      -99
+     ],
+     [
+      155,
+      -71
+     ],
+     [
+      176,
+      -25
+     ],
+     [
+      172,
+      25
+     ],
+     [
+      158,
+      72
+     ],
+     [
+      135,
+      117
+     ],
+     [
+      95,
+      148
+     ],
+     [
+      47,
+      161
+     ],
+     [
+      0,
+      163
+     ],
+     [
+      -46,
+      157
+     ],
+     [
+      -86,
+      134
+     ],
+     [
+      -111,
+      96
+     ],
+     [
+      -128,
+      58
+     ],
+     [
+      -152,
+      22
+     ],
+     [
+      -176,
+      -25
+     ],
+     [
+      -174,
+      -80
+     ],
+     [
+      -144,
+      -125
+     ],
+     [
+      -99,
+      -154
+     ],
+     [
+      -49,
+      -167
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 120
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 100
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -30,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 185,
+      "dz": 0,
+      "heading": 1.571
+     }
+    ]
+   }
+  },
+  {
+   "id": "shrine_of_the_hungry_deep",
+   "name": "Shrine of the Hungry Deep",
+   "type": "sunken_shrine",
+   "grid": "Q-5",
+   "col": 16,
+   "row": 4,
+   "x": 16500,
+   "z": 4500,
+   "region": "ochre_wilds",
+   "icon": "shrine_shell",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 126,
+    "coastline": [
+     [
+      0,
+      -116
+     ],
+     [
+      43,
+      -88
+     ],
+     [
+      64,
+      -51
+     ],
+     [
+      65,
+      -15
+     ],
+     [
+      81,
+      19
+     ],
+     [
+      76,
+      61
+     ],
+     [
+      39,
+      81
+     ],
+     [
+      0,
+      103
+     ],
+     [
+      -47,
+      97
+     ],
+     [
+      -72,
+      57
+     ],
+     [
+      -79,
+      18
+     ],
+     [
+      -62,
+      -14
+     ],
+     [
+      -59,
+      -47
+     ],
+     [
+      -50,
+      -104
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 88
+     }
+    ],
+    "features": [
+     {
+      "type": "shrine_entrance",
+      "dx": 0,
+      "dz": 76,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -38,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "sabre_isle",
+   "name": "Sabre Isle",
+   "type": "small_island",
+   "grid": "R-5",
+   "col": 17,
+   "row": 4,
+   "x": 17500,
+   "z": 4500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 212,
+    "coastline": [
+     [
+      165,
+      -20
+     ],
+     [
+      122,
+      23
+     ],
+     [
+      91,
+      54
+     ],
+     [
+      74,
+      105
+     ],
+     [
+      17,
+      141
+     ],
+     [
+      -54,
+      137
+     ],
+     [
+      -115,
+      113
+     ],
+     [
+      -150,
+      68
+     ],
+     [
+      -149,
+      18
+     ],
+     [
+      -147,
+      -28
+     ],
+     [
+      -119,
+      -71
+     ],
+     [
+      -64,
+      -90
+     ],
+     [
+      -14,
+      -114
+     ],
+     [
+      55,
+      -140
+     ],
+     [
+      124,
+      -122
+     ],
+     [
+      164,
+      -75
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -18,
+      "dz": 6,
+      "height": 46,
+      "radius": 99
+     }
+    ],
+    "features": [
+     {
+      "type": "waterfall",
+      "dx": 46,
+      "dz": 28,
+      "heading": 2.773
+     }
+    ]
+   }
+  },
+  {
+   "id": "fort_gallowmere",
+   "name": "Fort Gallowmere",
+   "type": "fort",
+   "grid": "C-6",
+   "col": 2,
+   "row": 5,
+   "x": 2500,
+   "z": 5500,
+   "region": "jadewater_shallows",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 225,
+    "coastline": [
+     [
+      0,
+      -169
+     ],
+     [
+      47,
+      -160
+     ],
+     [
+      95,
+      -148
+     ],
+     [
+      143,
+      -124
+     ],
+     [
+      176,
+      -81
+     ],
+     [
+      186,
+      -27
+     ],
+     [
+      186,
+      27
+     ],
+     [
+      182,
+      83
+     ],
+     [
+      159,
+      137
+     ],
+     [
+      109,
+      169
+     ],
+     [
+      51,
+      173
+     ],
+     [
+      0,
+      167
+     ],
+     [
+      -46,
+      156
+     ],
+     [
+      -87,
+      136
+     ],
+     [
+      -126,
+      109
+     ],
+     [
+      -168,
+      77
+     ],
+     [
+      -210,
+      30
+     ],
+     [
+      -221,
+      -32
+     ],
+     [
+      -191,
+      -87
+     ],
+     [
+      -142,
+      -123
+     ],
+     [
+      -95,
+      -148
+     ],
+     [
+      -49,
+      -165
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 135
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 112
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -34,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -207,
+      "dz": 0,
+      "heading": 4.712
+     }
+    ]
+   }
+  },
+  {
+   "id": "ivory_bluffs",
+   "name": "Ivory Bluffs",
+   "type": "large_island",
+   "grid": "H-6",
+   "col": 7,
+   "row": 5,
+   "x": 7500,
+   "z": 5500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 400,
+    "coastline": [
+     [
+      240,
+      -123
+     ],
+     [
+      268,
+      -74
+     ],
+     [
+      282,
+      -16
+     ],
+     [
+      257,
+      46
+     ],
+     [
+      204,
+      98
+     ],
+     [
+      155,
+      147
+     ],
+     [
+      107,
+      210
+     ],
+     [
+      37,
+      273
+     ],
+     [
+      -54,
+      302
+     ],
+     [
+      -139,
+      289
+     ],
+     [
+      -204,
+      250
+     ],
+     [
+      -247,
+      197
+     ],
+     [
+      -256,
+      131
+     ],
+     [
+      -231,
+      64
+     ],
+     [
+      -207,
+      12
+     ],
+     [
+      -212,
+      -38
+     ],
+     [
+      -225,
+      -109
+     ],
+     [
+      -199,
+      -189
+     ],
+     [
+      -126,
+      -247
+     ],
+     [
+      -37,
+      -272
+     ],
+     [
+      50,
+      -279
+     ],
+     [
+      129,
+      -268
+     ],
+     [
+      188,
+      -230
+     ],
+     [
+      219,
+      -175
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -22,
+      "dz": 97,
+      "height": 120,
+      "radius": 124
+     },
+     {
+      "dx": 144,
+      "dz": 66,
+      "height": 110,
+      "radius": 167
+     },
+     {
+      "dx": 96,
+      "dz": -6,
+      "height": 143,
+      "radius": 161
+     }
+    ],
+    "features": [
+     {
+      "type": "waterfall",
+      "dx": 16,
+      "dz": -1,
+      "heading": 6.016
+     },
+     {
+      "type": "tidepool",
+      "dx": 83,
+      "dz": -115,
+      "heading": 4.656
+     },
+     {
+      "type": "cave",
+      "dx": -63,
+      "dz": -60,
+      "heading": 3.199
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 368,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "brinewatch_bastion",
+   "name": "Brinewatch Bastion",
+   "type": "sea_fort",
+   "grid": "J-6",
+   "col": 9,
+   "row": 5,
+   "x": 9500,
+   "z": 5500,
+   "region": "jadewater_shallows",
+   "icon": "green_lantern_tower",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 105,
+    "coastline": [
+     [
+      0,
+      -70
+     ],
+     [
+      32,
+      -56
+     ],
+     [
+      67,
+      -39
+     ],
+     [
+      78,
+      0
+     ],
+     [
+      73,
+      42
+     ],
+     [
+      48,
+      83
+     ],
+     [
+      0,
+      73
+     ],
+     [
+      -30,
+      53
+     ],
+     [
+      -53,
+      30
+     ],
+     [
+      -90,
+      0
+     ],
+     [
+      -87,
+      -50
+     ],
+     [
+      -38,
+      -66
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 60,
+      "radius": 84
+     }
+    ],
+    "features": [
+     {
+      "type": "lantern_tower",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "height": 180
+     },
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 84
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 105,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "stormwatch_keep",
+   "name": "Stormwatch Keep",
+   "type": "fort",
+   "grid": "L-6",
+   "col": 11,
+   "row": 5,
+   "x": 11500,
+   "z": 5500,
+   "region": "jadewater_shallows",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 206,
+    "coastline": [
+     [
+      0,
+      -165
+     ],
+     [
+      45,
+      -152
+     ],
+     [
+      87,
+      -136
+     ],
+     [
+      125,
+      -109
+     ],
+     [
+      147,
+      -67
+     ],
+     [
+      153,
+      -22
+     ],
+     [
+      161,
+      23
+     ],
+     [
+      167,
+      76
+     ],
+     [
+      150,
+      130
+     ],
+     [
+      105,
+      164
+     ],
+     [
+      51,
+      175
+     ],
+     [
+      0,
+      171
+     ],
+     [
+      -45,
+      152
+     ],
+     [
+      -78,
+      121
+     ],
+     [
+      -105,
+      91
+     ],
+     [
+      -140,
+      64
+     ],
+     [
+      -178,
+      26
+     ],
+     [
+      -191,
+      -28
+     ],
+     [
+      -172,
+      -79
+     ],
+     [
+      -137,
+      -119
+     ],
+     [
+      -97,
+      -150
+     ],
+     [
+      -49,
+      -168
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 124
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 103
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -31,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 134,
+      "dz": -134,
+      "heading": 0.785
+     }
+    ]
+   }
+  },
+  {
+   "id": "kettle_rock",
+   "name": "Kettle Rock",
+   "type": "small_island",
+   "grid": "N-6",
+   "col": 13,
+   "row": 5,
+   "x": 13500,
+   "z": 5500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 181,
+    "coastline": [
+     [
+      154,
+      23
+     ],
+     [
+      123,
+      66
+     ],
+     [
+      82,
+      96
+     ],
+     [
+      31,
+      101
+     ],
+     [
+      -13,
+      90
+     ],
+     [
+      -65,
+      96
+     ],
+     [
+      -133,
+      84
+     ],
+     [
+      -163,
+      32
+     ],
+     [
+      -151,
+      -23
+     ],
+     [
+      -117,
+      -63
+     ],
+     [
+      -68,
+      -79
+     ],
+     [
+      -30,
+      -96
+     ],
+     [
+      18,
+      -121
+     ],
+     [
+      73,
+      -108
+     ],
+     [
+      111,
+      -70
+     ],
+     [
+      147,
+      -29
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 69,
+      "dz": -12,
+      "height": 65,
+      "radius": 56
+     }
+    ],
+    "features": [
+     {
+      "type": "ruins",
+      "dx": 66,
+      "dz": -35,
+      "heading": 0.662
+     }
+    ]
+   }
+  },
+  {
+   "id": "drowned_crown_bastion",
+   "name": "Drowned Crown Bastion",
+   "type": "sea_fort",
+   "grid": "S-6",
+   "col": 18,
+   "row": 5,
+   "x": 18500,
+   "z": 5500,
+   "region": "ochre_wilds",
+   "icon": "green_lantern_tower",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 99,
+    "coastline": [
+     [
+      0,
+      -82
+     ],
+     [
+      38,
+      -66
+     ],
+     [
+      67,
+      -39
+     ],
+     [
+      65,
+      0
+     ],
+     [
+      55,
+      32
+     ],
+     [
+      31,
+      53
+     ],
+     [
+      0,
+      88
+     ],
+     [
+      -47,
+      81
+     ],
+     [
+      -60,
+      35
+     ],
+     [
+      -57,
+      0
+     ],
+     [
+      -50,
+      -29
+     ],
+     [
+      -42,
+      -72
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 60,
+      "radius": 79
+     }
+    ],
+    "features": [
+     {
+      "type": "lantern_tower",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "height": 180
+     },
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 79
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 99,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "the_barrel_bell",
+   "name": "The Barrel & Bell",
+   "type": "seapost",
+   "grid": "B-7",
+   "col": 1,
+   "row": 6,
+   "x": 1500,
+   "z": 6500,
+   "region": "jadewater_shallows",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 92,
+    "coastline": [
+     [
+      35,
+      -85
+     ],
+     [
+      85,
+      -35
+     ],
+     [
+      85,
+      35
+     ],
+     [
+      35,
+      85
+     ],
+     [
+      -35,
+      85
+     ],
+     [
+      -85,
+      35
+     ],
+     [
+      -85,
+      -35
+     ],
+     [
+      -35,
+      -85
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 92,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 55,
+      "dz": -55,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "tallow_harbor",
+   "name": "Tallow Harbor",
+   "type": "outpost",
+   "grid": "F-7",
+   "col": 5,
+   "row": 6,
+   "x": 5500,
+   "z": 6500,
+   "region": "jadewater_shallows",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 294,
+    "coastline": [
+     [
+      168,
+      -88
+     ],
+     [
+      175,
+      -53
+     ],
+     [
+      198,
+      -17
+     ],
+     [
+      206,
+      34
+     ],
+     [
+      172,
+      89
+     ],
+     [
+      110,
+      131
+     ],
+     [
+      44,
+      161
+     ],
+     [
+      -23,
+      182
+     ],
+     [
+      -86,
+      182
+     ],
+     [
+      -133,
+      161
+     ],
+     [
+      -169,
+      135
+     ],
+     [
+      -201,
+      105
+     ],
+     [
+      -212,
+      64
+     ],
+     [
+      -194,
+      17
+     ],
+     [
+      -167,
+      -27
+     ],
+     [
+      -146,
+      -76
+     ],
+     [
+      -112,
+      -133
+     ],
+     [
+      -49,
+      -179
+     ],
+     [
+      25,
+      -197
+     ],
+     [
+      90,
+      -191
+     ],
+     [
+      140,
+      -169
+     ],
+     [
+      165,
+      -131
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -48,
+      "dz": -44,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": 27,
+      "dz": -53,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": -12,
+      "dz": -56,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": 14,
+      "dz": -20,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 270,
+      "dz": 0,
+      "heading": 1.571
+     }
+    ]
+   }
+  },
+  {
+   "id": "thornwater_isle",
+   "name": "Thornwater Isle",
+   "type": "large_island",
+   "grid": "P-7",
+   "col": 15,
+   "row": 6,
+   "x": 15500,
+   "z": 6500,
+   "region": "ochre_wilds",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 419,
+    "coastline": [
+     [
+      365,
+      160
+     ],
+     [
+      283,
+      189
+     ],
+     [
+      201,
+      197
+     ],
+     [
+      133,
+      206
+     ],
+     [
+      66,
+      209
+     ],
+     [
+      -5,
+      194
+     ],
+     [
+      -74,
+      170
+     ],
+     [
+      -147,
+      144
+     ],
+     [
+      -226,
+      106
+     ],
+     [
+      -285,
+      49
+     ],
+     [
+      -307,
+      -15
+     ],
+     [
+      -311,
+      -75
+     ],
+     [
+      -318,
+      -139
+     ],
+     [
+      -308,
+      -205
+     ],
+     [
+      -250,
+      -246
+     ],
+     [
+      -156,
+      -241
+     ],
+     [
+      -67,
+      -211
+     ],
+     [
+      5,
+      -183
+     ],
+     [
+      69,
+      -159
+     ],
+     [
+      130,
+      -127
+     ],
+     [
+      191,
+      -90
+     ],
+     [
+      266,
+      -46
+     ],
+     [
+      349,
+      17
+     ],
+     [
+      395,
+      95
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -117,
+      "dz": 101,
+      "height": 118,
+      "radius": 201
+     },
+     {
+      "dx": 2,
+      "dz": 33,
+      "height": 121,
+      "radius": 158
+     },
+     {
+      "dx": 11,
+      "dz": -145,
+      "height": 154,
+      "radius": 209
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": -80,
+      "dz": 81,
+      "heading": 3.04
+     },
+     {
+      "type": "skull_rock",
+      "dx": 69,
+      "dz": 42,
+      "heading": 1.811
+     },
+     {
+      "type": "palm_grove",
+      "dx": 97,
+      "dz": 2,
+      "heading": 3.62
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -385,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "tumbledown_cay",
+   "name": "Tumbledown Cay",
+   "type": "small_island",
+   "grid": "D-8",
+   "col": 3,
+   "row": 7,
+   "x": 3500,
+   "z": 7500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 205,
+    "coastline": [
+     [
+      23,
+      -169
+     ],
+     [
+      70,
+      -126
+     ],
+     [
+      89,
+      -72
+     ],
+     [
+      120,
+      -35
+     ],
+     [
+      156,
+      21
+     ],
+     [
+      138,
+      85
+     ],
+     [
+      93,
+      132
+     ],
+     [
+      40,
+      168
+     ],
+     [
+      -23,
+      164
+     ],
+     [
+      -74,
+      133
+     ],
+     [
+      -114,
+      93
+     ],
+     [
+      -123,
+      35
+     ],
+     [
+      -116,
+      -16
+     ],
+     [
+      -129,
+      -79
+     ],
+     [
+      -108,
+      -153
+     ],
+     [
+      -43,
+      -181
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -25,
+      "dz": -25,
+      "height": 90,
+      "radius": 73
+     }
+    ],
+    "features": [
+     {
+      "type": "cave",
+      "dx": 14,
+      "dz": 56,
+      "heading": 1.059
+     }
+    ]
+   }
+  },
+  {
+   "id": "biscuit_isle",
+   "name": "Biscuit Isle",
+   "type": "small_island",
+   "grid": "G-8",
+   "col": 6,
+   "row": 7,
+   "x": 6500,
+   "z": 7500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 228,
+    "coastline": [
+     [
+      126,
+      70
+     ],
+     [
+      102,
+      102
+     ],
+     [
+      74,
+      152
+     ],
+     [
+      5,
+      171
+     ],
+     [
+      -68,
+      123
+     ],
+     [
+      -108,
+      64
+     ],
+     [
+      -132,
+      14
+     ],
+     [
+      -136,
+      -31
+     ],
+     [
+      -139,
+      -77
+     ],
+     [
+      -128,
+      -129
+     ],
+     [
+      -70,
+      -144
+     ],
+     [
+      -4,
+      -135
+     ],
+     [
+      68,
+      -122
+     ],
+     [
+      127,
+      -75
+     ],
+     [
+      143,
+      -15
+     ],
+     [
+      141,
+      32
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -70,
+      "dz": 27,
+      "height": 86,
+      "radius": 110
+     }
+    ],
+    "features": [
+     {
+      "type": "palm_grove",
+      "dx": 57,
+      "dz": -29,
+      "heading": 2.886
+     }
+    ]
+   }
+  },
+  {
+   "id": "ironjaw_keep",
+   "name": "Ironjaw Keep",
+   "type": "fort",
+   "grid": "I-8",
+   "col": 8,
+   "row": 7,
+   "x": 8500,
+   "z": 7500,
+   "region": "jadewater_shallows",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 226,
+    "coastline": [
+     [
+      0,
+      -173
+     ],
+     [
+      47,
+      -161
+     ],
+     [
+      90,
+      -140
+     ],
+     [
+      137,
+      -118
+     ],
+     [
+      189,
+      -86
+     ],
+     [
+      221,
+      -32
+     ],
+     [
+      213,
+      31
+     ],
+     [
+      177,
+      81
+     ],
+     [
+      136,
+      118
+     ],
+     [
+      91,
+      142
+     ],
+     [
+      45,
+      153
+     ],
+     [
+      0,
+      159
+     ],
+     [
+      -49,
+      168
+     ],
+     [
+      -107,
+      167
+     ],
+     [
+      -156,
+      136
+     ],
+     [
+      -181,
+      83
+     ],
+     [
+      -189,
+      27
+     ],
+     [
+      -193,
+      -28
+     ],
+     [
+      -180,
+      -82
+     ],
+     [
+      -144,
+      -125
+     ],
+     [
+      -97,
+      -151
+     ],
+     [
+      -49,
+      -167
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 135
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 113
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -34,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 208,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "lanternmoor",
+   "name": "Lanternmoor",
+   "type": "outpost",
+   "grid": "M-8",
+   "col": 12,
+   "row": 7,
+   "x": 12500,
+   "z": 7500,
+   "region": "jadewater_shallows",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 318,
+    "coastline": [
+     [
+      10,
+      -231
+     ],
+     [
+      46,
+      -200
+     ],
+     [
+      79,
+      -170
+     ],
+     [
+      121,
+      -151
+     ],
+     [
+      170,
+      -111
+     ],
+     [
+      197,
+      -35
+     ],
+     [
+      186,
+      50
+     ],
+     [
+      156,
+      122
+     ],
+     [
+      119,
+      177
+     ],
+     [
+      77,
+      212
+     ],
+     [
+      32,
+      222
+     ],
+     [
+      -10,
+      222
+     ],
+     [
+      -53,
+      227
+     ],
+     [
+      -98,
+      213
+     ],
+     [
+      -132,
+      164
+     ],
+     [
+      -149,
+      97
+     ],
+     [
+      -163,
+      29
+     ],
+     [
+      -176,
+      -48
+     ],
+     [
+      -167,
+      -130
+     ],
+     [
+      -130,
+      -193
+     ],
+     [
+      -82,
+      -226
+     ],
+     [
+      -34,
+      -240
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 95,
+      "dz": -19,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": -13,
+      "dz": -80,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": -1,
+      "dz": 111,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": -95,
+      "dz": -55,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 207,
+      "dz": 207,
+      "heading": 2.356
+     }
+    ]
+   }
+  },
+  {
+   "id": "grimtide_haven",
+   "name": "Grimtide Haven",
+   "type": "outpost",
+   "grid": "R-8",
+   "col": 17,
+   "row": 7,
+   "x": 17500,
+   "z": 7500,
+   "region": "ochre_wilds",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 325,
+    "coastline": [
+     [
+      248,
+      -108
+     ],
+     [
+      264,
+      -38
+     ],
+     [
+      235,
+      32
+     ],
+     [
+      192,
+      85
+     ],
+     [
+      161,
+      138
+     ],
+     [
+      126,
+      200
+     ],
+     [
+      67,
+      251
+     ],
+     [
+      -11,
+      277
+     ],
+     [
+      -96,
+      279
+     ],
+     [
+      -176,
+      249
+     ],
+     [
+      -221,
+      179
+     ],
+     [
+      -220,
+      96
+     ],
+     [
+      -206,
+      29
+     ],
+     [
+      -211,
+      -28
+     ],
+     [
+      -215,
+      -95
+     ],
+     [
+      -188,
+      -161
+     ],
+     [
+      -135,
+      -213
+     ],
+     [
+      -68,
+      -255
+     ],
+     [
+      11,
+      -277
+     ],
+     [
+      90,
+      -261
+     ],
+     [
+      152,
+      -215
+     ],
+     [
+      202,
+      -164
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 100,
+      "dz": -13,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": -14,
+      "dz": 18,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": -60,
+      "dz": 17,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": -17,
+      "dz": -8,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -299,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "horseshoe_key",
+   "name": "Horseshoe Key",
+   "type": "large_island",
+   "grid": "B-9",
+   "col": 1,
+   "row": 8,
+   "x": 1500,
+   "z": 8500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 391,
+    "coastline": [
+     [
+      303,
+      255
+     ],
+     [
+      191,
+      354
+     ],
+     [
+      45,
+      377
+     ],
+     [
+      -86,
+      330
+     ],
+     [
+      -204,
+      279
+     ],
+     [
+      -321,
+      203
+     ],
+     [
+      -393,
+      75
+     ],
+     [
+      -369,
+      -70
+     ],
+     [
+      -291,
+      -184
+     ],
+     [
+      -201,
+      -275
+     ],
+     [
+      -93,
+      -357
+     ],
+     [
+      46,
+      -386
+     ],
+     [
+      192,
+      -355
+     ],
+     [
+      290,
+      -244
+     ],
+     [
+      123,
+      -148
+     ],
+     [
+      68,
+      -187
+     ],
+     [
+      0,
+      -193
+     ],
+     [
+      -66,
+      -181
+     ],
+     [
+      -126,
+      -150
+     ],
+     [
+      -172,
+      -99
+     ],
+     [
+      -195,
+      -34
+     ],
+     [
+      -188,
+      33
+     ],
+     [
+      -172,
+      99
+     ],
+     [
+      -123,
+      147
+     ],
+     [
+      -68,
+      187
+     ],
+     [
+      0,
+      189
+     ],
+     [
+      65,
+      181
+     ],
+     [
+      121,
+      144
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -274,
+      "dz": 0,
+      "height": 160,
+      "radius": 170
+     },
+     {
+      "dx": 0,
+      "dz": -274,
+      "height": 110,
+      "radius": 130
+     },
+     {
+      "dx": 0,
+      "dz": 274,
+      "height": 100,
+      "radius": 120
+     }
+    ],
+    "features": [
+     {
+      "type": "bay",
+      "dx": 59,
+      "dz": 0,
+      "heading": 1.571,
+      "radius": 188
+     },
+     {
+      "type": "dock",
+      "dx": 20,
+      "dz": 0,
+      "heading": 1.571
+     },
+     {
+      "type": "waterfall",
+      "dx": -235,
+      "dz": -117,
+      "heading": 1.571
+     }
+    ]
+   }
+  },
+  {
+   "id": "parley_rock",
+   "name": "Parley Rock",
+   "type": "small_island",
+   "grid": "H-9",
+   "col": 7,
+   "row": 8,
+   "x": 7500,
+   "z": 8500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 212,
+    "coastline": [
+     [
+      51,
+      165
+     ],
+     [
+      3,
+      168
+     ],
+     [
+      -45,
+      138
+     ],
+     [
+      -92,
+      101
+     ],
+     [
+      -120,
+      37
+     ],
+     [
+      -119,
+      -28
+     ],
+     [
+      -106,
+      -82
+     ],
+     [
+      -73,
+      -110
+     ],
+     [
+      -38,
+      -122
+     ],
+     [
+      -2,
+      -159
+     ],
+     [
+      54,
+      -168
+     ],
+     [
+      99,
+      -109
+     ],
+     [
+      117,
+      -36
+     ],
+     [
+      111,
+      26
+     ],
+     [
+      87,
+      67
+     ],
+     [
+      73,
+      111
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -2,
+      "dz": 76,
+      "height": 41,
+      "radius": 73
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": 54,
+      "dz": 79,
+      "heading": 2.43
+     }
+    ]
+   }
+  },
+  {
+   "id": "uncharted_k9",
+   "name": "Uncharted Islet (K-9)",
+   "type": "uncharted",
+   "grid": "K-9",
+   "col": 10,
+   "row": 8,
+   "x": 10500,
+   "z": 8500,
+   "region": "jadewater_shallows",
+   "icon": "memorial",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 250,
+    "coastline": [
+     [
+      0,
+      -170
+     ],
+     [
+      54,
+      -185
+     ],
+     [
+      114,
+      -177
+     ],
+     [
+      170,
+      -147
+     ],
+     [
+      217,
+      -99
+     ],
+     [
+      237,
+      -34
+     ],
+     [
+      214,
+      31
+     ],
+     [
+      166,
+      76
+     ],
+     [
+      125,
+      108
+     ],
+     [
+      95,
+      147
+     ],
+     [
+      54,
+      183
+     ],
+     [
+      0,
+      197
+     ],
+     [
+      -56,
+      192
+     ],
+     [
+      -114,
+      177
+     ],
+     [
+      -166,
+      144
+     ],
+     [
+      -197,
+      90
+     ],
+     [
+      -207,
+      30
+     ],
+     [
+      -209,
+      -30
+     ],
+     [
+      -198,
+      -90
+     ],
+     [
+      -156,
+      -135
+     ],
+     [
+      -97,
+      -151
+     ],
+     [
+      -46,
+      -155
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": -40,
+      "height": 70,
+      "radius": 130
+     }
+    ],
+    "features": [
+     {
+      "type": "memorial_statue",
+      "dx": 0,
+      "dz": -20,
+      "heading": 3.142
+     },
+     {
+      "type": "palm_grove",
+      "dx": 90,
+      "dz": 60,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 225,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "doubloon_cay",
+   "name": "Doubloon Cay",
+   "type": "small_island",
+   "grid": "O-9",
+   "col": 14,
+   "row": 8,
+   "x": 14500,
+   "z": 8500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 195,
+    "coastline": [
+     [
+      140,
+      56
+     ],
+     [
+      110,
+      102
+     ],
+     [
+      71,
+      151
+     ],
+     [
+      7,
+      172
+     ],
+     [
+      -51,
+      129
+     ],
+     [
+      -81,
+      79
+     ],
+     [
+      -108,
+      42
+     ],
+     [
+      -129,
+      -2
+     ],
+     [
+      -147,
+      -59
+     ],
+     [
+      -137,
+      -127
+     ],
+     [
+      -72,
+      -151
+     ],
+     [
+      -5,
+      -134
+     ],
+     [
+      48,
+      -121
+     ],
+     [
+      94,
+      -92
+     ],
+     [
+      119,
+      -46
+     ],
+     [
+      141,
+      2
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -34,
+      "dz": 9,
+      "height": 77,
+      "radius": 94
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": 2,
+      "dz": 33,
+      "heading": 0.258
+     }
+    ]
+   }
+  },
+  {
+   "id": "fort_rattlebones",
+   "name": "Fort Rattlebones",
+   "type": "fort",
+   "grid": "P-9",
+   "col": 15,
+   "row": 8,
+   "x": 15500,
+   "z": 8500,
+   "region": "ochre_wilds",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 201,
+    "coastline": [
+     [
+      0,
+      -152
+     ],
+     [
+      45,
+      -152
+     ],
+     [
+      89,
+      -138
+     ],
+     [
+      127,
+      -110
+     ],
+     [
+      163,
+      -74
+     ],
+     [
+      191,
+      -27
+     ],
+     [
+      192,
+      28
+     ],
+     [
+      158,
+      72
+     ],
+     [
+      113,
+      98
+     ],
+     [
+      75,
+      117
+     ],
+     [
+      40,
+      138
+     ],
+     [
+      0,
+      151
+     ],
+     [
+      -45,
+      154
+     ],
+     [
+      -95,
+      148
+     ],
+     [
+      -144,
+      125
+     ],
+     [
+      -173,
+      79
+     ],
+     [
+      -173,
+      25
+     ],
+     [
+      -160,
+      -23
+     ],
+     [
+      -147,
+      -67
+     ],
+     [
+      -125,
+      -109
+     ],
+     [
+      -87,
+      -136
+     ],
+     [
+      -43,
+      -146
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 121
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 101
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -30,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 185,
+      "dz": 0,
+      "heading": 1.571
+     }
+    ]
+   }
+  },
+  {
+   "id": "port_halyard",
+   "name": "Port Halyard",
+   "type": "outpost",
+   "grid": "D-10",
+   "col": 3,
+   "row": 9,
+   "x": 3500,
+   "z": 9500,
+   "region": "jadewater_shallows",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 314,
+    "coastline": [
+     [
+      108,
+      253
+     ],
+     [
+      43,
+      275
+     ],
+     [
+      -26,
+      248
+     ],
+     [
+      -77,
+      192
+     ],
+     [
+      -117,
+      144
+     ],
+     [
+      -160,
+      102
+     ],
+     [
+      -200,
+      49
+     ],
+     [
+      -227,
+      -17
+     ],
+     [
+      -242,
+      -96
+     ],
+     [
+      -234,
+      -179
+     ],
+     [
+      -184,
+      -240
+     ],
+     [
+      -106,
+      -248
+     ],
+     [
+      -35,
+      -225
+     ],
+     [
+      22,
+      -208
+     ],
+     [
+      79,
+      -195
+     ],
+     [
+      133,
+      -164
+     ],
+     [
+      176,
+      -112
+     ],
+     [
+      212,
+      -52
+     ],
+     [
+      239,
+      18
+     ],
+     [
+      237,
+      94
+     ],
+     [
+      203,
+      156
+     ],
+     [
+      158,
+      206
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -80,
+      "dz": -43,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": 43,
+      "dz": 50,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": -59,
+      "dz": -20,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": -100,
+      "dz": -41,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 204,
+      "dz": 204,
+      "heading": 2.356
+     }
+    ]
+   }
+  },
+  {
+   "id": "parrots_perch",
+   "name": "Parrot's Perch",
+   "type": "large_island",
+   "grid": "G-10",
+   "col": 6,
+   "row": 9,
+   "x": 6500,
+   "z": 9500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 396,
+    "coastline": [
+     [
+      304,
+      139
+     ],
+     [
+      272,
+      187
+     ],
+     [
+      212,
+      214
+     ],
+     [
+      136,
+      214
+     ],
+     [
+      63,
+      205
+     ],
+     [
+      -8,
+      197
+     ],
+     [
+      -80,
+      175
+     ],
+     [
+      -139,
+      130
+     ],
+     [
+      -176,
+      77
+     ],
+     [
+      -212,
+      31
+     ],
+     [
+      -271,
+      -19
+     ],
+     [
+      -326,
+      -86
+     ],
+     [
+      -336,
+      -154
+     ],
+     [
+      -295,
+      -203
+     ],
+     [
+      -228,
+      -230
+     ],
+     [
+      -149,
+      -235
+     ],
+     [
+      -65,
+      -213
+     ],
+     [
+      7,
+      -168
+     ],
+     [
+      59,
+      -129
+     ],
+     [
+      117,
+      -109
+     ],
+     [
+      199,
+      -88
+     ],
+     [
+      279,
+      -41
+     ],
+     [
+      319,
+      23
+     ],
+     [
+      320,
+      84
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 32,
+      "dz": 31,
+      "height": 96,
+      "radius": 171
+     },
+     {
+      "dx": 34,
+      "dz": 27,
+      "height": 139,
+      "radius": 167
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": -10,
+      "dz": 4,
+      "heading": 3.497
+     },
+     {
+      "type": "palm_grove",
+      "dx": -96,
+      "dz": 67,
+      "heading": 2.826
+     },
+     {
+      "type": "tidepool",
+      "dx": -78,
+      "dz": -74,
+      "heading": 4.394
+     },
+     {
+      "type": "dock",
+      "dx": 258,
+      "dz": 258,
+      "heading": 2.356
+     }
+    ]
+   }
+  },
+  {
+   "id": "gullys_goods",
+   "name": "Gully's Goods",
+   "type": "seapost",
+   "grid": "H-10",
+   "col": 7,
+   "row": 9,
+   "x": 7500,
+   "z": 9500,
+   "region": "jadewater_shallows",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 89,
+    "coastline": [
+     [
+      34,
+      -82
+     ],
+     [
+      82,
+      -34
+     ],
+     [
+      82,
+      34
+     ],
+     [
+      34,
+      82
+     ],
+     [
+      -34,
+      82
+     ],
+     [
+      -82,
+      34
+     ],
+     [
+      -82,
+      -34
+     ],
+     [
+      -34,
+      -82
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 89,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 53,
+      "dz": -53,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "wreckers_strand",
+   "name": "Wreckers' Strand",
+   "type": "large_island",
+   "grid": "M-10",
+   "col": 12,
+   "row": 9,
+   "x": 12500,
+   "z": 9500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 382,
+    "coastline": [
+     [
+      0,
+      -337
+     ],
+     [
+      80,
+      -272
+     ],
+     [
+      140,
+      -218
+     ],
+     [
+      203,
+      -176
+     ],
+     [
+      254,
+      -116
+     ],
+     [
+      275,
+      -40
+     ],
+     [
+      280,
+      40
+     ],
+     [
+      277,
+      126
+     ],
+     [
+      242,
+      209
+     ],
+     [
+      171,
+      266
+     ],
+     [
+      89,
+      302
+     ],
+     [
+      0,
+      333
+     ],
+     [
+      -98,
+      333
+     ],
+     [
+      -175,
+      272
+     ],
+     [
+      -205,
+      178
+     ],
+     [
+      -216,
+      99
+     ],
+     [
+      -241,
+      35
+     ],
+     [
+      -265,
+      -38
+     ],
+     [
+      -266,
+      -121
+     ],
+     [
+      -245,
+      -212
+     ],
+     [
+      -196,
+      -304
+     ],
+     [
+      -105,
+      -358
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -96,
+      "dz": -96,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "beached_galleon",
+      "dx": 222,
+      "dz": 162,
+      "heading": 3.771,
+      "length": 140
+     },
+     {
+      "type": "shipwreck_debris",
+      "dx": 256,
+      "dz": 186,
+      "heading": 2.2
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -351,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "quartermasters_rest",
+   "name": "Quartermaster's Rest",
+   "type": "seapost",
+   "grid": "S-10",
+   "col": 18,
+   "row": 9,
+   "x": 18500,
+   "z": 9500,
+   "region": "ochre_wilds",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 85,
+    "coastline": [
+     [
+      32,
+      -78
+     ],
+     [
+      78,
+      -32
+     ],
+     [
+      78,
+      32
+     ],
+     [
+      32,
+      78
+     ],
+     [
+      -32,
+      78
+     ],
+     [
+      -78,
+      32
+     ],
+     [
+      -78,
+      -32
+     ],
+     [
+      -32,
+      -78
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 85,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 51,
+      "dz": -51,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "greywake_bastion",
+   "name": "Greywake Bastion",
+   "type": "sea_fort",
+   "grid": "B-11",
+   "col": 1,
+   "row": 10,
+   "x": 1500,
+   "z": 10500,
+   "region": "jadewater_shallows",
+   "icon": "green_lantern_tower",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 108,
+    "coastline": [
+     [
+      0,
+      -96
+     ],
+     [
+      49,
+      -85
+     ],
+     [
+      62,
+      -36
+     ],
+     [
+      74,
+      0
+     ],
+     [
+      61,
+      35
+     ],
+     [
+      37,
+      64
+     ],
+     [
+      0,
+      82
+     ],
+     [
+      -45,
+      79
+     ],
+     [
+      -85,
+      49
+     ],
+     [
+      -66,
+      0
+     ],
+     [
+      -51,
+      -29
+     ],
+     [
+      -37,
+      -64
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 60,
+      "radius": 87
+     }
+    ],
+    "features": [
+     {
+      "type": "lantern_tower",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "height": 180
+     },
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 87
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 108,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "starfish_shoal",
+   "name": "Starfish Shoal",
+   "type": "small_island",
+   "grid": "C-11",
+   "col": 2,
+   "row": 10,
+   "x": 2500,
+   "z": 10500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 178,
+    "coastline": [
+     [
+      110,
+      82
+     ],
+     [
+      67,
+      89
+     ],
+     [
+      27,
+      81
+     ],
+     [
+      -10,
+      93
+     ],
+     [
+      -67,
+      90
+     ],
+     [
+      -113,
+      47
+     ],
+     [
+      -131,
+      -5
+     ],
+     [
+      -125,
+      -47
+     ],
+     [
+      -94,
+      -70
+     ],
+     [
+      -68,
+      -89
+     ],
+     [
+      -37,
+      -111
+     ],
+     [
+      10,
+      -100
+     ],
+     [
+      54,
+      -72
+     ],
+     [
+      104,
+      -43
+     ],
+     [
+      139,
+      5
+     ],
+     [
+      134,
+      51
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -4,
+      "dz": 4,
+      "height": 71,
+      "radius": 85
+     }
+    ],
+    "features": [
+     {
+      "type": "waterfall",
+      "dx": -42,
+      "dz": -14,
+      "heading": 2.868
+     }
+    ]
+   }
+  },
+  {
+   "id": "lantern_key",
+   "name": "Lantern Key",
+   "type": "small_island",
+   "grid": "H-11",
+   "col": 7,
+   "row": 10,
+   "x": 7500,
+   "z": 10500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 185,
+    "coastline": [
+     [
+      143,
+      -8
+     ],
+     [
+      107,
+      24
+     ],
+     [
+      75,
+      45
+     ],
+     [
+      57,
+      83
+     ],
+     [
+      6,
+      113
+     ],
+     [
+      -57,
+      105
+     ],
+     [
+      -107,
+      81
+     ],
+     [
+      -134,
+      46
+     ],
+     [
+      -129,
+      7
+     ],
+     [
+      -122,
+      -27
+     ],
+     [
+      -101,
+      -61
+     ],
+     [
+      -52,
+      -76
+     ],
+     [
+      -5,
+      -88
+     ],
+     [
+      56,
+      -105
+     ],
+     [
+      117,
+      -89
+     ],
+     [
+      145,
+      -49
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 36,
+      "dz": 47,
+      "height": 63,
+      "radius": 61
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": 40,
+      "dz": 20,
+      "heading": 3.406
+     }
+    ]
+   }
+  },
+  {
+   "id": "guild_arena_k11",
+   "name": "The Twin Spire Tavern",
+   "type": "guild_hideout",
+   "grid": "K-11",
+   "col": 10,
+   "row": 10,
+   "x": 10500,
+   "z": 10500,
+   "region": "jadewater_shallows",
+   "icon": "twin_spire_arch",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 430,
+    "coastline": [
+     [
+      0,
+      -372
+     ],
+     [
+      96,
+      -328
+     ],
+     [
+      173,
+      -270
+     ],
+     [
+      247,
+      -214
+     ],
+     [
+      316,
+      -144
+     ],
+     [
+      361,
+      -52
+     ],
+     [
+      382,
+      55
+     ],
+     [
+      376,
+      172
+     ],
+     [
+      320,
+      277
+     ],
+     [
+      214,
+      332
+     ],
+     [
+      97,
+      331
+     ],
+     [
+      0,
+      316
+     ],
+     [
+      -91,
+      309
+     ],
+     [
+      -183,
+      285
+     ],
+     [
+      -265,
+      230
+     ],
+     [
+      -332,
+      152
+     ],
+     [
+      -382,
+      55
+     ],
+     [
+      -394,
+      -57
+     ],
+     [
+      -351,
+      -160
+     ],
+     [
+      -278,
+      -241
+     ],
+     [
+      -200,
+      -310
+     ],
+     [
+      -107,
+      -365
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -110,
+      "dz": -70,
+      "height": 210,
+      "radius": 150
+     },
+     {
+      "dx": 110,
+      "dz": -70,
+      "height": 210,
+      "radius": 150
+     },
+     {
+      "dx": 0,
+      "dz": 120,
+      "height": 60,
+      "radius": 200
+     }
+    ],
+    "features": [
+     {
+      "type": "sea_spire",
+      "dx": -110,
+      "dz": -70,
+      "heading": 0,
+      "height": 260
+     },
+     {
+      "type": "sea_spire",
+      "dx": 110,
+      "dz": -70,
+      "heading": 0,
+      "height": 260
+     },
+     {
+      "type": "sky_bridge",
+      "dx": 0,
+      "dz": -70,
+      "heading": 1.571,
+      "span": 220
+     },
+     {
+      "type": "tavern",
+      "dx": 0,
+      "dz": -70,
+      "heading": 3.142
+     },
+     {
+      "type": "arena_arch",
+      "dx": 0,
+      "dz": 40,
+      "heading": 3.142
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 396,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": -60,
+      "dz": 300,
+      "heading": 0
+     },
+     {
+      "type": "lantern_post",
+      "dx": 60,
+      "dz": 300,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "copperhead_isle",
+   "name": "Copperhead Isle",
+   "type": "large_island",
+   "grid": "O-11",
+   "col": 14,
+   "row": 10,
+   "x": 14500,
+   "z": 10500,
+   "region": "ochre_wilds",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 400,
+    "coastline": [
+     [
+      206,
+      -330
+     ],
+     [
+      263,
+      -261
+     ],
+     [
+      282,
+      -170
+     ],
+     [
+      284,
+      -85
+     ],
+     [
+      272,
+      -6
+     ],
+     [
+      238,
+      64
+     ],
+     [
+      193,
+      121
+     ],
+     [
+      154,
+      176
+     ],
+     [
+      112,
+      242
+     ],
+     [
+      49,
+      294
+     ],
+     [
+      -26,
+      303
+     ],
+     [
+      -95,
+      281
+     ],
+     [
+      -163,
+      261
+     ],
+     [
+      -241,
+      238
+     ],
+     [
+      -305,
+      184
+     ],
+     [
+      -324,
+      96
+     ],
+     [
+      -298,
+      6
+     ],
+     [
+      -255,
+      -69
+     ],
+     [
+      -207,
+      -129
+     ],
+     [
+      -149,
+      -171
+     ],
+     [
+      -90,
+      -195
+     ],
+     [
+      -38,
+      -228
+     ],
+     [
+      25,
+      -286
+     ],
+     [
+      114,
+      -338
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 37,
+      "dz": 3,
+      "height": 159,
+      "radius": 122
+     },
+     {
+      "dx": -102,
+      "dz": 80,
+      "height": 182,
+      "radius": 145
+     },
+     {
+      "dx": -56,
+      "dz": 0,
+      "height": 195,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "ruins",
+      "dx": 76,
+      "dz": -146,
+      "heading": 2.185
+     },
+     {
+      "type": "shipwreck_debris",
+      "dx": -344,
+      "dz": -76,
+      "heading": 0.35
+     },
+     {
+      "type": "cave",
+      "dx": -57,
+      "dz": 83,
+      "heading": 4.623
+     },
+     {
+      "type": "dock",
+      "dx": -368,
+      "dz": 0,
+      "heading": 4.712
+     }
+    ]
+   }
+  },
+  {
+   "id": "squall_isle",
+   "name": "Squall Isle",
+   "type": "small_island",
+   "grid": "S-11",
+   "col": 18,
+   "row": 10,
+   "x": 18500,
+   "z": 10500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 198,
+    "coastline": [
+     [
+      113,
+      96
+     ],
+     [
+      58,
+      108
+     ],
+     [
+      13,
+      127
+     ],
+     [
+      -46,
+      149
+     ],
+     [
+      -110,
+      129
+     ],
+     [
+      -159,
+      77
+     ],
+     [
+      -168,
+      9
+     ],
+     [
+      -122,
+      -42
+     ],
+     [
+      -84,
+      -72
+     ],
+     [
+      -64,
+      -121
+     ],
+     [
+      -16,
+      -155
+     ],
+     [
+      46,
+      -152
+     ],
+     [
+      108,
+      -126
+     ],
+     [
+      142,
+      -70
+     ],
+     [
+      145,
+      -8
+     ],
+     [
+      144,
+      49
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 67,
+      "dz": 12,
+      "height": 76,
+      "radius": 69
+     }
+    ],
+    "features": [
+     {
+      "type": "cave",
+      "dx": 20,
+      "dz": -19,
+      "heading": 3.85
+     }
+    ]
+   }
+  },
+  {
+   "id": "gallows_cay",
+   "name": "Gallows Cay",
+   "type": "small_island",
+   "grid": "X-11",
+   "col": 23,
+   "row": 10,
+   "x": 23500,
+   "z": 10500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 205,
+    "coastline": [
+     [
+      115,
+      -135
+     ],
+     [
+      154,
+      -100
+     ],
+     [
+      144,
+      -35
+     ],
+     [
+      113,
+      21
+     ],
+     [
+      70,
+      60
+     ],
+     [
+      30,
+      84
+     ],
+     [
+      -11,
+      131
+     ],
+     [
+      -75,
+      169
+     ],
+     [
+      -121,
+      142
+     ],
+     [
+      -136,
+      88
+     ],
+     [
+      -133,
+      33
+     ],
+     [
+      -105,
+      -20
+     ],
+     [
+      -75,
+      -64
+     ],
+     [
+      -39,
+      -112
+     ],
+     [
+      11,
+      -131
+     ],
+     [
+      59,
+      -131
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -9,
+      "dz": -27,
+      "height": 61,
+      "radius": 64
+     }
+    ],
+    "features": [
+     {
+      "type": "skull_rock",
+      "dx": -28,
+      "dz": 42,
+      "heading": 5.559
+     }
+    ]
+   }
+  },
+  {
+   "id": "ashfang_citadel",
+   "name": "Ashfang Citadel",
+   "type": "fort",
+   "grid": "Z-11",
+   "col": 25,
+   "row": 10,
+   "x": 25500,
+   "z": 10500,
+   "region": "ochre_wilds",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 217,
+    "coastline": [
+     [
+      0,
+      -175
+     ],
+     [
+      47,
+      -159
+     ],
+     [
+      84,
+      -131
+     ],
+     [
+      123,
+      -106
+     ],
+     [
+      169,
+      -77
+     ],
+     [
+      202,
+      -29
+     ],
+     [
+      205,
+      29
+     ],
+     [
+      182,
+      83
+     ],
+     [
+      145,
+      126
+     ],
+     [
+      96,
+      149
+     ],
+     [
+      44,
+      150
+     ],
+     [
+      0,
+      144
+     ],
+     [
+      -44,
+      150
+     ],
+     [
+      -97,
+      151
+     ],
+     [
+      -146,
+      127
+     ],
+     [
+      -176,
+      80
+     ],
+     [
+      -188,
+      27
+     ],
+     [
+      -191,
+      -27
+     ],
+     [
+      -174,
+      -79
+     ],
+     [
+      -137,
+      -119
+     ],
+     [
+      -94,
+      -146
+     ],
+     [
+      -49,
+      -168
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 130
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 109
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -33,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -200,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "driftwood_key",
+   "name": "Driftwood Key",
+   "type": "small_island",
+   "grid": "D-12",
+   "col": 3,
+   "row": 11,
+   "x": 3500,
+   "z": 11500,
+   "region": "jadewater_shallows",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 178,
+    "coastline": [
+     [
+      111,
+      -92
+     ],
+     [
+      142,
+      -56
+     ],
+     [
+      132,
+      -3
+     ],
+     [
+      101,
+      42
+     ],
+     [
+      61,
+      74
+     ],
+     [
+      18,
+      85
+     ],
+     [
+      -22,
+      103
+     ],
+     [
+      -82,
+      130
+     ],
+     [
+      -132,
+      110
+     ],
+     [
+      -139,
+      55
+     ],
+     [
+      -123,
+      3
+     ],
+     [
+      -89,
+      -37
+     ],
+     [
+      -54,
+      -66
+     ],
+     [
+      -22,
+      -105
+     ],
+     [
+      28,
+      -128
+     ],
+     [
+      72,
+      -113
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -44,
+      "dz": -28,
+      "height": 43,
+      "radius": 53
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": -58,
+      "dz": 42,
+      "heading": 6.066
+     }
+    ]
+   }
+  },
+  {
+   "id": "mosswood_isle",
+   "name": "Mosswood Isle",
+   "type": "large_island",
+   "grid": "F-12",
+   "col": 5,
+   "row": 11,
+   "x": 5500,
+   "z": 11500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 374,
+    "coastline": [
+     [
+      235,
+      -58
+     ],
+     [
+      246,
+      1
+     ],
+     [
+      240,
+      62
+     ],
+     [
+      216,
+      120
+     ],
+     [
+      185,
+      180
+     ],
+     [
+      140,
+      243
+     ],
+     [
+      71,
+      287
+     ],
+     [
+      -11,
+      290
+     ],
+     [
+      -87,
+      267
+     ],
+     [
+      -160,
+      243
+     ],
+     [
+      -236,
+      212
+     ],
+     [
+      -288,
+      152
+     ],
+     [
+      -289,
+      71
+     ],
+     [
+      -254,
+      -1
+     ],
+     [
+      -220,
+      -56
+     ],
+     [
+      -198,
+      -110
+     ],
+     [
+      -168,
+      -164
+     ],
+     [
+      -123,
+      -213
+     ],
+     [
+      -65,
+      -264
+     ],
+     [
+      12,
+      -316
+     ],
+     [
+      109,
+      -334
+     ],
+     [
+      190,
+      -289
+     ],
+     [
+      225,
+      -203
+     ],
+     [
+      229,
+      -121
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 100,
+      "dz": -71,
+      "height": 158,
+      "radius": 175
+     },
+     {
+      "dx": -51,
+      "dz": 52,
+      "height": 160,
+      "radius": 136
+     }
+    ],
+    "features": [
+     {
+      "type": "waterfall",
+      "dx": 0,
+      "dz": -137,
+      "heading": 0.542
+     },
+     {
+      "type": "skull_rock",
+      "dx": -36,
+      "dz": 9,
+      "heading": 4.181
+     },
+     {
+      "type": "lookout",
+      "dx": 140,
+      "dz": -53,
+      "heading": 3.134
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -344,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "blackchalice_keep",
+   "name": "Blackchalice Keep",
+   "type": "landmark",
+   "grid": "I-12",
+   "col": 8,
+   "row": 11,
+   "x": 8500,
+   "z": 11500,
+   "region": "jadewater_shallows",
+   "icon": "dark_chalice",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 280,
+    "coastline": [
+     [
+      240,
+      116
+     ],
+     [
+      187,
+      218
+     ],
+     [
+      78,
+      259
+     ],
+     [
+      -31,
+      253
+     ],
+     [
+      -125,
+      211
+     ],
+     [
+      -221,
+      158
+     ],
+     [
+      -279,
+      59
+     ],
+     [
+      -264,
+      -56
+     ],
+     [
+      -202,
+      -145
+     ],
+     [
+      -126,
+      -212
+     ],
+     [
+      -33,
+      -269
+     ],
+     [
+      82,
+      -272
+     ],
+     [
+      183,
+      -215
+     ],
+     [
+      221,
+      -107
+     ],
+     [
+      185,
+      -64
+     ],
+     [
+      152,
+      -97
+     ],
+     [
+      109,
+      -113
+     ],
+     [
+      63,
+      -114
+     ],
+     [
+      19,
+      -99
+     ],
+     [
+      -11,
+      -64
+     ],
+     [
+      -28,
+      -22
+     ],
+     [
+      -29,
+      23
+     ],
+     [
+      -14,
+      66
+     ],
+     [
+      20,
+      99
+     ],
+     [
+      63,
+      114
+     ],
+     [
+      109,
+      114
+     ],
+     [
+      151,
+      95
+     ],
+     [
+      184,
+      63
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -90,
+      "dz": 0,
+      "height": 190,
+      "radius": 150
+     }
+    ],
+    "features": [
+     {
+      "type": "dark_fortress",
+      "dx": -90,
+      "dz": 0,
+      "heading": 1.571,
+      "radius": 110
+     },
+     {
+      "type": "chalice_beacon",
+      "dx": -90,
+      "dz": -10,
+      "heading": 0,
+      "height": 240
+     },
+     {
+      "type": "dock",
+      "dx": 130,
+      "dz": 0,
+      "heading": 1.571
+     },
+     {
+      "type": "cave",
+      "dx": -160,
+      "dz": -110,
+      "heading": -1.571
+     }
+    ]
+   }
+  },
+  {
+   "id": "shrine_of_drowned_lanterns",
+   "name": "Shrine of Drowned Lanterns",
+   "type": "sunken_shrine",
+   "grid": "N-12",
+   "col": 13,
+   "row": 11,
+   "x": 13500,
+   "z": 11500,
+   "region": "ochre_wilds",
+   "icon": "shrine_shell",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 118,
+    "coastline": [
+     [
+      0,
+      -81
+     ],
+     [
+      36,
+      -74
+     ],
+     [
+      57,
+      -46
+     ],
+     [
+      74,
+      -17
+     ],
+     [
+      79,
+      18
+     ],
+     [
+      66,
+      53
+     ],
+     [
+      47,
+      97
+     ],
+     [
+      0,
+      106
+     ],
+     [
+      -32,
+      66
+     ],
+     [
+      -49,
+      39
+     ],
+     [
+      -64,
+      15
+     ],
+     [
+      -85,
+      -19
+     ],
+     [
+      -88,
+      -70
+     ],
+     [
+      -42,
+      -87
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 83
+     }
+    ],
+    "features": [
+     {
+      "type": "shrine_entrance",
+      "dx": 0,
+      "dz": 71,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -35,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "leviathans_rest",
+   "name": "Leviathan's Rest",
+   "type": "large_island",
+   "grid": "R-12",
+   "col": 17,
+   "row": 11,
+   "x": 17500,
+   "z": 11500,
+   "region": "ochre_wilds",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 411,
+    "coastline": [
+     [
+      141,
+      -333
+     ],
+     [
+      176,
+      -262
+     ],
+     [
+      198,
+      -191
+     ],
+     [
+      224,
+      -127
+     ],
+     [
+      235,
+      -48
+     ],
+     [
+      210,
+      40
+     ],
+     [
+      164,
+      116
+     ],
+     [
+      121,
+      188
+     ],
+     [
+      70,
+      268
+     ],
+     [
+      2,
+      329
+     ],
+     [
+      -74,
+      352
+     ],
+     [
+      -146,
+      345
+     ],
+     [
+      -206,
+      305
+     ],
+     [
+      -232,
+      223
+     ],
+     [
+      -214,
+      121
+     ],
+     [
+      -184,
+      37
+     ],
+     [
+      -176,
+      -33
+     ],
+     [
+      -171,
+      -120
+     ],
+     [
+      -137,
+      -214
+     ],
+     [
+      -76,
+      -290
+     ],
+     [
+      -2,
+      -343
+     ],
+     [
+      76,
+      -364
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -123,
+      "dz": 82,
+      "height": 120,
+      "radius": 150
+     }
+    ],
+    "features": [
+     {
+      "type": "giant_ribcage",
+      "dx": 62,
+      "dz": -62,
+      "heading": 0.4,
+      "length": 360,
+      "ribs": 9
+     },
+     {
+      "type": "giant_skull",
+      "dx": 185,
+      "dz": -185,
+      "heading": 0.4
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 378,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "hangmans_hook",
+   "name": "Hangman's Hook",
+   "type": "large_island",
+   "grid": "V-12",
+   "col": 21,
+   "row": 11,
+   "x": 21500,
+   "z": 11500,
+   "region": "ochre_wilds",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 375,
+    "coastline": [
+     [
+      221,
+      -132
+     ],
+     [
+      259,
+      -114
+     ],
+     [
+      274,
+      -77
+     ],
+     [
+      249,
+      -22
+     ],
+     [
+      195,
+      40
+     ],
+     [
+      118,
+      100
+     ],
+     [
+      30,
+      143
+     ],
+     [
+      -48,
+      158
+     ],
+     [
+      -107,
+      161
+     ],
+     [
+      -167,
+      171
+     ],
+     [
+      -228,
+      176
+     ],
+     [
+      -264,
+      157
+     ],
+     [
+      -267,
+      118
+     ],
+     [
+      -258,
+      73
+     ],
+     [
+      -235,
+      21
+     ],
+     [
+      -184,
+      -38
+     ],
+     [
+      -110,
+      -93
+     ],
+     [
+      -29,
+      -140
+     ],
+     [
+      54,
+      -179
+     ],
+     [
+      129,
+      -194
+     ],
+     [
+      173,
+      -178
+     ],
+     [
+      193,
+      -150
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 130,
+      "radius": 150
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -244,
+      "dz": 244,
+      "heading": 3.927
+     }
+    ]
+   }
+  },
+  {
+   "id": "bilgewicks_wares",
+   "name": "Bilgewick's Wares",
+   "type": "seapost",
+   "grid": "Y-12",
+   "col": 24,
+   "row": 11,
+   "x": 24500,
+   "z": 11500,
+   "region": "ochre_wilds",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 92,
+    "coastline": [
+     [
+      35,
+      -85
+     ],
+     [
+      85,
+      -35
+     ],
+     [
+      85,
+      35
+     ],
+     [
+      35,
+      85
+     ],
+     [
+      -35,
+      85
+     ],
+     [
+      -85,
+      35
+     ],
+     [
+      -85,
+      -35
+     ],
+     [
+      -35,
+      -85
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 92,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 55,
+      "dz": -55,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "windlass_point",
+   "name": "Windlass Point",
+   "type": "large_island",
+   "grid": "B-13",
+   "col": 1,
+   "row": 12,
+   "x": 1500,
+   "z": 12500,
+   "region": "jadewater_shallows",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 404,
+    "coastline": [
+     [
+      346,
+      27
+     ],
+     [
+      282,
+      57
+     ],
+     [
+      229,
+      81
+     ],
+     [
+      187,
+      108
+     ],
+     [
+      124,
+      132
+     ],
+     [
+      37,
+      140
+     ],
+     [
+      -58,
+      135
+     ],
+     [
+      -155,
+      121
+     ],
+     [
+      -245,
+      96
+     ],
+     [
+      -304,
+      57
+     ],
+     [
+      -331,
+      15
+     ],
+     [
+      -345,
+      -26
+     ],
+     [
+      -334,
+      -67
+     ],
+     [
+      -275,
+      -97
+     ],
+     [
+      -187,
+      -108
+     ],
+     [
+      -106,
+      -113
+     ],
+     [
+      -32,
+      -124
+     ],
+     [
+      57,
+      -132
+     ],
+     [
+      158,
+      -123
+     ],
+     [
+      252,
+      -98
+     ],
+     [
+      332,
+      -62
+     ],
+     [
+      371,
+      -17
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 130,
+      "radius": 150
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -263,
+      "dz": -263,
+      "heading": 5.498
+     }
+    ]
+   }
+  },
+  {
+   "id": "ashfall_key",
+   "name": "Ashfall Key",
+   "type": "small_island",
+   "grid": "Y-13",
+   "col": 24,
+   "row": 12,
+   "x": 24500,
+   "z": 12500,
+   "region": "ochre_wilds",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 218,
+    "coastline": [
+     [
+      162,
+      -29
+     ],
+     [
+      171,
+      33
+     ],
+     [
+      154,
+      99
+     ],
+     [
+      100,
+      148
+     ],
+     [
+      27,
+      154
+     ],
+     [
+      -37,
+      151
+     ],
+     [
+      -99,
+      132
+     ],
+     [
+      -125,
+      75
+     ],
+     [
+      -133,
+      24
+     ],
+     [
+      -157,
+      -30
+     ],
+     [
+      -150,
+      -97
+     ],
+     [
+      -105,
+      -155
+     ],
+     [
+      -33,
+      -186
+     ],
+     [
+      38,
+      -153
+     ],
+     [
+      73,
+      -96
+     ],
+     [
+      114,
+      -69
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -37,
+      "dz": 39,
+      "height": 83,
+      "radius": 100
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": 34,
+      "dz": 12,
+      "heading": 3.226
+     }
+    ]
+   }
+  },
+  {
+   "id": "shrine_of_echoes",
+   "name": "Shrine of Echoes",
+   "type": "sunken_shrine",
+   "grid": "D-14",
+   "col": 3,
+   "row": 13,
+   "x": 3500,
+   "z": 13500,
+   "region": "mossback_isles",
+   "icon": "shrine_shell",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 126,
+    "coastline": [
+     [
+      0,
+      -113
+     ],
+     [
+      40,
+      -83
+     ],
+     [
+      46,
+      -37
+     ],
+     [
+      71,
+      -16
+     ],
+     [
+      94,
+      21
+     ],
+     [
+      78,
+      62
+     ],
+     [
+      46,
+      96
+     ],
+     [
+      0,
+      96
+     ],
+     [
+      -38,
+      79
+     ],
+     [
+      -71,
+      57
+     ],
+     [
+      -71,
+      16
+     ],
+     [
+      -68,
+      -16
+     ],
+     [
+      -78,
+      -62
+     ],
+     [
+      -49,
+      -101
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 88
+     }
+    ],
+    "features": [
+     {
+      "type": "shrine_entrance",
+      "dx": 0,
+      "dz": 76,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -38,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "blackpowder_redoubt",
+   "name": "Blackpowder Redoubt",
+   "type": "fort",
+   "grid": "E-14",
+   "col": 4,
+   "row": 13,
+   "x": 4500,
+   "z": 13500,
+   "region": "mossback_isles",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 220,
+    "coastline": [
+     [
+      0,
+      -185
+     ],
+     [
+      45,
+      -154
+     ],
+     [
+      78,
+      -121
+     ],
+     [
+      115,
+      -100
+     ],
+     [
+      161,
+      -73
+     ],
+     [
+      193,
+      -28
+     ],
+     [
+      198,
+      28
+     ],
+     [
+      183,
+      84
+     ],
+     [
+      152,
+      132
+     ],
+     [
+      104,
+      162
+     ],
+     [
+      49,
+      168
+     ],
+     [
+      0,
+      166
+     ],
+     [
+      -48,
+      164
+     ],
+     [
+      -97,
+      150
+     ],
+     [
+      -132,
+      114
+     ],
+     [
+      -150,
+      69
+     ],
+     [
+      -168,
+      24
+     ],
+     [
+      -184,
+      -26
+     ],
+     [
+      -181,
+      -83
+     ],
+     [
+      -153,
+      -132
+     ],
+     [
+      -109,
+      -169
+     ],
+     [
+      -56,
+      -190
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 132
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 110
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -33,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -202,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "coconut_cay",
+   "name": "Coconut Cay",
+   "type": "small_island",
+   "grid": "I-14",
+   "col": 8,
+   "row": 13,
+   "x": 8500,
+   "z": 13500,
+   "region": "mossback_isles",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 191,
+    "coastline": [
+     [
+      39,
+      109
+     ],
+     [
+      7,
+      123
+     ],
+     [
+      -41,
+      143
+     ],
+     [
+      -92,
+      109
+     ],
+     [
+      -110,
+      40
+     ],
+     [
+      -108,
+      -19
+     ],
+     [
+      -92,
+      -63
+     ],
+     [
+      -68,
+      -92
+     ],
+     [
+      -47,
+      -131
+     ],
+     [
+      -9,
+      -152
+     ],
+     [
+      36,
+      -125
+     ],
+     [
+      76,
+      -90
+     ],
+     [
+      115,
+      -41
+     ],
+     [
+      120,
+      21
+     ],
+     [
+      100,
+      68
+     ],
+     [
+      74,
+      100
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -26,
+      "dz": -49,
+      "height": 86,
+      "radius": 65
+     }
+    ],
+    "features": [
+     {
+      "type": "skull_rock",
+      "dx": 16,
+      "dz": 41,
+      "heading": 1.817
+     }
+    ]
+   }
+  },
+  {
+   "id": "marooners_cay",
+   "name": "Marooner's Cay",
+   "type": "small_island",
+   "grid": "K-14",
+   "col": 10,
+   "row": 13,
+   "x": 10500,
+   "z": 13500,
+   "region": "mossback_isles",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 168,
+    "coastline": [
+     [
+      52,
+      -107
+     ],
+     [
+      102,
+      -103
+     ],
+     [
+      129,
+      -60
+     ],
+     [
+      129,
+      -2
+     ],
+     [
+      97,
+      47
+     ],
+     [
+      52,
+      68
+     ],
+     [
+      22,
+      90
+     ],
+     [
+      -16,
+      125
+     ],
+     [
+      -60,
+      123
+     ],
+     [
+      -93,
+      94
+     ],
+     [
+      -120,
+      55
+     ],
+     [
+      -118,
+      2
+     ],
+     [
+      -96,
+      -47
+     ],
+     [
+      -67,
+      -89
+     ],
+     [
+      -25,
+      -103
+     ],
+     [
+      12,
+      -95
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 58,
+      "dz": 22,
+      "height": 74,
+      "radius": 53
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": -47,
+      "dz": -9,
+      "heading": 1.764
+     }
+    ]
+   }
+  },
+  {
+   "id": "the_broken_crown_bastion",
+   "name": "The Broken Crown Bastion",
+   "type": "landmark",
+   "grid": "L-14",
+   "col": 11,
+   "row": 13,
+   "x": 11500,
+   "z": 13500,
+   "region": "mossback_isles",
+   "icon": "ruined_sea_fort",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 210,
+    "coastline": [
+     [
+      0,
+      -206
+     ],
+     [
+      70,
+      -146
+     ],
+     [
+      90,
+      -72
+     ],
+     [
+      121,
+      -28
+     ],
+     [
+      138,
+      31
+     ],
+     [
+      136,
+      109
+     ],
+     [
+      80,
+      167
+     ],
+     [
+      0,
+      156
+     ],
+     [
+      -69,
+      144
+     ],
+     [
+      -123,
+      98
+     ],
+     [
+      -122,
+      28
+     ],
+     [
+      -128,
+      -29
+     ],
+     [
+      -116,
+      -93
+     ],
+     [
+      -77,
+      -160
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 150
+     }
+    ],
+    "features": [
+     {
+      "type": "ruined_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 150
+     },
+     {
+      "type": "collapsed_tower",
+      "dx": 50,
+      "dz": -40,
+      "heading": 0.7
+     },
+     {
+      "type": "fallen_lantern",
+      "dx": -60,
+      "dz": 50,
+      "heading": 2.1
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 200,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "lantern_rock_bastion",
+   "name": "Lantern Rock Bastion",
+   "type": "sea_fort",
+   "grid": "P-14",
+   "col": 15,
+   "row": 13,
+   "x": 15500,
+   "z": 13500,
+   "region": "cinder_reach",
+   "icon": "green_lantern_tower",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 97,
+    "coastline": [
+     [
+      0,
+      -49
+     ],
+     [
+      37,
+      -64
+     ],
+     [
+      77,
+      -45
+     ],
+     [
+      84,
+      0
+     ],
+     [
+      56,
+      32
+     ],
+     [
+      26,
+      45
+     ],
+     [
+      0,
+      72
+     ],
+     [
+      -36,
+      62
+     ],
+     [
+      -67,
+      39
+     ],
+     [
+      -80,
+      0
+     ],
+     [
+      -64,
+      -37
+     ],
+     [
+      -32,
+      -56
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 60,
+      "radius": 77
+     }
+    ],
+    "features": [
+     {
+      "type": "lantern_tower",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "height": 180
+     },
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 77
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 97,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "ember_cay",
+   "name": "Ember Cay",
+   "type": "small_island",
+   "grid": "U-14",
+   "col": 20,
+   "row": 13,
+   "x": 20500,
+   "z": 13500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 222,
+    "coastline": [
+     [
+      0,
+      -161
+     ],
+     [
+      47,
+      -160
+     ],
+     [
+      90,
+      -139
+     ],
+     [
+      113,
+      -98
+     ],
+     [
+      126,
+      -57
+     ],
+     [
+      151,
+      -22
+     ],
+     [
+      180,
+      26
+     ],
+     [
+      183,
+      84
+     ],
+     [
+      154,
+      133
+     ],
+     [
+      108,
+      168
+     ],
+     [
+      54,
+      183
+     ],
+     [
+      0,
+      166
+     ],
+     [
+      -38,
+      128
+     ],
+     [
+      -66,
+      102
+     ],
+     [
+      -108,
+      93
+     ],
+     [
+      -158,
+      72
+     ],
+     [
+      -186,
+      27
+     ],
+     [
+      -186,
+      -27
+     ],
+     [
+      -172,
+      -79
+     ],
+     [
+      -145,
+      -126
+     ],
+     [
+      -99,
+      -154
+     ],
+     [
+      -47,
+      -160
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 187,
+      "radius": 111
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 40
+     },
+     {
+      "type": "ash_field",
+      "dx": 38,
+      "dz": 11,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "charwood_peninsula",
+   "name": "Charwood Peninsula",
+   "type": "large_island",
+   "grid": "W-14",
+   "col": 22,
+   "row": 13,
+   "x": 22500,
+   "z": 13500,
+   "region": "cinder_reach",
+   "icon": "island",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 374,
+    "coastline": [
+     [
+      121,
+      -230
+     ],
+     [
+      153,
+      -210
+     ],
+     [
+      171,
+      -169
+     ],
+     [
+      164,
+      -104
+     ],
+     [
+      149,
+      -39
+     ],
+     [
+      143,
+      29
+     ],
+     [
+      125,
+      120
+     ],
+     [
+      76,
+      209
+     ],
+     [
+      10,
+      257
+     ],
+     [
+      -46,
+      265
+     ],
+     [
+      -88,
+      252
+     ],
+     [
+      -114,
+      217
+     ],
+     [
+      -124,
+      170
+     ],
+     [
+      -139,
+      137
+     ],
+     [
+      -172,
+      109
+     ],
+     [
+      -195,
+      51
+     ],
+     [
+      -173,
+      -36
+     ],
+     [
+      -120,
+      -115
+     ],
+     [
+      -64,
+      -177
+     ],
+     [
+      -9,
+      -230
+     ],
+     [
+      45,
+      -257
+     ],
+     [
+      87,
+      -249
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 412,
+      "radius": 206
+     },
+     {
+      "dx": 112,
+      "dz": 75,
+      "height": 160,
+      "radius": 130
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 75
+     },
+     {
+      "type": "lava_flow",
+      "dx": -167,
+      "dz": 22,
+      "heading": 4.582,
+      "length": 150
+     },
+     {
+      "type": "lava_flow",
+      "dx": -163,
+      "dz": -43,
+      "heading": 4.97,
+      "length": 150
+     },
+     {
+      "type": "lava_flow",
+      "dx": -52,
+      "dz": -160,
+      "heading": 5.972,
+      "length": 150
+     },
+     {
+      "type": "geyser",
+      "dx": -33,
+      "dz": 69,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -344,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "treasury_of_forgotten_kings",
+   "name": "Treasury of Forgotten Kings",
+   "type": "sunken_treasury",
+   "grid": "H-15",
+   "col": 7,
+   "row": 14,
+   "x": 7500,
+   "z": 14500,
+   "region": "mossback_isles",
+   "icon": "sunken_treasury",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 156,
+    "coastline": [
+     [
+      0,
+      -118
+     ],
+     [
+      66,
+      -137
+     ],
+     [
+      103,
+      -82
+     ],
+     [
+      101,
+      -23
+     ],
+     [
+      81,
+      19
+     ],
+     [
+      65,
+      52
+     ],
+     [
+      53,
+      111
+     ],
+     [
+      0,
+      133
+     ],
+     [
+      -51,
+      107
+     ],
+     [
+      -97,
+      77
+     ],
+     [
+      -109,
+      25
+     ],
+     [
+      -97,
+      -22
+     ],
+     [
+      -76,
+      -61
+     ],
+     [
+      -38,
+      -80
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 109
+     }
+    ],
+    "features": [
+     {
+      "type": "treasury_door",
+      "dx": 0,
+      "dz": 93,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -47,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "the_driftwood_exchange",
+   "name": "The Driftwood Exchange",
+   "type": "seapost",
+   "grid": "L-15",
+   "col": 11,
+   "row": 14,
+   "x": 11500,
+   "z": 14500,
+   "region": "mossback_isles",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 85,
+    "coastline": [
+     [
+      32,
+      -78
+     ],
+     [
+      78,
+      -32
+     ],
+     [
+      78,
+      32
+     ],
+     [
+      32,
+      78
+     ],
+     [
+      -32,
+      78
+     ],
+     [
+      -78,
+      32
+     ],
+     [
+      -78,
+      -32
+     ],
+     [
+      -32,
+      -78
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 85,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 51,
+      "dz": -51,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "dead_mans_thumb",
+   "name": "Dead Man's Thumb",
+   "type": "small_island",
+   "grid": "O-15",
+   "col": 14,
+   "row": 14,
+   "x": 14500,
+   "z": 14500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 194,
+    "coastline": [
+     [
+      0,
+      -141
+     ],
+     [
+      37,
+      -127
+     ],
+     [
+      74,
+      -115
+     ],
+     [
+      108,
+      -94
+     ],
+     [
+      127,
+      -58
+     ],
+     [
+      131,
+      -19
+     ],
+     [
+      140,
+      20
+     ],
+     [
+      151,
+      69
+     ],
+     [
+      139,
+      120
+     ],
+     [
+      97,
+      150
+     ],
+     [
+      46,
+      155
+     ],
+     [
+      0,
+      147
+     ],
+     [
+      -37,
+      126
+     ],
+     [
+      -62,
+      97
+     ],
+     [
+      -83,
+      72
+     ],
+     [
+      -119,
+      54
+     ],
+     [
+      -161,
+      23
+     ],
+     [
+      -178,
+      -26
+     ],
+     [
+      -158,
+      -72
+     ],
+     [
+      -122,
+      -106
+     ],
+     [
+      -85,
+      -132
+     ],
+     [
+      -43,
+      -146
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 181,
+      "radius": 97
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 35
+     },
+     {
+      "type": "geyser",
+      "dx": 73,
+      "dz": 17,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "cleavers_gorge",
+   "name": "Cleaver's Gorge",
+   "type": "large_island",
+   "grid": "G-16",
+   "col": 6,
+   "row": 15,
+   "x": 6500,
+   "z": 15500,
+   "region": "mossback_isles",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 408,
+    "coastline": [
+     [
+      -320,
+      241
+     ],
+     [
+      -405,
+      101
+     ],
+     [
+      -401,
+      -63
+     ],
+     [
+      -324,
+      -201
+     ],
+     [
+      -206,
+      -292
+     ],
+     [
+      -84,
+      -384
+     ],
+     [
+      75,
+      -402
+     ],
+     [
+      232,
+      -350
+     ],
+     [
+      327,
+      -216
+     ],
+     [
+      349,
+      -65
+     ],
+     [
+      368,
+      80
+     ],
+     [
+      342,
+      242
+     ],
+     [
+      222,
+      357
+     ],
+     [
+      59,
+      375
+     ],
+     [
+      -86,
+      345
+     ],
+     [
+      -216,
+      286
+     ],
+     [
+      -37,
+      53
+     ],
+     [
+      -14,
+      64
+     ],
+     [
+      12,
+      63
+     ],
+     [
+      36,
+      55
+     ],
+     [
+      54,
+      37
+     ],
+     [
+      62,
+      13
+     ],
+     [
+      64,
+      -12
+     ],
+     [
+      54,
+      -36
+     ],
+     [
+      37,
+      -55
+     ],
+     [
+      12,
+      -63
+     ],
+     [
+      -13,
+      -62
+     ],
+     [
+      -36,
+      -52
+     ],
+     [
+      -55,
+      -36
+     ],
+     [
+      -65,
+      -12
+     ],
+     [
+      -62,
+      14
+     ],
+     [
+      -53,
+      37
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -187,
+      "dz": -82,
+      "height": 190,
+      "radius": 170
+     },
+     {
+      "dx": 82,
+      "dz": 187,
+      "height": 170,
+      "radius": 160
+     }
+    ],
+    "features": [
+     {
+      "type": "canyon",
+      "dx": -130,
+      "dz": 130,
+      "heading": 3.927,
+      "length": 367,
+      "width": 70
+     },
+     {
+      "type": "rope_bridge",
+      "dx": -101,
+      "dz": 101,
+      "heading": 5.498,
+      "span": 110
+     },
+     {
+      "type": "waterfall",
+      "dx": -29,
+      "dz": 29,
+      "heading": 3.927
+     }
+    ]
+   }
+  },
+  {
+   "id": "splinter_isle",
+   "name": "Splinter Isle",
+   "type": "small_island",
+   "grid": "I-16",
+   "col": 8,
+   "row": 15,
+   "x": 8500,
+   "z": 15500,
+   "region": "mossback_isles",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 198,
+    "coastline": [
+     [
+      181,
+      11
+     ],
+     [
+      159,
+      65
+     ],
+     [
+      113,
+      103
+     ],
+     [
+      51,
+      117
+     ],
+     [
+      -6,
+      105
+     ],
+     [
+      -59,
+      100
+     ],
+     [
+      -111,
+      80
+     ],
+     [
+      -131,
+      35
+     ],
+     [
+      -147,
+      -9
+     ],
+     [
+      -158,
+      -64
+     ],
+     [
+      -120,
+      -110
+     ],
+     [
+      -56,
+      -128
+     ],
+     [
+      7,
+      -121
+     ],
+     [
+      51,
+      -86
+     ],
+     [
+      83,
+      -59
+     ],
+     [
+      143,
+      -39
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 2,
+      "dz": 27,
+      "height": 60,
+      "radius": 66
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": 36,
+      "dz": 25,
+      "heading": 3.79
+     }
+    ]
+   }
+  },
+  {
+   "id": "old_tortoise",
+   "name": "Old Tortoise",
+   "type": "large_island",
+   "grid": "K-16",
+   "col": 10,
+   "row": 15,
+   "x": 10500,
+   "z": 15500,
+   "region": "mossback_isles",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 403,
+    "coastline": [
+     [
+      129,
+      341
+     ],
+     [
+      76,
+      366
+     ],
+     [
+      12,
+      342
+     ],
+     [
+      -45,
+      263
+     ],
+     [
+      -79,
+      170
+     ],
+     [
+      -102,
+      102
+     ],
+     [
+      -136,
+      52
+     ],
+     [
+      -176,
+      -11
+     ],
+     [
+      -200,
+      -87
+     ],
+     [
+      -202,
+      -162
+     ],
+     [
+      -192,
+      -233
+     ],
+     [
+      -169,
+      -296
+     ],
+     [
+      -125,
+      -329
+     ],
+     [
+      -66,
+      -317
+     ],
+     [
+      -10,
+      -285
+     ],
+     [
+      44,
+      -254
+     ],
+     [
+      98,
+      -211
+     ],
+     [
+      139,
+      -140
+     ],
+     [
+      152,
+      -58
+     ],
+     [
+      152,
+      10
+     ],
+     [
+      163,
+      71
+     ],
+     [
+      182,
+      146
+     ],
+     [
+      187,
+      226
+     ],
+     [
+      167,
+      293
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 72,
+      "dz": 65,
+      "height": 129,
+      "radius": 177
+     },
+     {
+      "dx": 104,
+      "dz": -9,
+      "height": 150,
+      "radius": 129
+     }
+    ],
+    "features": [
+     {
+      "type": "ruins",
+      "dx": -5,
+      "dz": -154,
+      "heading": 5.706
+     },
+     {
+      "type": "shipwreck_debris",
+      "dx": 252,
+      "dz": 237,
+      "heading": 5.04
+     },
+     {
+      "type": "palm_grove",
+      "dx": 149,
+      "dz": -42,
+      "heading": 1.595
+     },
+     {
+      "type": "dock",
+      "dx": 262,
+      "dz": 262,
+      "heading": 2.356
+     }
+    ]
+   }
+  },
+  {
+   "id": "archstone_hollow",
+   "name": "Archstone Hollow",
+   "type": "large_island",
+   "grid": "M-16",
+   "col": 12,
+   "row": 15,
+   "x": 12500,
+   "z": 15500,
+   "region": "mossback_isles",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 406,
+    "coastline": [
+     [
+      0,
+      -305
+     ],
+     [
+      95,
+      -325
+     ],
+     [
+      201,
+      -313
+     ],
+     [
+      282,
+      -245
+     ],
+     [
+      305,
+      -139
+     ],
+     [
+      295,
+      -42
+     ],
+     [
+      294,
+      42
+     ],
+     [
+      283,
+      129
+     ],
+     [
+      228,
+      198
+     ],
+     [
+      148,
+      231
+     ],
+     [
+      75,
+      256
+     ],
+     [
+      0,
+      288
+     ],
+     [
+      -87,
+      298
+     ],
+     [
+      -176,
+      273
+     ],
+     [
+      -263,
+      228
+     ],
+     [
+      -347,
+      158
+     ],
+     [
+      -379,
+      55
+     ],
+     [
+      -327,
+      -47
+     ],
+     [
+      -238,
+      -109
+     ],
+     [
+      -176,
+      -152
+     ],
+     [
+      -135,
+      -210
+     ],
+     [
+      -79,
+      -268
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -122,
+      "dz": -81,
+      "height": 170,
+      "radius": 180
+     },
+     {
+      "dx": 142,
+      "dz": 101,
+      "height": 110,
+      "radius": 130
+     }
+    ],
+    "features": [
+     {
+      "type": "stone_arch",
+      "dx": 20,
+      "dz": -20,
+      "heading": 0.8,
+      "span": 160,
+      "height": 140
+     },
+     {
+      "type": "hollow",
+      "dx": -41,
+      "dz": 122,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 373,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "blackglass_islet",
+   "name": "Blackglass Islet",
+   "type": "small_island",
+   "grid": "U-16",
+   "col": 20,
+   "row": 15,
+   "x": 20500,
+   "z": 15500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 218,
+    "coastline": [
+     [
+      0,
+      -192
+     ],
+     [
+      46,
+      -156
+     ],
+     [
+      79,
+      -122
+     ],
+     [
+      104,
+      -90
+     ],
+     [
+      121,
+      -55
+     ],
+     [
+      140,
+      -20
+     ],
+     [
+      167,
+      24
+     ],
+     [
+      179,
+      82
+     ],
+     [
+      151,
+      131
+     ],
+     [
+      99,
+      154
+     ],
+     [
+      48,
+      164
+     ],
+     [
+      0,
+      173
+     ],
+     [
+      -49,
+      167
+     ],
+     [
+      -88,
+      137
+     ],
+     [
+      -114,
+      99
+     ],
+     [
+      -137,
+      62
+     ],
+     [
+      -152,
+      22
+     ],
+     [
+      -149,
+      -21
+     ],
+     [
+      -140,
+      -64
+     ],
+     [
+      -133,
+      -115
+     ],
+     [
+      -111,
+      -173
+     ],
+     [
+      -60,
+      -206
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 179,
+      "radius": 109
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 39
+     },
+     {
+      "type": "geyser",
+      "dx": 45,
+      "dz": -63,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "duskfire_isle",
+   "name": "Duskfire Isle",
+   "type": "large_island",
+   "grid": "Y-16",
+   "col": 24,
+   "row": 15,
+   "x": 24500,
+   "z": 15500,
+   "region": "cinder_reach",
+   "icon": "island",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 405,
+    "coastline": [
+     [
+      197,
+      273
+     ],
+     [
+      103,
+      293
+     ],
+     [
+      15,
+      281
+     ],
+     [
+      -64,
+      273
+     ],
+     [
+      -148,
+      260
+     ],
+     [
+      -215,
+      207
+     ],
+     [
+      -244,
+      128
+     ],
+     [
+      -267,
+      53
+     ],
+     [
+      -309,
+      -28
+     ],
+     [
+      -335,
+      -132
+     ],
+     [
+      -297,
+      -231
+     ],
+     [
+      -212,
+      -294
+     ],
+     [
+      -114,
+      -322
+     ],
+     [
+      -17,
+      -314
+     ],
+     [
+      62,
+      -261
+     ],
+     [
+      112,
+      -196
+     ],
+     [
+      168,
+      -162
+     ],
+     [
+      259,
+      -135
+     ],
+     [
+      343,
+      -68
+     ],
+     [
+      363,
+      32
+     ],
+     [
+      329,
+      129
+     ],
+     [
+      273,
+      212
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 379,
+      "radius": 223
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 81
+     },
+     {
+      "type": "lava_flow",
+      "dx": 16,
+      "dz": 181,
+      "heading": 3.053,
+      "length": 162
+     },
+     {
+      "type": "lava_flow",
+      "dx": -124,
+      "dz": 133,
+      "heading": 3.892,
+      "length": 162
+     },
+     {
+      "type": "geyser",
+      "dx": 169,
+      "dz": 74,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 372,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "fernback_island",
+   "name": "Fernback Island",
+   "type": "large_island",
+   "grid": "E-17",
+   "col": 4,
+   "row": 16,
+   "x": 4500,
+   "z": 16500,
+   "region": "mossback_isles",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 383,
+    "coastline": [
+     [
+      0,
+      -222
+     ],
+     [
+      46,
+      -186
+     ],
+     [
+      117,
+      -224
+     ],
+     [
+      191,
+      -215
+     ],
+     [
+      267,
+      -184
+     ],
+     [
+      330,
+      -125
+     ],
+     [
+      370,
+      -45
+     ],
+     [
+      371,
+      45
+     ],
+     [
+      357,
+      135
+     ],
+     [
+      302,
+      209
+     ],
+     [
+      214,
+      241
+     ],
+     [
+      148,
+      283
+     ],
+     [
+      65,
+      263
+     ],
+     [
+      0,
+      225
+     ],
+     [
+      -49,
+      198
+     ],
+     [
+      -111,
+      212
+     ],
+     [
+      -186,
+      210
+     ],
+     [
+      -269,
+      186
+     ],
+     [
+      -330,
+      125
+     ],
+     [
+      -379,
+      46
+     ],
+     [
+      -391,
+      -48
+     ],
+     [
+      -345,
+      -131
+     ],
+     [
+      -285,
+      -197
+     ],
+     [
+      -223,
+      -251
+     ],
+     [
+      -148,
+      -281
+     ],
+     [
+      -66,
+      -268
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 207,
+      "dz": 37,
+      "height": 150,
+      "radius": 150
+     },
+     {
+      "dx": -207,
+      "dz": -37,
+      "height": 130,
+      "radius": 140
+     }
+    ],
+    "features": [
+     {
+      "type": "rope_bridge",
+      "dx": 0,
+      "dz": 0,
+      "heading": 1.747,
+      "span": 345
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 352,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "fathom_supply",
+   "name": "Fathom Supply",
+   "type": "seapost",
+   "grid": "F-17",
+   "col": 5,
+   "row": 16,
+   "x": 5500,
+   "z": 16500,
+   "region": "mossback_isles",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 81,
+    "coastline": [
+     [
+      31,
+      -75
+     ],
+     [
+      75,
+      -31
+     ],
+     [
+      75,
+      31
+     ],
+     [
+      31,
+      75
+     ],
+     [
+      -31,
+      75
+     ],
+     [
+      -75,
+      31
+     ],
+     [
+      -75,
+      -31
+     ],
+     [
+      -31,
+      -75
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 81,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 49,
+      "dz": -49,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "gravelmaw_hold",
+   "name": "Gravelmaw Hold",
+   "type": "fort",
+   "grid": "H-17",
+   "col": 7,
+   "row": 16,
+   "x": 7500,
+   "z": 16500,
+   "region": "mossback_isles",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 226,
+    "coastline": [
+     [
+      0,
+      -200
+     ],
+     [
+      55,
+      -188
+     ],
+     [
+      106,
+      -165
+     ],
+     [
+      152,
+      -131
+     ],
+     [
+      178,
+      -81
+     ],
+     [
+      173,
+      -25
+     ],
+     [
+      153,
+      22
+     ],
+     [
+      141,
+      64
+     ],
+     [
+      131,
+      114
+     ],
+     [
+      104,
+      161
+     ],
+     [
+      57,
+      195
+     ],
+     [
+      0,
+      213
+     ],
+     [
+      -61,
+      209
+     ],
+     [
+      -111,
+      173
+     ],
+     [
+      -135,
+      117
+     ],
+     [
+      -146,
+      67
+     ],
+     [
+      -162,
+      23
+     ],
+     [
+      -175,
+      -25
+     ],
+     [
+      -166,
+      -76
+     ],
+     [
+      -138,
+      -119
+     ],
+     [
+      -101,
+      -157
+     ],
+     [
+      -55,
+      -189
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 136
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 113
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -34,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 147,
+      "dz": -147,
+      "heading": 0.785
+     }
+    ]
+   }
+  },
+  {
+   "id": "shellback_isle",
+   "name": "Shellback Isle",
+   "type": "small_island",
+   "grid": "L-17",
+   "col": 11,
+   "row": 16,
+   "x": 11500,
+   "z": 16500,
+   "region": "mossback_isles",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 194,
+    "coastline": [
+     [
+      164,
+      -43
+     ],
+     [
+      174,
+      20
+     ],
+     [
+      150,
+      82
+     ],
+     [
+      90,
+      114
+     ],
+     [
+      27,
+      103
+     ],
+     [
+      -17,
+      107
+     ],
+     [
+      -76,
+      121
+     ],
+     [
+      -129,
+      94
+     ],
+     [
+      -159,
+      41
+     ],
+     [
+      -166,
+      -20
+     ],
+     [
+      -131,
+      -72
+     ],
+     [
+      -84,
+      -107
+     ],
+     [
+      -35,
+      -136
+     ],
+     [
+      20,
+      -128
+     ],
+     [
+      61,
+      -97
+     ],
+     [
+      112,
+      -81
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 9,
+      "dz": -41,
+      "height": 45,
+      "radius": 96
+     }
+    ],
+    "features": [
+     {
+      "type": "lookout",
+      "dx": -46,
+      "dz": 3,
+      "heading": 4.119
+     }
+    ]
+   }
+  },
+  {
+   "id": "hookhand_keep",
+   "name": "Hookhand Keep",
+   "type": "fort",
+   "grid": "O-17",
+   "col": 14,
+   "row": 16,
+   "x": 14500,
+   "z": 16500,
+   "region": "cinder_reach",
+   "icon": "skull_battlement",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 234,
+    "coastline": [
+     [
+      0,
+      -205
+     ],
+     [
+      55,
+      -188
+     ],
+     [
+      109,
+      -169
+     ],
+     [
+      156,
+      -136
+     ],
+     [
+      182,
+      -83
+     ],
+     [
+      182,
+      -26
+     ],
+     [
+      174,
+      25
+     ],
+     [
+      160,
+      73
+     ],
+     [
+      132,
+      114
+     ],
+     [
+      96,
+      149
+     ],
+     [
+      54,
+      185
+     ],
+     [
+      0,
+      220
+     ],
+     [
+      -66,
+      224
+     ],
+     [
+      -119,
+      186
+     ],
+     [
+      -148,
+      128
+     ],
+     [
+      -162,
+      74
+     ],
+     [
+      -170,
+      25
+     ],
+     [
+      -167,
+      -24
+     ],
+     [
+      -155,
+      -71
+     ],
+     [
+      -140,
+      -122
+     ],
+     [
+      -112,
+      -174
+     ],
+     [
+      -60,
+      -205
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 110,
+      "radius": 140
+     }
+    ],
+    "features": [
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 117
+     },
+     {
+      "type": "skull_tower",
+      "dx": 0,
+      "dz": -35,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -152,
+      "dz": 152,
+      "heading": 3.927
+     }
+    ]
+   }
+  },
+  {
+   "id": "saltmarrow_port",
+   "name": "Saltmarrow Port",
+   "type": "outpost",
+   "grid": "Q-17",
+   "col": 16,
+   "row": 16,
+   "x": 16500,
+   "z": 16500,
+   "region": "cinder_reach",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 311,
+    "coastline": [
+     [
+      296,
+      42
+     ],
+     [
+      264,
+      100
+     ],
+     [
+      206,
+      140
+     ],
+     [
+      140,
+      163
+     ],
+     [
+      70,
+      166
+     ],
+     [
+      7,
+      154
+     ],
+     [
+      -50,
+      148
+     ],
+     [
+      -121,
+      150
+     ],
+     [
+      -201,
+      133
+     ],
+     [
+      -255,
+      84
+     ],
+     [
+      -269,
+      22
+     ],
+     [
+      -263,
+      -37
+     ],
+     [
+      -243,
+      -92
+     ],
+     [
+      -198,
+      -135
+     ],
+     [
+      -136,
+      -159
+     ],
+     [
+      -73,
+      -174
+     ],
+     [
+      -8,
+      -184
+     ],
+     [
+      59,
+      -175
+     ],
+     [
+      115,
+      -143
+     ],
+     [
+      162,
+      -107
+     ],
+     [
+      220,
+      -72
+     ],
+     [
+      278,
+      -23
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -90,
+      "dz": -38,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": 29,
+      "dz": 67,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": -88,
+      "dz": 39,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": 38,
+      "dz": 35,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -202,
+      "dz": 202,
+      "heading": 3.927
+     }
+    ]
+   }
+  },
+  {
+   "id": "ember_quay",
+   "name": "Ember Quay",
+   "type": "outpost",
+   "grid": "V-17",
+   "col": 21,
+   "row": 16,
+   "x": 21500,
+   "z": 16500,
+   "region": "cinder_reach",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 319,
+    "coastline": [
+     [
+      137,
+      215
+     ],
+     [
+      83,
+      220
+     ],
+     [
+      30,
+      218
+     ],
+     [
+      -25,
+      201
+     ],
+     [
+      -75,
+      162
+     ],
+     [
+      -120,
+      115
+     ],
+     [
+      -174,
+      67
+     ],
+     [
+      -231,
+      0
+     ],
+     [
+      -254,
+      -83
+     ],
+     [
+      -229,
+      -148
+     ],
+     [
+      -180,
+      -184
+     ],
+     [
+      -129,
+      -202
+     ],
+     [
+      -78,
+      -206
+     ],
+     [
+      -27,
+      -194
+     ],
+     [
+      22,
+      -183
+     ],
+     [
+      81,
+      -175
+     ],
+     [
+      148,
+      -143
+     ],
+     [
+      197,
+      -76
+     ],
+     [
+      213,
+      0
+     ],
+     [
+      214,
+      69
+     ],
+     [
+      209,
+      135
+     ],
+     [
+      185,
+      189
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 90,
+      "dz": -49,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": -15,
+      "dz": -29,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": 39,
+      "dz": -39,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": 34,
+      "dz": 43,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -294,
+      "dz": 0,
+      "heading": 4.712
+     }
+    ]
+   }
+  },
+  {
+   "id": "shrine_of_lost_bells",
+   "name": "Shrine of Lost Bells",
+   "type": "sunken_shrine",
+   "grid": "G-18",
+   "col": 6,
+   "row": 17,
+   "x": 6500,
+   "z": 17500,
+   "region": "mossback_isles",
+   "icon": "shrine_shell",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 111,
+    "coastline": [
+     [
+      0,
+      -76
+     ],
+     [
+      36,
+      -74
+     ],
+     [
+      70,
+      -56
+     ],
+     [
+      89,
+      -20
+     ],
+     [
+      80,
+      18
+     ],
+     [
+      67,
+      53
+     ],
+     [
+      32,
+      66
+     ],
+     [
+      0,
+      55
+     ],
+     [
+      -31,
+      65
+     ],
+     [
+      -73,
+      58
+     ],
+     [
+      -99,
+      23
+     ],
+     [
+      -95,
+      -22
+     ],
+     [
+      -51,
+      -41
+     ],
+     [
+      -24,
+      -50
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 78
+     }
+    ],
+    "features": [
+     {
+      "type": "shrine_entrance",
+      "dx": 0,
+      "dz": 67,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -33,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "brasswick_landing",
+   "name": "Brasswick Landing",
+   "type": "outpost",
+   "grid": "J-18",
+   "col": 9,
+   "row": 17,
+   "x": 9500,
+   "z": 17500,
+   "region": "mossback_isles",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 314,
+    "coastline": [
+     [
+      256,
+      -45
+     ],
+     [
+      240,
+      10
+     ],
+     [
+      205,
+      57
+     ],
+     [
+      169,
+      101
+     ],
+     [
+      128,
+      145
+     ],
+     [
+      67,
+      175
+     ],
+     [
+      -3,
+      179
+     ],
+     [
+      -70,
+      175
+     ],
+     [
+      -143,
+      173
+     ],
+     [
+      -220,
+      156
+     ],
+     [
+      -269,
+      110
+     ],
+     [
+      -275,
+      48
+     ],
+     [
+      -254,
+      -11
+     ],
+     [
+      -217,
+      -61
+     ],
+     [
+      -162,
+      -96
+     ],
+     [
+      -105,
+      -119
+     ],
+     [
+      -56,
+      -147
+     ],
+     [
+      4,
+      -188
+     ],
+     [
+      85,
+      -214
+     ],
+     [
+      163,
+      -198
+     ],
+     [
+      214,
+      -152
+     ],
+     [
+      244,
+      -100
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -91,
+      "dz": -35,
+      "height": 140,
+      "radius": 170
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": -41,
+      "dz": -33,
+      "heading": 0
+     },
+     {
+      "type": "merchant_stall",
+      "dx": -84,
+      "dz": 33,
+      "heading": 0
+     },
+     {
+      "type": "shipwright",
+      "dx": -2,
+      "dz": -35,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -289,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "bosuns_whistle",
+   "name": "Bosun's Whistle",
+   "type": "small_island",
+   "grid": "M-18",
+   "col": 12,
+   "row": 17,
+   "x": 12500,
+   "z": 17500,
+   "region": "mossback_isles",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 208,
+    "coastline": [
+     [
+      144,
+      -110
+     ],
+     [
+      141,
+      -52
+     ],
+     [
+      105,
+      -1
+     ],
+     [
+      93,
+      40
+     ],
+     [
+      72,
+      94
+     ],
+     [
+      20,
+      140
+     ],
+     [
+      -48,
+      167
+     ],
+     [
+      -104,
+      145
+     ],
+     [
+      -113,
+      86
+     ],
+     [
+      -119,
+      44
+     ],
+     [
+      -132,
+      2
+     ],
+     [
+      -109,
+      -47
+     ],
+     [
+      -70,
+      -92
+     ],
+     [
+      -19,
+      -134
+     ],
+     [
+      43,
+      -146
+     ],
+     [
+      98,
+      -137
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 10,
+      "dz": -13,
+      "height": 84,
+      "radius": 91
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": 22,
+      "dz": 23,
+      "heading": 5.315
+     }
+    ]
+   }
+  },
+  {
+   "id": "sootfall_islet",
+   "name": "Sootfall Islet",
+   "type": "small_island",
+   "grid": "X-18",
+   "col": 23,
+   "row": 17,
+   "x": 23500,
+   "z": 17500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 185,
+    "coastline": [
+     [
+      0,
+      -136
+     ],
+     [
+      35,
+      -118
+     ],
+     [
+      68,
+      -106
+     ],
+     [
+      98,
+      -85
+     ],
+     [
+      117,
+      -53
+     ],
+     [
+      132,
+      -19
+     ],
+     [
+      144,
+      21
+     ],
+     [
+      139,
+      63
+     ],
+     [
+      113,
+      98
+     ],
+     [
+      80,
+      125
+     ],
+     [
+      45,
+      153
+     ],
+     [
+      0,
+      168
+     ],
+     [
+      -44,
+      149
+     ],
+     [
+      -70,
+      109
+     ],
+     [
+      -85,
+      73
+     ],
+     [
+      -103,
+      47
+     ],
+     [
+      -121,
+      17
+     ],
+     [
+      -132,
+      -19
+     ],
+     [
+      -138,
+      -63
+     ],
+     [
+      -132,
+      -114
+     ],
+     [
+      -99,
+      -153
+     ],
+     [
+      -46,
+      -157
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 170,
+      "radius": 93
+     }
+    ],
+    "features": [
+     {
+      "type": "geyser",
+      "dx": -53,
+      "dz": -61,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "sizzling_shoal",
+   "name": "Sizzling Shoal",
+   "type": "small_island",
+   "grid": "Z-18",
+   "col": 25,
+   "row": 17,
+   "x": 25500,
+   "z": 17500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 229,
+    "coastline": [
+     [
+      0,
+      -169
+     ],
+     [
+      39,
+      -134
+     ],
+     [
+      71,
+      -111
+     ],
+     [
+      115,
+      -100
+     ],
+     [
+      165,
+      -75
+     ],
+     [
+      197,
+      -28
+     ],
+     [
+      208,
+      30
+     ],
+     [
+      196,
+      90
+     ],
+     [
+      156,
+      135
+     ],
+     [
+      94,
+      147
+     ],
+     [
+      40,
+      136
+     ],
+     [
+      0,
+      137
+     ],
+     [
+      -44,
+      150
+     ],
+     [
+      -94,
+      146
+     ],
+     [
+      -133,
+      115
+     ],
+     [
+      -162,
+      74
+     ],
+     [
+      -187,
+      27
+     ],
+     [
+      -195,
+      -28
+     ],
+     [
+      -174,
+      -80
+     ],
+     [
+      -140,
+      -121
+     ],
+     [
+      -102,
+      -158
+     ],
+     [
+      -53,
+      -181
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 159,
+      "radius": 115
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 41
+     },
+     {
+      "type": "geyser",
+      "dx": -27,
+      "dz": 82,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "the_four_sisters",
+   "name": "The Four Sisters",
+   "type": "large_island",
+   "grid": "H-19",
+   "col": 7,
+   "row": 18,
+   "x": 7500,
+   "z": 18500,
+   "region": "mossback_isles",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 420,
+    "coastline": [
+     [
+      262,
+      -106
+     ],
+     [
+      224,
+      -101
+     ],
+     [
+      189,
+      -101
+     ],
+     [
+      154,
+      -125
+     ],
+     [
+      129,
+      -155
+     ],
+     [
+      109,
+      -188
+     ],
+     [
+      105,
+      -222
+     ],
+     [
+      104,
+      -264
+     ],
+     [
+      133,
+      -288
+     ],
+     [
+      180,
+      -263
+     ],
+     [
+      210,
+      -235
+     ],
+     [
+      235,
+      -210
+     ],
+     [
+      260,
+      -180
+     ],
+     [
+      283,
+      -136
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 184,
+      "dz": -184,
+      "height": 108,
+      "radius": 84
+     },
+     {
+      "dx": 184,
+      "dz": 184,
+      "height": 71,
+      "radius": 84
+     },
+     {
+      "dx": -184,
+      "dz": 184,
+      "height": 63,
+      "radius": 84
+     },
+     {
+      "dx": -184,
+      "dz": -184,
+      "height": 107,
+      "radius": 84
+     }
+    ],
+    "features": [
+     {
+      "type": "dock",
+      "dx": -129,
+      "dz": 129,
+      "heading": 7.069
+     },
+     {
+      "type": "lagoon",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 189,
+      "open": true
+     },
+     {
+      "type": "palm_grove",
+      "dx": 184,
+      "dz": -184,
+      "heading": 0
+     }
+    ],
+    "islets": [
+     [
+      [
+       106,
+       262
+      ],
+      [
+       83,
+       233
+      ],
+      [
+       108,
+       188
+      ],
+      [
+       137,
+       160
+      ],
+      [
+       156,
+       130
+      ],
+      [
+       188,
+       103
+      ],
+      [
+       233,
+       84
+      ],
+      [
+       265,
+       103
+      ],
+      [
+       262,
+       146
+      ],
+      [
+       261,
+       180
+      ],
+      [
+       244,
+       215
+      ],
+      [
+       213,
+       239
+      ],
+      [
+       180,
+       263
+      ],
+      [
+       142,
+       269
+      ]
+     ],
+     [
+      [
+       -250,
+       118
+      ],
+      [
+       -221,
+       109
+      ],
+      [
+       -188,
+       115
+      ],
+      [
+       -152,
+       122
+      ],
+      [
+       -120,
+       151
+      ],
+      [
+       -103,
+       188
+      ],
+      [
+       -86,
+       232
+      ],
+      [
+       -106,
+       262
+      ],
+      [
+       -147,
+       260
+      ],
+      [
+       -180,
+       251
+      ],
+      [
+       -210,
+       234
+      ],
+      [
+       -249,
+       218
+      ],
+      [
+       -287,
+       178
+      ],
+      [
+       -277,
+       139
+      ]
+     ],
+     [
+      [
+       -115,
+       -253
+      ],
+      [
+       -101,
+       -225
+      ],
+      [
+       -114,
+       -188
+      ],
+      [
+       -128,
+       -155
+      ],
+      [
+       -153,
+       -124
+      ],
+      [
+       -189,
+       -96
+      ],
+      [
+       -236,
+       -78
+      ],
+      [
+       -258,
+       -110
+      ],
+      [
+       -251,
+       -151
+      ],
+      [
+       -250,
+       -180
+      ],
+      [
+       -240,
+       -213
+      ],
+      [
+       -220,
+       -253
+      ],
+      [
+       -179,
+       -281
+      ],
+      [
+       -143,
+       -268
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "bramble_key",
+   "name": "Bramble Key",
+   "type": "small_island",
+   "grid": "N-19",
+   "col": 13,
+   "row": 18,
+   "x": 13500,
+   "z": 18500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 176,
+    "coastline": [
+     [
+      0,
+      -150
+     ],
+     [
+      36,
+      -121
+     ],
+     [
+      55,
+      -85
+     ],
+     [
+      74,
+      -64
+     ],
+     [
+      107,
+      -49
+     ],
+     [
+      138,
+      -20
+     ],
+     [
+      146,
+      21
+     ],
+     [
+      136,
+      62
+     ],
+     [
+      115,
+      100
+     ],
+     [
+      82,
+      128
+     ],
+     [
+      40,
+      136
+     ],
+     [
+      0,
+      129
+     ],
+     [
+      -36,
+      123
+     ],
+     [
+      -72,
+      113
+     ],
+     [
+      -98,
+      85
+     ],
+     [
+      -104,
+      48
+     ],
+     [
+      -109,
+      16
+     ],
+     [
+      -124,
+      -18
+     ],
+     [
+      -134,
+      -61
+     ],
+     [
+      -120,
+      -104
+     ],
+     [
+      -86,
+      -135
+     ],
+     [
+      -45,
+      -153
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 145,
+      "radius": 88
+     }
+    ],
+    "features": [
+     {
+      "type": "geyser",
+      "dx": 48,
+      "dz": -35,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "sulfur_spine",
+   "name": "Sulfur Spine",
+   "type": "large_island",
+   "grid": "P-19",
+   "col": 15,
+   "row": 18,
+   "x": 15500,
+   "z": 18500,
+   "region": "cinder_reach",
+   "icon": "island",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 400,
+    "coastline": [
+     [
+      267,
+      159
+     ],
+     [
+      211,
+      172
+     ],
+     [
+      146,
+      165
+     ],
+     [
+      85,
+      152
+     ],
+     [
+      32,
+      154
+     ],
+     [
+      -41,
+      157
+     ],
+     [
+      -135,
+      127
+     ],
+     [
+      -209,
+      63
+     ],
+     [
+      -250,
+      -3
+     ],
+     [
+      -279,
+      -64
+     ],
+     [
+      -294,
+      -121
+     ],
+     [
+      -270,
+      -161
+     ],
+     [
+      -218,
+      -177
+     ],
+     [
+      -164,
+      -186
+     ],
+     [
+      -106,
+      -189
+     ],
+     [
+      -35,
+      -169
+     ],
+     [
+      34,
+      -131
+     ],
+     [
+      103,
+      -97
+     ],
+     [
+      194,
+      -59
+     ],
+     [
+      287,
+      4
+     ],
+     [
+      331,
+      76
+     ],
+     [
+      312,
+      129
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 400,
+      "radius": 220
+     },
+     {
+      "dx": 120,
+      "dz": 80,
+      "height": 160,
+      "radius": 130
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 80
+     },
+     {
+      "type": "lava_flow",
+      "dx": -91,
+      "dz": -155,
+      "heading": 5.755,
+      "length": 160
+     },
+     {
+      "type": "lava_flow",
+      "dx": -170,
+      "dz": -58,
+      "heading": 5.042,
+      "length": 160
+     },
+     {
+      "type": "lava_flow",
+      "dx": -45,
+      "dz": 174,
+      "heading": 3.393,
+      "length": 160
+     },
+     {
+      "type": "lava_flow",
+      "dx": -84,
+      "dz": 159,
+      "heading": 3.625,
+      "length": 160
+     },
+     {
+      "type": "geyser",
+      "dx": 116,
+      "dz": 155,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": -368,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "hermits_knob",
+   "name": "Hermit's Knob",
+   "type": "small_island",
+   "grid": "I-20",
+   "col": 8,
+   "row": 19,
+   "x": 8500,
+   "z": 19500,
+   "region": "mossback_isles",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 231,
+    "coastline": [
+     [
+      121,
+      93
+     ],
+     [
+      103,
+      148
+     ],
+     [
+      47,
+      178
+     ],
+     [
+      -28,
+      175
+     ],
+     [
+      -92,
+      120
+     ],
+     [
+      -109,
+      48
+     ],
+     [
+      -127,
+      0
+     ],
+     [
+      -152,
+      -55
+     ],
+     [
+      -138,
+      -106
+     ],
+     [
+      -102,
+      -146
+     ],
+     [
+      -46,
+      -170
+     ],
+     [
+      24,
+      -151
+     ],
+     [
+      88,
+      -114
+     ],
+     [
+      142,
+      -63
+     ],
+     [
+      147,
+      0
+     ],
+     [
+      121,
+      44
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": -79,
+      "dz": 23,
+      "height": 49,
+      "radius": 102
+     }
+    ],
+    "features": [
+     {
+      "type": "tidepool",
+      "dx": -83,
+      "dz": 51,
+      "heading": 3.522
+     }
+    ]
+   }
+  },
+  {
+   "id": "ringwater_atoll",
+   "name": "Ringwater Atoll",
+   "type": "large_island",
+   "grid": "L-20",
+   "col": 11,
+   "row": 19,
+   "x": 11500,
+   "z": 19500,
+   "region": "mossback_isles",
+   "icon": "island",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 387,
+    "coastline": [
+     [
+      0,
+      -341
+     ],
+     [
+      81,
+      -329
+     ],
+     [
+      160,
+      -305
+     ],
+     [
+      231,
+      -261
+     ],
+     [
+      283,
+      -195
+     ],
+     [
+      313,
+      -119
+     ],
+     [
+      330,
+      -40
+     ],
+     [
+      339,
+      41
+     ],
+     [
+      332,
+      126
+     ],
+     [
+      300,
+      207
+     ],
+     [
+      244,
+      276
+     ],
+     [
+      172,
+      328
+     ],
+     [
+      89,
+      362
+     ],
+     [
+      0,
+      368
+     ],
+     [
+      -84,
+      342
+     ],
+     [
+      -153,
+      292
+     ],
+     [
+      -209,
+      236
+     ],
+     [
+      -262,
+      181
+     ],
+     [
+      -313,
+      119
+     ],
+     [
+      -349,
+      42
+     ],
+     [
+      -359,
+      -44
+     ],
+     [
+      -342,
+      -130
+     ],
+     [
+      -304,
+      -210
+     ],
+     [
+      -247,
+      -278
+     ],
+     [
+      -170,
+      -325
+     ],
+     [
+      -85,
+      -343
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 291,
+      "dz": 0,
+      "height": 80,
+      "radius": 110
+     },
+     {
+      "dx": -291,
+      "dz": 0,
+      "height": 95,
+      "radius": 110
+     }
+    ],
+    "features": [
+     {
+      "type": "lagoon",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 232
+     },
+     {
+      "type": "sea_arch",
+      "dx": 0,
+      "dz": -318,
+      "heading": 0,
+      "span": 120
+     },
+     {
+      "type": "sea_arch",
+      "dx": 0,
+      "dz": 318,
+      "heading": 3.142,
+      "span": 120
+     },
+     {
+      "type": "palm_grove",
+      "dx": 279,
+      "dz": 116,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "shrine_of_the_tidecaller",
+   "name": "Shrine of the Tidecaller",
+   "type": "sunken_shrine",
+   "grid": "N-20",
+   "col": 13,
+   "row": 19,
+   "x": 13500,
+   "z": 19500,
+   "region": "cinder_reach",
+   "icon": "shrine_shell",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 125,
+    "coastline": [
+     [
+      0,
+      -82
+     ],
+     [
+      49,
+      -101
+     ],
+     [
+      91,
+      -73
+     ],
+     [
+      87,
+      -20
+     ],
+     [
+      70,
+      16
+     ],
+     [
+      49,
+      39
+     ],
+     [
+      36,
+      75
+     ],
+     [
+      0,
+      115
+     ],
+     [
+      -45,
+      94
+     ],
+     [
+      -73,
+      58
+     ],
+     [
+      -89,
+      20
+     ],
+     [
+      -77,
+      -17
+     ],
+     [
+      -63,
+      -51
+     ],
+     [
+      -35,
+      -73
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 70,
+      "radius": 88
+     }
+    ],
+    "features": [
+     {
+      "type": "shrine_entrance",
+      "dx": 0,
+      "dz": 75,
+      "heading": 3.142
+     },
+     {
+      "type": "mer_statue",
+      "dx": 0,
+      "dz": -38,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "cinderbark_traders",
+   "name": "Cinderbark Traders",
+   "type": "seapost",
+   "grid": "U-20",
+   "col": 20,
+   "row": 19,
+   "x": 20500,
+   "z": 19500,
+   "region": "cinder_reach",
+   "icon": "seapost_barrel",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 92,
+    "coastline": [
+     [
+      35,
+      -85
+     ],
+     [
+      85,
+      -35
+     ],
+     [
+      85,
+      35
+     ],
+     [
+      35,
+      85
+     ],
+     [
+      -35,
+      85
+     ],
+     [
+      -85,
+      35
+     ],
+     [
+      -85,
+      -35
+     ],
+     [
+      -35,
+      -85
+     ]
+    ],
+    "peaks": [],
+    "features": [
+     {
+      "type": "merchant_stall",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 92,
+      "heading": 3.142
+     },
+     {
+      "type": "lantern_post",
+      "dx": 55,
+      "dz": -55,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "clinker_cay",
+   "name": "Clinker Cay",
+   "type": "small_island",
+   "grid": "Y-20",
+   "col": 24,
+   "row": 19,
+   "x": 24500,
+   "z": 19500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 227,
+    "coastline": [
+     [
+      0,
+      -163
+     ],
+     [
+      45,
+      -152
+     ],
+     [
+      84,
+      -130
+     ],
+     [
+      129,
+      -112
+     ],
+     [
+      185,
+      -84
+     ],
+     [
+      220,
+      -32
+     ],
+     [
+      208,
+      30
+     ],
+     [
+      166,
+      76
+     ],
+     [
+      122,
+      106
+     ],
+     [
+      80,
+      124
+     ],
+     [
+      38,
+      130
+     ],
+     [
+      0,
+      137
+     ],
+     [
+      -46,
+      156
+     ],
+     [
+      -106,
+      165
+     ],
+     [
+      -159,
+      138
+     ],
+     [
+      -180,
+      82
+     ],
+     [
+      -181,
+      26
+     ],
+     [
+      -179,
+      -26
+     ],
+     [
+      -165,
+      -75
+     ],
+     [
+      -129,
+      -112
+     ],
+     [
+      -86,
+      -133
+     ],
+     [
+      -45,
+      -152
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 160,
+      "radius": 114
+     }
+    ],
+    "features": [
+     {
+      "type": "ash_field",
+      "dx": -88,
+      "dz": -19,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "mournwater_bastion",
+   "name": "Mournwater Bastion",
+   "type": "sea_fort",
+   "grid": "A-21",
+   "col": 0,
+   "row": 20,
+   "x": 500,
+   "z": 20500,
+   "region": "mossback_isles",
+   "icon": "green_lantern_tower",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 97,
+    "coastline": [
+     [
+      0,
+      -77
+     ],
+     [
+      37,
+      -65
+     ],
+     [
+      67,
+      -38
+     ],
+     [
+      56,
+      0
+     ],
+     [
+      51,
+      30
+     ],
+     [
+      36,
+      62
+     ],
+     [
+      0,
+      92
+     ],
+     [
+      -42,
+      73
+     ],
+     [
+      -48,
+      28
+     ],
+     [
+      -59,
+      0
+     ],
+     [
+      -57,
+      -33
+     ],
+     [
+      -40,
+      -70
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 60,
+      "radius": 77
+     }
+    ],
+    "features": [
+     {
+      "type": "lantern_tower",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "height": 180
+     },
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 77
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 97,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "gloamtide_bastion",
+   "name": "Gloamtide Bastion",
+   "type": "sea_fort",
+   "grid": "F-21",
+   "col": 5,
+   "row": 20,
+   "x": 5500,
+   "z": 20500,
+   "region": "mossback_isles",
+   "icon": "green_lantern_tower",
+   "volcanic": false,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 99,
+    "coastline": [
+     [
+      0,
+      -85
+     ],
+     [
+      39,
+      -68
+     ],
+     [
+      64,
+      -37
+     ],
+     [
+      74,
+      0
+     ],
+     [
+      47,
+      27
+     ],
+     [
+      33,
+      57
+     ],
+     [
+      0,
+      82
+     ],
+     [
+      -47,
+      81
+     ],
+     [
+      -67,
+      39
+     ],
+     [
+      -50,
+      0
+     ],
+     [
+      -56,
+      -32
+     ],
+     [
+      -37,
+      -64
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 60,
+      "radius": 79
+     }
+    ],
+    "features": [
+     {
+      "type": "lantern_tower",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "height": 180
+     },
+     {
+      "type": "fort_battlement",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 79
+     },
+     {
+      "type": "dock",
+      "dx": 0,
+      "dz": 99,
+      "heading": 3.142
+     }
+    ]
+   }
+  },
+  {
+   "id": "smolder_rock",
+   "name": "Smolder Rock",
+   "type": "small_island",
+   "grid": "U-21",
+   "col": 20,
+   "row": 20,
+   "x": 20500,
+   "z": 20500,
+   "region": "cinder_reach",
+   "icon": "islet",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 200,
+    "coastline": [
+     [
+      0,
+      -165
+     ],
+     [
+      40,
+      -137
+     ],
+     [
+      73,
+      -113
+     ],
+     [
+      108,
+      -94
+     ],
+     [
+      137,
+      -63
+     ],
+     [
+      142,
+      -20
+     ],
+     [
+      133,
+      19
+     ],
+     [
+      130,
+      59
+     ],
+     [
+      122,
+      106
+     ],
+     [
+      94,
+      147
+     ],
+     [
+      50,
+      169
+     ],
+     [
+      0,
+      178
+     ],
+     [
+      -49,
+      168
+     ],
+     [
+      -84,
+      131
+     ],
+     [
+      -94,
+      82
+     ],
+     [
+      -98,
+      45
+     ],
+     [
+      -120,
+      17
+     ],
+     [
+      -148,
+      -21
+     ],
+     [
+      -154,
+      -70
+     ],
+     [
+      -133,
+      -115
+     ],
+     [
+      -97,
+      -151
+     ],
+     [
+      -50,
+      -172
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 161,
+      "radius": 100
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 36
+     },
+     {
+      "type": "ash_field",
+      "dx": 45,
+      "dz": 24,
+      "heading": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "obsidian_throat",
+   "name": "Obsidian Throat",
+   "type": "large_island",
+   "grid": "W-21",
+   "col": 22,
+   "row": 20,
+   "x": 22500,
+   "z": 20500,
+   "region": "cinder_reach",
+   "icon": "island",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 414,
+    "coastline": [
+     [
+      197,
+      -259
+     ],
+     [
+      299,
+      -220
+     ],
+     [
+      360,
+      -131
+     ],
+     [
+      363,
+      -23
+     ],
+     [
+      332,
+      75
+     ],
+     [
+      273,
+      152
+     ],
+     [
+      188,
+      191
+     ],
+     [
+      109,
+      202
+     ],
+     [
+      50,
+      238
+     ],
+     [
+      -24,
+      306
+     ],
+     [
+      -130,
+      342
+     ],
+     [
+      -229,
+      302
+     ],
+     [
+      -292,
+      216
+     ],
+     [
+      -329,
+      120
+     ],
+     [
+      -337,
+      22
+     ],
+     [
+      -301,
+      -68
+     ],
+     [
+      -245,
+      -136
+     ],
+     [
+      -198,
+      -201
+     ],
+     [
+      -144,
+      -269
+     ],
+     [
+      -64,
+      -302
+     ],
+     [
+      23,
+      -288
+     ],
+     [
+      102,
+      -268
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 417,
+      "radius": 228
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 83
+     },
+     {
+      "type": "lava_flow",
+      "dx": -48,
+      "dz": -180,
+      "heading": 6.022,
+      "length": 165
+     },
+     {
+      "type": "lava_flow",
+      "dx": -145,
+      "dz": 117,
+      "heading": 4.032,
+      "length": 165
+     },
+     {
+      "type": "lava_flow",
+      "dx": -100,
+      "dz": -157,
+      "heading": 5.718,
+      "length": 165
+     },
+     {
+      "type": "geyser",
+      "dx": -71,
+      "dz": 75,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -269,
+      "dz": -269,
+      "heading": 5.498
+     }
+    ]
+   }
+  },
+  {
+   "id": "brimfire_caldera",
+   "name": "Brimfire Caldera",
+   "type": "large_island",
+   "grid": "V-23",
+   "col": 21,
+   "row": 22,
+   "x": 21500,
+   "z": 22500,
+   "region": "cinder_reach",
+   "icon": "island",
+   "volcanic": true,
+   "tradeable": false,
+   "blueprint": {
+    "radius": 412,
+    "coastline": [
+     [
+      305,
+      140
+     ],
+     [
+      206,
+      179
+     ],
+     [
+      129,
+      201
+     ],
+     [
+      71,
+      241
+     ],
+     [
+      0,
+      281
+     ],
+     [
+      -88,
+      298
+     ],
+     [
+      -189,
+      294
+     ],
+     [
+      -296,
+      256
+     ],
+     [
+      -361,
+      165
+     ],
+     [
+      -345,
+      49
+     ],
+     [
+      -288,
+      -42
+     ],
+     [
+      -247,
+      -113
+     ],
+     [
+      -216,
+      -188
+     ],
+     [
+      -159,
+      -247
+     ],
+     [
+      -81,
+      -276
+     ],
+     [
+      0,
+      -295
+     ],
+     [
+      90,
+      -307
+     ],
+     [
+      181,
+      -282
+     ],
+     [
+      251,
+      -217
+     ],
+     [
+      307,
+      -140
+     ],
+     [
+      360,
+      -52
+     ],
+     [
+      370,
+      53
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": 0,
+      "height": 383,
+      "radius": 226
+     }
+    ],
+    "features": [
+     {
+      "type": "caldera",
+      "dx": 0,
+      "dz": 0,
+      "heading": 0,
+      "radius": 82
+     },
+     {
+      "type": "lava_flow",
+      "dx": -31,
+      "dz": 183,
+      "heading": 3.312,
+      "length": 165
+     },
+     {
+      "type": "lava_flow",
+      "dx": -140,
+      "dz": -121,
+      "heading": 5.425,
+      "length": 165
+     },
+     {
+      "type": "lava_flow",
+      "dx": 125,
+      "dz": 137,
+      "heading": 2.402,
+      "length": 165
+     },
+     {
+      "type": "geyser",
+      "dx": -215,
+      "dz": 41,
+      "heading": 0
+     },
+     {
+      "type": "dock",
+      "dx": -379,
+      "dz": 0,
+      "heading": 4.712
+     }
+    ]
+   }
+  }
+ ]
+}

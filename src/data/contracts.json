@@ -1,0 +1,611 @@
+{
+  "notes": "Five trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file.",
+  "payout_split": {
+    "personal": 0.7,
+    "guild": 0.3
+  },
+  "trading_companies": {
+    "coinmongers": {
+      "id": "coinmongers",
+      "name": "The Coinmongers' Guild",
+      "buys": [
+        "chest"
+      ],
+      "color": "#c9a227",
+      "blurb": "Bankers of buried gold. They pay for any chest dug from the sand."
+    },
+    "lantern_brotherhood": {
+      "id": "lantern_brotherhood",
+      "name": "Brotherhood of the Lantern",
+      "buys": [
+        "skull"
+      ],
+      "color": "#5bd17a",
+      "blurb": "Grim monks who collect the skulls of cursed captains."
+    },
+    "chandlers_compact": {
+      "id": "chandlers_compact",
+      "name": "The Chandlers' Compact",
+      "buys": [
+        "trade_good",
+        "keg"
+      ],
+      "color": "#4f8fc0",
+      "blurb": "Merchants who pay handsomely for timely deliveries of crates and casks."
+    },
+    "anglers_lodge": {
+      "id": "anglers_lodge",
+      "name": "The Anglers' Lodge",
+      "buys": [
+        "fish",
+        "trophy"
+      ],
+      "color": "#d27a4a",
+      "blurb": "Hunters of the deep. Fresh fish, cooked meat and sea-beast trophies."
+    },
+    "barnacle_society": {
+      "id": "barnacle_society",
+      "name": "The Barnacle Society",
+      "buys": [
+        "curio",
+        "cursed"
+      ],
+      "color": "#8e6bbf",
+      "blurb": "Gossips and tale-chasers. They buy oddities, rumours and cursed things nobody else will touch."
+    }
+  },
+  "port_rules": {
+    "guild_hideout": {
+      "buys": "all",
+      "bonus": 0.1,
+      "label": "Guild Hideout \u2014 the crew's own fence pays a 10% bonus"
+    },
+    "outpost": {
+      "buys": "all",
+      "bonus": 0
+    },
+    "seapost": {
+      "buys": [
+        "trade_good",
+        "fish",
+        "curio",
+        "keg"
+      ],
+      "bonus": 0
+    }
+  },
+  "contracts": [
+    {
+      "id": "cm_buried_trove",
+      "title": "The Buried Trove",
+      "description": "Follow a riddle map to a large island and dig up its chests.",
+      "target_types": [
+        "large_island"
+      ],
+      "rewards": {
+        "sailors_strongbox": 2,
+        "captains_lockbox": 1
+      },
+      "duration_min": 40,
+      "company": "coinmongers"
+    },
+    {
+      "id": "cm_cinder_hoard",
+      "title": "Hoard Beneath the Ash",
+      "description": "Recover heat-forged strongboxes from a volcanic island.",
+      "target_types": [
+        "large_island",
+        "small_island"
+      ],
+      "target_regions": [
+        "cinder_reach"
+      ],
+      "rewards": {
+        "ashen_strongbox": 2
+      },
+      "duration_min": 50,
+      "company": "coinmongers"
+    },
+    {
+      "id": "lb_fort_skull",
+      "title": "Lantern Writ: The Fort Warden",
+      "description": "Storm a skeleton fort and bring home the warden's skull.",
+      "target_types": [
+        "fort"
+      ],
+      "rewards": {
+        "warlord_skull": 1,
+        "bosun_skull": 2
+      },
+      "duration_min": 45,
+      "company": "lantern_brotherhood"
+    },
+    {
+      "id": "lb_bastion_lord",
+      "title": "Lantern Writ: The Bastion Lord",
+      "description": "Break the green lantern bastion at sea and claim its lord's skull.",
+      "target_types": [
+        "sea_fort"
+      ],
+      "rewards": {
+        "bastion_skull": 1,
+        "gunpowder_keg": 1
+      },
+      "duration_min": 55,
+      "company": "lantern_brotherhood"
+    },
+    {
+      "id": "cc_spice_run",
+      "title": "Spice Run",
+      "description": "Collect crates from one outpost and deliver to another before they spoil.",
+      "target_types": [
+        "outpost"
+      ],
+      "rewards": {
+        "crate_of_spice": 2,
+        "crate_of_silk": 1
+      },
+      "duration_min": 35,
+      "company": "chandlers_compact"
+    },
+    {
+      "id": "cc_powder_haul",
+      "title": "Powder Haul",
+      "description": "Ship gunpowder kegs across open water. Avoid the storm.",
+      "target_types": [
+        "outpost",
+        "seapost"
+      ],
+      "rewards": {
+        "gunpowder_keg": 3
+      },
+      "duration_min": 40,
+      "company": "chandlers_compact"
+    },
+    {
+      "id": "al_deep_catch",
+      "title": "The Deep Catch",
+      "description": "Fill the hold with fish from the shoals.",
+      "target_types": [
+        "small_island"
+      ],
+      "rewards": {
+        "bluefin_snapper": 3,
+        "emberscale_eel": 1
+      },
+      "duration_min": 25,
+      "company": "anglers_lodge"
+    },
+    {
+      "id": "al_megalodon",
+      "title": "Hunt the Megalodon",
+      "description": "Bait the great shark in open water and take its tooth.",
+      "target_types": [
+        "sea_fort",
+        "large_island"
+      ],
+      "rewards": {
+        "megalodon_tooth": 1
+      },
+      "duration_min": 45,
+      "company": "anglers_lodge"
+    },
+    {
+      "id": "bs_cursed_cargo",
+      "title": "Cursed Cargo",
+      "description": "Fetch a cursed chest from a mer grotto. The Society asks no questions.",
+      "target_types": [
+        "sunken_shrine",
+        "sunken_treasury"
+      ],
+      "rewards": {
+        "weeping_chest": 1,
+        "message_in_bottle": 1
+      },
+      "duration_min": 35,
+      "company": "barnacle_society"
+    },
+    {
+      "id": "bs_tavern_tale",
+      "title": "A Tavern Tale",
+      "description": "Chase a rumour heard at the tavern. It may end in rage, or in grog.",
+      "target_types": [
+        "large_island",
+        "small_island"
+      ],
+      "rewards": {
+        "wrath_chest": 1,
+        "sozzled_chest": 1,
+        "brass_spyglass": 1
+      },
+      "duration_min": 45,
+      "company": "barnacle_society"
+    }
+  ],
+  "bilge_rat_contracts": {
+    "label": "Bilge Rat Board",
+    "blurb": "Scrawled notes pinned to the tavern wall. A new trio every day at 00:00 UTC \u2014 anyone in the guild can take them.",
+    "rotation_hours": 24,
+    "offers_per_rotation": 3,
+    "pool": [
+      {
+        "id": "br_storm_chaser",
+        "title": "Storm Chaser",
+        "description": "Sail through the eye of the roaming storm and live to tell it.",
+        "goal": {
+          "kind": "enter_storm",
+          "min_intensity": 0.6
+        },
+        "reward_gold": 800,
+        "reward_items": {}
+      },
+      {
+        "id": "br_powder_monkey",
+        "title": "Powder Monkey",
+        "description": "Deliver three gunpowder kegs to any port without losing one.",
+        "goal": {
+          "kind": "sell_category",
+          "category": "keg",
+          "count": 3
+        },
+        "reward_gold": 600,
+        "reward_items": {}
+      },
+      {
+        "id": "br_ash_walker",
+        "title": "Ash Walker",
+        "description": "Make landfall on an island while its volcano erupts.",
+        "goal": {
+          "kind": "dock_while_erupting"
+        },
+        "reward_gold": 900,
+        "reward_items": {
+          "ashen_strongbox": 1
+        }
+      },
+      {
+        "id": "br_curse_breaker",
+        "title": "Curse Breaker",
+        "description": "Sell any cursed chest at a port.",
+        "goal": {
+          "kind": "sell_category",
+          "category": "cursed",
+          "count": 1
+        },
+        "reward_gold": 700,
+        "reward_items": {}
+      },
+      {
+        "id": "br_long_haul",
+        "title": "The Long Haul",
+        "description": "Complete a single voyage of 15 or more grid squares.",
+        "goal": {
+          "kind": "voyage_distance",
+          "squares": 15
+        },
+        "reward_gold": 500,
+        "reward_items": {
+          "crate_of_tea": 1
+        }
+      },
+      {
+        "id": "br_world_event",
+        "title": "Answer the Call",
+        "description": "Dock at the site of an active world event.",
+        "goal": {
+          "kind": "dock_at_event"
+        },
+        "reward_gold": 1000,
+        "reward_items": {}
+      },
+      {
+        "id": "br_full_hold",
+        "title": "Full Hold",
+        "description": "Arrive at port with every cargo slot full.",
+        "goal": {
+          "kind": "full_hold_arrival"
+        },
+        "reward_gold": 650,
+        "reward_items": {}
+      }
+    ]
+  },
+  "loot": {
+    "battered_coffer": {
+      "name": "Battered Coffer",
+      "category": "chest",
+      "value": [
+        180,
+        260
+      ],
+      "slots": 1,
+      "company": "coinmongers"
+    },
+    "sailors_strongbox": {
+      "name": "Sailor's Strongbox",
+      "category": "chest",
+      "value": [
+        380,
+        520
+      ],
+      "slots": 1,
+      "company": "coinmongers"
+    },
+    "captains_lockbox": {
+      "name": "Captain's Lockbox",
+      "category": "chest",
+      "value": [
+        900,
+        1300
+      ],
+      "slots": 1,
+      "company": "coinmongers"
+    },
+    "sovereigns_trove": {
+      "name": "Sovereign's Trove",
+      "category": "chest",
+      "value": [
+        2400,
+        3200
+      ],
+      "slots": 2,
+      "company": "coinmongers"
+    },
+    "ashen_strongbox": {
+      "name": "Ashen Strongbox",
+      "category": "chest",
+      "value": [
+        1400,
+        2100
+      ],
+      "slots": 1,
+      "hot": true,
+      "company": "coinmongers"
+    },
+    "deckhand_skull": {
+      "name": "Deckhand's Skull",
+      "category": "skull",
+      "value": [
+        150,
+        240
+      ],
+      "slots": 1,
+      "company": "lantern_brotherhood"
+    },
+    "bosun_skull": {
+      "name": "Bosun's Skull",
+      "category": "skull",
+      "value": [
+        420,
+        600
+      ],
+      "slots": 1,
+      "company": "lantern_brotherhood"
+    },
+    "warlord_skull": {
+      "name": "Warlord's Skull",
+      "category": "skull",
+      "value": [
+        1100,
+        1600
+      ],
+      "slots": 1,
+      "company": "lantern_brotherhood"
+    },
+    "bastion_skull": {
+      "name": "Bastion Lord's Skull",
+      "category": "skull",
+      "value": [
+        3000,
+        4200
+      ],
+      "slots": 1,
+      "company": "lantern_brotherhood"
+    },
+    "crate_of_tea": {
+      "name": "Crate of Fine Tea",
+      "category": "trade_good",
+      "value": [
+        200,
+        300
+      ],
+      "slots": 1,
+      "company": "chandlers_compact"
+    },
+    "crate_of_silk": {
+      "name": "Crate of Silk",
+      "category": "trade_good",
+      "value": [
+        320,
+        450
+      ],
+      "slots": 1,
+      "company": "chandlers_compact"
+    },
+    "crate_of_spice": {
+      "name": "Crate of Spice",
+      "category": "trade_good",
+      "value": [
+        260,
+        380
+      ],
+      "slots": 1,
+      "company": "chandlers_compact"
+    },
+    "sugar_sack": {
+      "name": "Sack of Cane Sugar",
+      "category": "trade_good",
+      "value": [
+        140,
+        210
+      ],
+      "slots": 1,
+      "company": "chandlers_compact"
+    },
+    "bluefin_snapper": {
+      "name": "Bluefin Snapper",
+      "category": "fish",
+      "value": [
+        90,
+        160
+      ],
+      "slots": 1,
+      "company": "anglers_lodge"
+    },
+    "emberscale_eel": {
+      "name": "Emberscale Eel",
+      "category": "fish",
+      "value": [
+        260,
+        420
+      ],
+      "slots": 1,
+      "company": "anglers_lodge"
+    },
+    "megalodon_tooth": {
+      "name": "Megalodon Tooth",
+      "category": "trophy",
+      "value": [
+        1800,
+        2600
+      ],
+      "slots": 1,
+      "company": "anglers_lodge"
+    },
+    "message_in_bottle": {
+      "name": "Message in a Bottle",
+      "category": "curio",
+      "value": [
+        60,
+        120
+      ],
+      "slots": 1,
+      "company": "barnacle_society"
+    },
+    "brass_spyglass": {
+      "name": "Tarnished Brass Spyglass",
+      "category": "curio",
+      "value": [
+        300,
+        500
+      ],
+      "slots": 1,
+      "company": "barnacle_society"
+    }
+  },
+  "kegs": {
+    "gunpowder_keg": {
+      "name": "Gunpowder Keg",
+      "category": "keg",
+      "value": [
+        400,
+        650
+      ],
+      "slots": 1,
+      "explosive": true,
+      "blast_damage": 350,
+      "lightning_strike_chance_per_check": 0.035,
+      "blurb": "Worth a fortune at port. Worth a crater in a thunderstorm.",
+      "company": "chandlers_compact"
+    },
+    "rum_cask": {
+      "name": "Cask of Black Rum",
+      "category": "keg",
+      "value": [
+        180,
+        260
+      ],
+      "slots": 1,
+      "explosive": false,
+      "company": "chandlers_compact"
+    }
+  },
+  "cursed_chests": {
+    "weeping_chest": {
+      "name": "Weeping Chest",
+      "category": "cursed",
+      "value": [
+        1200,
+        1700
+      ],
+      "slots": 1,
+      "curse": "sorrows",
+      "effect": {
+        "hull_drain_per_min": 4,
+        "speed_multiplier": 0.95
+      },
+      "blurb": "Cries salt water without end. Keep a bucket handy \u2014 the hull slowly floods.",
+      "company": "barnacle_society"
+    },
+    "wrath_chest": {
+      "name": "Wrath Chest",
+      "category": "cursed",
+      "value": [
+        1500,
+        2100
+      ],
+      "slots": 1,
+      "curse": "rage",
+      "effect": {
+        "fire_chance_per_check": 0.05,
+        "fire_damage": 60,
+        "ignites_kegs": true
+      },
+      "blurb": "Seethes with heat. Sparks fly \u2014 keep it far from the powder.",
+      "company": "barnacle_society"
+    },
+    "sozzled_chest": {
+      "name": "Sozzled Chest",
+      "category": "cursed",
+      "value": [
+        900,
+        1300
+      ],
+      "slots": 1,
+      "curse": "grogs",
+      "effect": {
+        "speed_multiplier": 0.9,
+        "helm_wobble_deg": 12
+      },
+      "blurb": "Whoever stands near it gets roaring drunk. The helm wanders.",
+      "company": "barnacle_society"
+    }
+  },
+  "hideout_upgrades": {
+    "tavern": {
+      "label": "Tavern",
+      "max_level": 5,
+      "base_cost": 2000,
+      "cost_growth": 2.2,
+      "blurb": "Better fences: +2% hideout sale price per level."
+    },
+    "drydock": {
+      "label": "Drydock",
+      "max_level": 5,
+      "base_cost": 2500,
+      "cost_growth": 2.2,
+      "blurb": "Reinforced hulls: +5% max hull per level."
+    },
+    "beacon": {
+      "label": "Rescue Beacon",
+      "max_level": 5,
+      "base_cost": 1500,
+      "cost_growth": 2.0,
+      "blurb": "+2 minutes of distress grace window per level."
+    },
+    "armory": {
+      "label": "Armory",
+      "max_level": 5,
+      "base_cost": 3000,
+      "cost_growth": 2.3,
+      "blurb": "Phase 4: heavier shot and more cannonballs."
+    },
+    "menagerie": {
+      "label": "Menagerie",
+      "max_level": 3,
+      "base_cost": 5000,
+      "cost_growth": 2.5,
+      "blurb": "Phase 4: house the crew's ship pets."
+    }
+  }
+}

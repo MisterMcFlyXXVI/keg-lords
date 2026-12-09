@@ -1,0 +1,199 @@
+{
+  "notes": "Wind multipliers scale hull speed by point of sail. relative wind angle 0 = dead downwind (tailwind), 90deg = beam reach (crosswind), 180deg = straight into the wind (headwind). Values between are interpolated. Sail pace minutes_per_square are the baseline at multiplier 1.0.",
+  "sail_paces": {
+    "full_billow": {
+      "label": "Full Billow",
+      "minutes_per_square": 1.5,
+      "storm_speed_penalty": 0.2,
+      "storm_hull_risk": 1.0
+    },
+    "half_sail": {
+      "label": "Half Sail",
+      "minutes_per_square": 3.5,
+      "storm_speed_penalty": 0.1,
+      "storm_hull_risk": 0.5
+    },
+    "reefed": {
+      "label": "Reefed",
+      "minutes_per_square": 7.0,
+      "storm_speed_penalty": 0.0,
+      "storm_hull_risk": 0.15
+    }
+  },
+  "ships": {
+    "sloop": {
+      "id": "sloop",
+      "name": "Sloop",
+      "crew": {
+        "min": 1,
+        "max": 2
+      },
+      "masts": 1,
+      "wind": {
+        "headwind": 0.86,
+        "crosswind": 1.0,
+        "tailwind": 1.04
+      },
+      "cargo_slots": 6,
+      "cannons": 2,
+      "hull_hp": 600,
+      "turn_rate": 1.0,
+      "price_gold": 0,
+      "blurb": "Nimble single-master. Claws upwind better than anything afloat."
+    },
+    "brigantine": {
+      "id": "brigantine",
+      "name": "Brigantine",
+      "crew": {
+        "min": 2,
+        "max": 3
+      },
+      "masts": 2,
+      "wind": {
+        "headwind": 0.72,
+        "crosswind": 1.1,
+        "tailwind": 1.14
+      },
+      "cargo_slots": 10,
+      "cannons": 4,
+      "hull_hp": 900,
+      "turn_rate": 0.8,
+      "price_gold": 25000,
+      "blurb": "The all-rounder. Loves a beam reach."
+    },
+    "galleon": {
+      "id": "galleon",
+      "name": "Galleon",
+      "crew": {
+        "min": 3,
+        "max": 4
+      },
+      "masts": 3,
+      "wind": {
+        "headwind": 0.55,
+        "crosswind": 0.98,
+        "tailwind": 1.28
+      },
+      "cargo_slots": 16,
+      "cannons": 8,
+      "hull_hp": 1400,
+      "turn_rate": 0.55,
+      "price_gold": 60000,
+      "blurb": "A floating fortress for the full crew. Unstoppable with the wind at her back."
+    }
+  },
+  "cosmetics": {
+    "hull": [
+      {
+        "id": "weathered_oak",
+        "name": "Weathered Oak"
+      },
+      {
+        "id": "tar_black",
+        "name": "Tar-Black Planking"
+      },
+      {
+        "id": "crimson_lacquer",
+        "name": "Crimson Lacquer"
+      },
+      {
+        "id": "barnacle_green",
+        "name": "Barnacle Green"
+      }
+    ],
+    "deck_fittings": [
+      {
+        "id": "brass_basic",
+        "name": "Tarnished Brass"
+      },
+      {
+        "id": "iron_rivets",
+        "name": "Black Iron Rivets"
+      },
+      {
+        "id": "gilded",
+        "name": "Gilded Fittings"
+      }
+    ],
+    "sails": [
+      {
+        "id": "patched_canvas",
+        "name": "Patched Canvas"
+      },
+      {
+        "id": "blood_red",
+        "name": "Blood-Red Sails"
+      },
+      {
+        "id": "midnight",
+        "name": "Midnight Sails"
+      },
+      {
+        "id": "striped_ochre",
+        "name": "Striped Ochre"
+      }
+    ],
+    "figurehead": [
+      {
+        "id": "none",
+        "name": "None"
+      },
+      {
+        "id": "mermaid",
+        "name": "Carved Mermaid"
+      },
+      {
+        "id": "kraken",
+        "name": "Coiled Kraken"
+      },
+      {
+        "id": "keg",
+        "name": "Golden Keg"
+      }
+    ],
+    "lantern_flame": [
+      {
+        "id": "amber",
+        "name": "Amber",
+        "color": "#ffb347"
+      },
+      {
+        "id": "emerald",
+        "name": "Emerald",
+        "color": "#5bd17a"
+      },
+      {
+        "id": "violet",
+        "name": "Violet",
+        "color": "#a678ff"
+      },
+      {
+        "id": "crimson",
+        "name": "Crimson",
+        "color": "#ff4a4a"
+      }
+    ],
+    "pet": [
+      {
+        "id": "",
+        "name": "No pet"
+      },
+      {
+        "id": "parrot",
+        "name": "Parrot"
+      },
+      {
+        "id": "monkey",
+        "name": "Capuchin"
+      },
+      {
+        "id": "cat",
+        "name": "Ship's Cat"
+      },
+      {
+        "id": "dog",
+        "name": "Sea Dog"
+      }
+    ]
+  }
+}
