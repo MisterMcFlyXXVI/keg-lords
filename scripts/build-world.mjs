@@ -104,6 +104,16 @@ function twinLobe(rnd, R, rot) {
 function octagon(R) {
   return Array.from({ length: 8 }, (_, i) => polar((i / 8) * TAU + Math.PI / 8, R).map(r1));
 }
+// L-shaped headland with a south-east sand spit (Daggerfang style).
+function lShape(R) {
+  const pts = [[-0.8, -0.8], [-0.1, -0.8], [-0.05, -0.15], [0.9, -0.15], [0.9, 0.45], [-0.05, 0.5], [-0.05, 0.85], [-0.8, 0.85]];
+  return pts.map(([x, z]) => [r1(x * R), r1(z * R)]);
+}
+// Squared island footprint for naval sea forts: four bevelled corners.
+function squareIsle(R) {
+  const pts = [[-1, -0.62], [-0.62, -1], [0.62, -1], [1, -0.62], [1, 0.62], [0.62, 1], [-0.62, 1], [-1, 0.62]];
+  return pts.map(([x, z]) => [r1(x * R), r1(z * R)]);
+}
 
 // ───────────────────────────── Location table (original names, fixed grid squares) ─────────────────────────────
 // [grid, id|null, name, type, archetype?]
@@ -114,20 +124,22 @@ const TABLE = [
   ['L-14', null, 'The Broken Crown Bastion', 'landmark', 'ruined_sea_fort'],
   ['K-9', 'uncharted_k9', 'Uncharted Islet (K-9)', 'uncharted', 'memorial'],
   // Outposts
-  ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost'], ['J-18', 'brasswick_landing', 'Plunderer\'s Outpost', 'outpost'],
-  ['Q-17', 'saltmarrow_port', 'Elder Spire Outpost', 'outpost'], ['R-8', 'grimtide_haven', 'Galleon\'s Rest', 'outpost'], ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost'],
-  ['V-17', 'ember_quay', 'Morrow\'s Crest Outpost', 'outpost'],
+  ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'horseshoe'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'crescent_south'],
+  ['J-18', 'brasswick_landing', 'Plunderer\'s Outpost', 'outpost', 'terraced_mountain'],
+  ['Q-17', 'saltmarrow_port', 'Elder Spire Outpost', 'outpost', 'twin_spires_outpost'], ['R-8', 'grimtide_haven', 'Galleon\'s Rest', 'outpost', 'galleon_perch'],
+  ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost', 'l_headland'],
+  ['V-17', 'ember_quay', 'Morrow\'s Crest Outpost', 'outpost', 'basalt_island'],
   // Seaposts
   ['B-7', null, 'The Barrel & Bell', 'seapost'], ['H-10', null, 'Gully\'s Goods', 'seapost'], ['F-17', null, 'Fathom Supply', 'seapost'],
   ['L-15', null, 'The Driftwood Exchange', 'seapost'], ['S-10', null, 'Quartermaster\'s Rest', 'seapost'], ['O-4', null, 'The Salted Ledger', 'seapost'],
   ['Y-12', null, 'Bilgewick\'s Wares', 'seapost'], ['U-20', null, 'Cinderbark Traders', 'seapost'],
   // Skeleton forts
-  ['C-6', null, 'Fort Gallowmere', 'fort'], ['I-8', null, 'Ironjaw Keep', 'fort'], ['E-14', null, 'Blackpowder Redoubt', 'fort'],
-  ['H-17', null, 'Gravelmaw Hold', 'fort'], ['O-17', null, 'Hookhand Keep', 'fort'], ['P-9', null, 'Fort Rattlebones', 'fort'],
-  ['L-6', null, 'Stormwatch Keep', 'fort'], ['P-5', null, 'Fort Tallowskull', 'fort'], ['Z-11', null, 'Ashfang Citadel', 'fort'],
+  ['C-6', null, 'Fort Gallowmere', 'fort', 'fort_hill'], ['I-8', null, 'Ironjaw Keep', 'fort', 'fort_hill'], ['E-14', null, 'Blackpowder Redoubt', 'fort', 'fort_hill'],
+  ['H-17', null, 'Gravelmaw Hold', 'fort', 'fort_hill'], ['O-17', null, 'Hookhand Keep', 'fort', 'fort_hill'], ['P-9', null, 'Fort Rattlebones', 'fort', 'fort_hill'],
+  ['L-6', null, 'Stormwatch Keep', 'fort', 'fort_hill'], ['P-5', null, 'Fort Tallowskull', 'fort', 'fort_hill'], ['Z-11', null, 'Ashfang Citadel', 'fort', 'fort_hill'],
   // Phantom sea forts
-  ['J-6', null, 'Brinewatch Bastion', 'sea_fort'], ['B-11', null, 'Greywake Bastion', 'sea_fort'], ['A-21', null, 'Mournwater Bastion', 'sea_fort'],
-  ['F-21', null, 'Gloamtide Bastion', 'sea_fort'], ['S-6', null, 'Drowned Crown Bastion', 'sea_fort'], ['P-14', null, 'Lantern Rock Bastion', 'sea_fort'],
+  ['J-6', null, 'Brinewatch Bastion', 'sea_fort', 'sea_platform'], ['B-11', null, 'Greywake Bastion', 'sea_fort', 'sea_platform'], ['A-21', null, 'Mournwater Bastion', 'sea_fort', 'sea_platform'],
+  ['F-21', null, 'Gloamtide Bastion', 'sea_fort', 'sea_platform'], ['S-6', null, 'Drowned Crown Bastion', 'sea_fort', 'sea_platform'], ['P-14', null, 'Lantern Rock Bastion', 'sea_fort', 'sea_platform'],
   // Large islands
   ['F-3', 'gullwing_bay', 'Crescent Lagoon', 'large_island', 'crescent_south'],
   ['C-4', 'saltpine_isle', 'Wanderers\' Refuge', 'large_island'],
@@ -215,18 +227,29 @@ function blueprintFor(loc, rnd) {
   const peaks = [], features = [];
   let coastline;
   let extraIslets = null;
+  let profile = null;
+  let rough = 1;
   const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
   const dock = (r = R) => { const [x, z] = polar(dockHeading, r * 0.92); return feature('dock', x, z, dockHeading); };
 
   switch (loc.archetype) {
-    case 'hideout': {
+    case 'hideout': { // twin sheer spires over a reef ring, catwalks high, crescent harbor below
       R = 430;
-      coastline = blob(rnd, R, { wobble: 0.6 });
-      peaks.push(peak(-110, -70, 210, 150), peak(110, -70, 210, 150), peak(0, 120, 60, 200));
-      features.push(feature('sea_spire', -110, -70, 0, { height: 260 }), feature('sea_spire', 110, -70, 0, { height: 260 }),
+      coastline = blob(rnd, R, { wobble: 0.5, pts: 28 });
+      peaks.push(peak(-110, -70, 225, 105), peak(110, -70, 225, 105), peak(0, 120, 60, 200));
+      const reefs = [];
+      for (let k = 0; k < 3; k++) {
+        const h = Math.PI * 0.08 + k * (TAU / 3);
+        const [cx, cz] = polar(h, R * 0.88);
+        reefs.push(blob(rnd, R * 0.15, { wobble: 1.3, pts: 10 }).map(([x, z]) => [r1(x + cx), r1(z + cz)]));
+      }
+      extraIslets = reefs;
+      features.push(feature('sea_spire', -110, -70, 0, { height: 280 }), feature('sea_spire', 110, -70, 0, { height: 280 }),
         feature('sky_bridge', 0, -70, Math.PI / 2, { span: 220 }), feature('tavern', 0, -70, Math.PI),
-        feature('arena_arch', 0, 40, Math.PI), feature('dock', 0, R * 0.92, Math.PI), feature('lantern_post', -60, 300, 0),
-        feature('lantern_post', 60, 300, 0));
+        feature('lantern_post', -110, -70, 0), feature('lantern_post', 110, -70, 0),
+        feature('arena_arch', 0, 40, Math.PI), feature('dock', 0, R * 0.92, Math.PI),
+        feature('lantern_post', -60, 300, 0), feature('lantern_post', 60, 300, 0));
+      profile = 'spires'; rough = 0.45;
       break;
     }
     case 'memorial': {
@@ -235,11 +258,14 @@ function blueprintFor(loc, rnd) {
       features.push(feature('memorial_statue', 0, -20, Math.PI), feature('palm_grove', 90, 60, 0), feature('dock', 0, R * 0.9, Math.PI));
       break;
     }
-    case 'chalice': { // dark fortress on a sheer rock, crowned by a chalice beacon
-      R = 280; coastline = crescent(rnd, R, Math.PI * 0.5, { gap: 0.45, inner: 0.42, innerShift: 0.3 });
-      peaks.push(peak(-90, 0, 190, 150));
-      features.push(feature('dark_fortress', -90, 0, Math.PI / 2, { radius: 110 }), feature('chalice_beacon', -90, -10, 0, { height: 240 }),
-        feature('dock', 130, 0, Math.PI / 2), feature('cave', -160, -110, -Math.PI / 2));
+    case 'chalice': { // twin jagged peaks split by a narrow channel, arch and red pavilion between them
+      R = 300;
+      coastline = crescent(rnd, R, Math.PI * 0.5, { gap: 0.16, inner: 0.18, innerShift: 0.0, pts: 34 });
+      peaks.push(peak(-R * 0.46, 0, 265, R * 0.27), peak(R * 0.46, 0, 245, R * 0.25));
+      features.push(feature('stone_arch', 0, 0, Math.PI / 2, { span: r1(R * 0.55), height: 190 }),
+        feature('chalice_beacon', 0, -R * 0.14, 0, { height: 230 }), feature('dark_fortress', -R * 0.46, 0, Math.PI / 2, { radius: r1(R * 0.24) }),
+        feature('tavern', 0, R * 0.16, Math.PI), feature('dock', R * 0.86, 0, Math.PI / 2), feature('cave', -R * 0.6, -R * 0.45, 0));
+      profile = 'spires'; rough = 1.15;
       break;
     }
     case 'ruined_sea_fort': {
@@ -272,18 +298,92 @@ function blueprintFor(loc, rnd) {
       features.push(feature('lagoon', 0, 0, 0, { radius: r1(R * 0.45), open: true }), feature('palm_grove', ...polar(Math.PI / 4, R * 0.62), 0));
       break;
     }
-    case 'crescent_south': { // sheltered south-facing crescent harbor
-      coastline = crescent(rnd, R, Math.PI, { gap: 0.55, inner: 0.52, innerShift: 0.28 });
-      peaks.push(peak(-R * 0.55, -R * 0.3, 150, 160), peak(R * 0.55, -R * 0.3, 120, 140), peak(0, -R * 0.75, 90, 110));
-      features.push(feature('harbor', 0, R * 0.25, Math.PI, { radius: r1(R * 0.45) }), feature('dock', 0, R * 0.05, Math.PI),
-        feature('smuggler_cave', -R * 0.6, R * 0.35, Math.PI), feature('palm_grove', R * 0.6, -R * 0.1, 0));
+    case 'crescent_south': { // low lush crescent wrapping a sheltered south lagoon
+      coastline = crescent(rnd, R, Math.PI, { gap: 0.6, inner: 0.5, innerShift: 0.3 });
+      peaks.push(peak(-R * 0.55, -R * 0.35, 95, 160), peak(R * 0.55, -R * 0.35, 80, 150), peak(0, -R * 0.75, 55, 110));
+      features.push(feature('tavern', 0, -R * 0.32, Math.PI), feature('dock', 0, R * 0.02, Math.PI),
+        feature('smuggler_cave', -R * 0.6, R * 0.3, Math.PI), feature('palm_grove', R * 0.55, R * 0.05, 0),
+        feature('palm_grove', -R * 0.55, -R * 0.1, 0), feature('merchant_stall', R * 0.3, -R * 0.35, 0));
+      rough = 0.45;
       break;
     }
-    case 'horseshoe': { // horseshoe bay opening east
-      const open = Math.PI / 2;
-      coastline = crescent(rnd, R, open, { gap: 0.7, inner: 0.5, innerShift: 0.0 });
-      peaks.push(peak(-R * 0.7, 0, 160, 170), peak(0, -R * 0.7, 110, 130), peak(0, R * 0.7, 100, 120));
-      features.push(feature('bay', R * 0.15, 0, open, { radius: r1(R * 0.48) }), feature('dock', R * 0.05, 0, open), feature('waterfall', -R * 0.6, -R * 0.3, open));
+    case 'horseshoe': { // broad white-sand horseshoe around a shallow bay, low central ridge
+      const open = Math.PI;
+      coastline = crescent(rnd, R, open, { gap: 0.78, inner: 0.46, innerShift: 0.0 });
+      peaks.push(peak(-R * 0.62, -R * 0.35, 70, 180), peak(R * 0.62, -R * 0.35, 62, 170), peak(0, -R * 0.72, 50, 150));
+      features.push(feature('tavern', 0, -R * 0.45, Math.PI), feature('dock', 0, R * 0.02, Math.PI),
+        feature('merchant_stall', R * 0.35, -R * 0.1, 0), feature('palm_grove', -R * 0.45, R * 0.05, 0),
+        feature('palm_grove', R * 0.15, -R * 0.3, 0));
+      rough = 0.35;
+      break;
+    }
+    case 'terraced_mountain': { // high steep terraced peak behind a wide southern beach
+      R = 380;
+      coastline = blob(rnd, R, { wobble: 1.0, elong: 1.12, pts: 22 });
+      peaks.push(peak(0, -R * 0.14, 460, R * 0.52), peak(0, R * 0.44, 140, R * 0.3), peak(-R * 0.44, R * 0.06, 220, R * 0.25));
+      features.push(feature('tavern', 0, -R * 0.34, Math.PI), feature('lookout', 0, -R * 0.08, 0),
+        feature('dock', 0, R * 0.88, Math.PI), feature('palm_grove', -R * 0.34, R * 0.58, 0),
+        feature('merchant_stall', R * 0.3, R * 0.3, 0), feature('cave', R * 0.5, -R * 0.2, 0));
+      profile = 'terrace'; rough = 0.7;
+      break;
+    }
+    case 'l_headland': { // L-shaped rocky headland and spit enclosing an eastern harbor
+      R = 340;
+      coastline = lShape(R);
+      peaks.push(peak(-R * 0.46, -R * 0.34, 230, R * 0.3), peak(-R * 0.5, R * 0.14, 190, R * 0.26), peak(R * 0.15, R * 0.5, 70, R * 0.28));
+      features.push(feature('harbor', R * 0.12, R * 0.12, Math.PI / 2, { radius: r1(R * 0.36) }),
+        feature('dock', R * 0.72, R * 0.28, Math.PI / 2), feature('tavern', -R * 0.46, -R * 0.12, Math.PI),
+        feature('merchant_stall', -R * 0.4, R * 0.2, 0), feature('palm_grove', R * 0.2, R * 0.62, 0));
+      rough = 0.55;
+      break;
+    }
+    case 'twin_spires_outpost': { // two narrow spires wired together high above a small dock
+      R = 330;
+      coastline = blob(rnd, R, { wobble: 0.5, pts: 20 });
+      peaks.push(peak(-R * 0.34, -R * 0.08, 230, R * 0.22), peak(R * 0.36, R * 0.08, 210, R * 0.2));
+      features.push(feature('sea_spire', -R * 0.34, -R * 0.08, 0, { height: 330 }), feature('sea_spire', R * 0.36, R * 0.08, 0, { height: 310 }),
+        feature('sky_bridge', 0, 0, Math.PI / 2, { span: r1(R * 0.72) }), feature('rope_bridge', 0, -R * 0.26, 0, { span: r1(R * 0.5) }),
+        feature('tavern', -R * 0.34, -R * 0.08, Math.PI), feature('dock', 0, R * 0.9, Math.PI), feature('lantern_post', -R * 0.2, R * 0.5, 0));
+      profile = 'spires'; rough = 0.5;
+      break;
+    }
+    case 'galleon_perch': { // jagged grey outcrop with a wrecked galleon hull perched on the ridge
+      R = 270;
+      coastline = blob(rnd, R, { wobble: 1.5, pts: 16 });
+      peaks.push(peak(0, 0, 340, R * 0.55), peak(R * 0.42, -R * 0.28, 210, R * 0.28));
+      features.push(feature('beached_galleon', 0, 0, Math.PI * 0.18, { length: 150 }), feature('lantern_post', -R * 0.24, R * 0.4, 0),
+        feature('palm_grove', R * 0.2, R * 0.5, 0), feature('dock', 0, R * 0.9, Math.PI));
+      profile = 'basalt'; rough = 1.25;
+      break;
+    }
+    case 'basalt_island': { // dark volcanic rock, glowing fissures, charred stone tavern
+      R = 330;
+      coastline = blob(rnd, R, { wobble: 1.35, pts: 18 });
+      peaks.push(peak(-R * 0.16, -R * 0.22, 320, R * 0.4), peak(R * 0.38, R * 0.18, 230, R * 0.28));
+      for (let i = 0; i < 3; i++) { const h = rnd() * TAU; const [x, z] = polar(h, R * 0.4); features.push(feature('lava_flow', x, z, h, { length: r1(R * 0.45) })); }
+      features.push(feature('caldera', 0, -R * 0.2, 0, { radius: r1(R * 0.16) }), feature('tavern', -R * 0.12, -R * 0.1, 0),
+        feature('lantern_post', R * 0.2, R * 0.06, 0), feature('geyser', R * 0.1, -R * 0.4, 0), feature('dock', 0, R * 0.9, Math.PI));
+      profile = 'basalt'; rough = 1.2;
+      break;
+    }
+    case 'fort_hill': { // steep ringed hill, palisade, flanking watchtowers, central keep
+      R = 300;
+      coastline = octagon(R);
+      peaks.push(peak(0, 0, 260, R * 0.85));
+      features.push(feature('fort_battlement', 0, 0, 0, { radius: r1(R * 0.66) }), feature('skull_tower', 0, -R * 0.18, 0),
+        feature('lookout', R * 0.52, R * 0.22, 0), feature('lookout', -R * 0.52, R * 0.18, 0),
+        feature('tavern', 0, R * 0.42, Math.PI), feature('dock', 0, R * 0.95, Math.PI));
+      profile = 'fort_hill'; rough = 0.3;
+      break;
+    }
+    case 'sea_platform': { // square naval bastion on stone foundations rising from shallow water
+      R = 120;
+      coastline = squareIsle(R);
+      peaks.push(peak(0, 0, 22, R * 1.2));
+      features.push(feature('fort_battlement', 0, 0, 0, { radius: r1(R * 0.9) }),
+        feature('lantern_tower', -R * 0.55, -R * 0.55, 0, { height: 150 }), feature('lantern_tower', R * 0.55, R * 0.55, 0, { height: 150 }),
+        feature('dock', 0, R * 1.05, Math.PI));
+      rough = 0.25;
       break;
     }
     case 'ring': { // ring lagoon with sea arches north & south
@@ -379,6 +479,8 @@ function blueprintFor(loc, rnd) {
   }
   const bp = { radius: r1(R), coastline, peaks, features };
   if (extraIslets) bp.islets = extraIslets;
+  if (profile) bp.profile = profile;
+  if (rough !== 1) bp.rough = rough;
   return bp;
 }
 
@@ -424,6 +526,7 @@ locations.sort((a, b) => a.row - b.row || a.col - b.col);
 const world = {
   meta: {
     title: 'Keg Lords Archipelago',
+    guild_name: "Keg Legend's Fortune",
     version: 1,
     grid: { columns: LETTERS.split(''), rows: N, cell_size: CELL },
     world_size: { x: N * CELL, z: N * CELL },

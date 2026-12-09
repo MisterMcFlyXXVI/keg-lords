@@ -67,7 +67,7 @@ export function detailCoastline(location, { segmentLength = 26, islet = -1 } = {
   // 2) perturb along normals with periodic fbm (closed loop -> seamless)
   const normals = outwardNormals(pts);
   const n = pts.length;
-  const amp = Math.min(60, R * 0.11);
+  const amp = Math.min(60, R * 0.11) * (location.blueprint.rough ?? 1);
   const period = Math.max(8, Math.round(n / 5));
   const out = pts.map(([x, z], i) => {
     const t = i / n;
@@ -99,6 +99,23 @@ export function heightAt(location, dx, dz) {
     if ((f.type === 'lagoon' || f.type === 'harbor' || f.type === 'bay' || f.type === 'canyon') && f.radius) {
       if (Math.hypot(dx - f.dx, dz - f.dz) < f.radius) return -1;
     }
+  }
+  // Per-archetype silhouette: terraced mesas, sheer spire bases, stepped fort rings, jagged basalt.
+  switch (location.blueprint.profile) {
+    case 'terrace':
+      if (h > 90) h = 90 + (Math.floor((h - 90) / 55) + 0.68) * 55;
+      break;
+    case 'spires':
+      h = h < 40 ? h * 0.8 : 40 + (h - 40) * 1.2;
+      break;
+    case 'fort_hill':
+      if (h > 30) h = 30 + Math.round((h - 30) / 30) * 30;
+      break;
+    case 'basalt':
+      h = h * 1.08 + Math.sin(dx * 0.055) * Math.cos(dz * 0.049) * 7;
+      break;
+    default:
+      break;
   }
   return h;
 }

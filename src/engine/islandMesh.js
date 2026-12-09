@@ -294,8 +294,9 @@ function featureMesh(loc, f, ctx) {
     }
     case 'tavern': {
       if (loc.type === 'guild_hideout') {
-        const t = hut(40, 30, 14, '#9a7a56', ROOF); t.position.y = 205; g.add(t); // tavern atop the spire bridge
-        g.add(box(3, 3, 0.4, glow('#ffcf7a'), -8, 212, -15.4), box(3, 3, 0.4, glow('#ffcf7a'), 8, 212, -15.4));
+        const t = hut(40, 30, 14, '#9a7a56', ROOF); t.position.y = 228; g.add(t); // tavern atop the spire bridge
+        g.add(box(3, 3, 0.4, glow('#ffcf7a'), -8, 234, -15.4), box(3, 3, 0.4, glow('#ffcf7a'), 8, 234, -15.4));
+        for (const sx of [-26, 26]) { const b = lanternPost('#ffcf7a', 8); b.position.set(sx, 226, -4); g.add(b); }
         g.position.y = -ctx.ground;
       } else {
         g.add(hut(30, 22, 12, '#a6845e', ROOF), box(3, 3, 0.4, glow('#ffcf7a'), 0, 7, -11.3), lanternPost('#ffb347', 9).translateX(18));
