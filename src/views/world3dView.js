@@ -509,7 +509,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     if (ui.station === 'bilge') {
       if (dy < -60 && dtm < 700) return bail();
       if (moved < 10) tapBilge(e);
-    }
+    } else if (moved < 10) tapDeck(e);
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
@@ -529,6 +529,18 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const res = inBattle() ? combat.plank() : plankBreach();
     if (res.ok) { sfx.thunk(); toast('Plank nailed over the breach.'); } else toast(res.reason || 'Can\'t patch that.', 'is-bad');
     renderPanels();
+  }
+  /** Tap the ship's bell on deck: ring it and play the metallic clang. */
+  function tapDeck(e) {
+    if (!shipObj?.bell) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(shipObj.bell, true)[0];
+    if (!hit) return;
+    shipObj.ring();
+    sfx.bell();
+    toast('The ship\'s bell rings out over the deck.');
   }
   function bail() {
     const crew = aboard();
@@ -962,7 +974,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
         br = Math.max(0, Math.min(5, Math.ceil(dmg * 5 - 0.15)));
         furl = isHost ? FURL[currentTrim()] ?? 1 : FURL[p.crew.voyage?.pace || p.crew.sail_pace] ?? 0.55;
       }
-      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl, anchored: !p.sailing });
+      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl, anchored: !p.sailing, hullFrac: clamp(1 - dmg, 0, 1) });
       if (isHost) e.obj.wheel.rotation.z += wrapAngle(ui.wheel - e.obj.wheel.rotation.z) * Math.min(1, dt * 9);
     }
 

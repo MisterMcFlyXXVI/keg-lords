@@ -60,7 +60,7 @@ const SILHOUETTE = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="ht
 
 const TOPIC_LABEL = {
   world_events: 'Any rumours?', lantern_flames: 'Lantern flames?', bilge_rat: "What's on the board?",
-  hideout_upgrades: 'How are the wings?', crew_milestones: 'How is the crew doing?', legend: 'Am I a Keg Legend yet?',
+  hideout_upgrades: 'How are the wings?', crew_milestones: 'How is the crew doing?', legend: `Am I a ${contractsData.meta.legend_title} yet?`,
   company: 'How do you rate me?', galley: 'Cooking tips?', emissary: 'Emissary flags?',
 };
 
@@ -98,7 +98,7 @@ function topicText(npc, topic) {
     }
     case 'legend': {
       const lp = legendProgress(c);
-      if (lp.isLegend) return 'The tally is complete. You are a Keg Legend. The ghostlight flames and Keg Legend set are yours to claim.';
+      if (lp.isLegend) return `The tally is complete. You are a ${contractsData.meta.legend_title}. The ghostlight flames and ${contractsData.meta.legend_title} set are yours to claim.`;
       return `The tally says: ${lp.rows.map((r) => `${r.name} ${r.level}/${r.required}`).join(', ')}. Reach level ${lp.required} with all three and return to me.`;
     }
     case 'company': {

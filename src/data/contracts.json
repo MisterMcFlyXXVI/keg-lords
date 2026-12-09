@@ -1,5 +1,9 @@
 {
   "notes": "Five trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file. Contracts with a landfall field open a shore mini-game (encounters.json -> shore.kinds) before the loot comes aboard.",
+  "meta": {
+    "bilge_rat_label": "Bilge Rat Board",
+    "legend_title": "Keg Legend"
+  },
   "payout_split": {
     "personal": 0.7,
     "guild": 0.3

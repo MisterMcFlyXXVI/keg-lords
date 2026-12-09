@@ -488,7 +488,7 @@ export function mountHud(root) {
     const tabs = [];
     if (rules) tabs.push(['sell', 'Sell Cargo'], ['contracts', 'Contracts']);
     if (docked && (contractsHere(c).length || eventBattlesAt(loc.id).length || SIEGE?.location_id === loc.id)) tabs.push(['search', 'Search Island']);
-    if (loc.type === 'guild_hideout') tabs.push(['board', 'Bilge Rat Board'], ['hideout', 'Hideout'], ['tavern', 'Tavern']);
+    if (loc.type === 'guild_hideout') tabs.push(['board', contractsData.meta.bilge_rat_label], ['hideout', 'Hideout'], ['tavern', 'Tavern']);
     if (!tabs.length) tabs.push(['search', 'Ashore']);
     if (!tabs.some(([id]) => id === tab)) tab = tabs[0][0];
     let body = '';
@@ -846,7 +846,7 @@ export function mountHud(root) {
     el.innerHTML = `
       <div class="card-stack">
         <section class="parchment-card">
-          <div class="port-head__kicker">Captain${lp.isLegend ? ' · Keg Legend' : ''}</div>
+          <div class="port-head__kicker">Captain${lp.isLegend ? ` · ${contractsData.meta.legend_title}` : ''}</div>
           <label class="field"><span>Name</span><input data-text="name" value="${esc(c.name)}" maxlength="24" autocomplete="off"/></label>
           <label class="field"><span>Ship name (painted on the stern)</span><input data-text="ship_name" value="${esc(c.ship_name)}" maxlength="22" autocomplete="off"/></label>
           <div class="split">
@@ -911,7 +911,7 @@ export function mountHud(root) {
           <button class="btn-brass" data-act="beach">Comb the beach (test loot)</button>
         </section>
         <section class="parchment-card">
-          <div class="port-head__kicker">Reputation · Keg Legend needs Lv ${lp.required} with ${lp.rows.length} companies</div>
+          <div class="port-head__kicker">Reputation · ${contractsData.meta.legend_title} needs Lv ${lp.required} with ${lp.rows.length} companies</div>
           <ul class="ledger">${Object.values(COMPANIES).map((co) => `<li><span class="dot" style="background:${co.color}"></span><span class="ledger__name">${esc(co.name)}<small>${esc(co.blurb)}</small></span><b>Lv ${reputationLevel(c.reputation[co.id])}${lp.rows.some((r) => r.id === co.id) ? ` / ${lp.required}` : ''}</b></li>`).join('')}</ul>
         </section>
         <button class="btn-link danger" data-act="reset">Reset local save</button>
