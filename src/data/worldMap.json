@@ -385,7 +385,7 @@
   },
   {
    "id": "gullwing_bay",
-   "name": "Sanctuary Cove",
+   "name": "Crescent Lagoon",
    "type": "large_island",
    "grid": "F-3",
    "col": 5,
@@ -858,7 +858,7 @@
   },
   {
    "id": "cutthroat_ridge",
-   "name": "Devil's Ridge",
+   "name": "Black Water Ridge",
    "type": "large_island",
    "grid": "Q-3",
    "col": 16,
@@ -1241,7 +1241,7 @@
   },
   {
    "id": "rumblecrag",
-   "name": "Cannonball Cove",
+   "name": "Marauder's Arch",
    "type": "large_island",
    "grid": "M-4",
    "col": 12,
@@ -2890,7 +2890,7 @@
   },
   {
    "id": "tallow_harbor",
-   "name": "Plunderer's Outpost",
+   "name": "Sanctuary Cove",
    "type": "outpost",
    "grid": "F-7",
    "col": 5,
@@ -3031,7 +3031,7 @@
   },
   {
    "id": "thornwater_isle",
-   "name": "Thornwater Isle",
+   "name": "Fetcher's Rest",
    "type": "large_island",
    "grid": "P-7",
    "col": 15,
@@ -3667,7 +3667,7 @@
   },
   {
    "id": "grimtide_haven",
-   "name": "Gilded Sands Outpost",
+   "name": "Galleon's Rest",
    "type": "outpost",
    "grid": "R-8",
    "col": 17,
@@ -3808,7 +3808,7 @@
   },
   {
    "id": "horseshoe_key",
-   "name": "Galleon's Rest",
+   "name": "Smuggler's Bay",
    "type": "large_island",
    "grid": "B-9",
    "col": 1,
@@ -4449,7 +4449,7 @@
   },
   {
    "id": "port_halyard",
-   "name": "Elder Spire Outpost",
+   "name": "Gilded Sands Outpost",
    "type": "outpost",
    "grid": "D-10",
    "col": 3,
@@ -4590,7 +4590,7 @@
   },
   {
    "id": "parrots_perch",
-   "name": "Parrot's Perch",
+   "name": "Cannonball Cove",
    "type": "large_island",
    "grid": "G-10",
    "col": 6,
@@ -5320,7 +5320,7 @@
   },
   {
    "id": "guild_arena_k11",
-   "name": "The Twin Spire Tavern",
+   "name": "The Glorious Sea Dog Tavern",
    "type": "guild_hideout",
    "grid": "K-11",
    "col": 10,
@@ -5500,7 +5500,7 @@
   },
   {
    "id": "copperhead_isle",
-   "name": "Copperhead Isle",
+   "name": "Cursed Hollow",
    "type": "large_island",
    "grid": "O-11",
    "col": 14,
@@ -6650,7 +6650,7 @@
   },
   {
    "id": "hangmans_hook",
-   "name": "Smugglers' Haven",
+   "name": "The Sunken Grove",
    "type": "large_island",
    "grid": "V-12",
    "col": 21,
@@ -8309,7 +8309,7 @@
   },
   {
    "id": "cleavers_gorge",
-   "name": "Cleaver's Gorge",
+   "name": "Cutlass Canyon",
    "type": "large_island",
    "grid": "G-16",
    "col": 6,
@@ -8592,7 +8592,7 @@
   },
   {
    "id": "old_tortoise",
-   "name": "Old Tortoise",
+   "name": "Shark Bait Cove",
    "type": "large_island",
    "grid": "K-16",
    "col": 10,
@@ -9170,7 +9170,7 @@
   },
   {
    "id": "fernback_island",
-   "name": "Fernback Island",
+   "name": "Lookout Point",
    "type": "large_island",
    "grid": "E-17",
    "col": 4,
@@ -9765,7 +9765,7 @@
   },
   {
    "id": "saltmarrow_port",
-   "name": "Morrow's Crest Outpost",
+   "name": "Elder Spire Outpost",
    "type": "outpost",
    "grid": "Q-17",
    "col": 16,
@@ -9906,7 +9906,7 @@
   },
   {
    "id": "ember_quay",
-   "name": "Ember Quay",
+   "name": "Morrow's Crest Outpost",
    "type": "outpost",
    "grid": "V-17",
    "col": 21,
@@ -10144,7 +10144,7 @@
   },
   {
    "id": "brasswick_landing",
-   "name": "Brasswick Landing",
+   "name": "Plunderer's Outpost",
    "type": "outpost",
    "grid": "J-18",
    "col": 9,
@@ -11059,7 +11059,7 @@
   },
   {
    "id": "sulfur_spine",
-   "name": "Sulfur Spine",
+   "name": "Devil's Thirst",
    "type": "large_island",
    "grid": "P-19",
    "col": 15,
@@ -11328,7 +11328,7 @@
   },
   {
    "id": "ringwater_atoll",
-   "name": "Crescent Lagoon",
+   "name": "Smugglers' Haven",
    "type": "large_island",
    "grid": "L-20",
    "col": 11,
