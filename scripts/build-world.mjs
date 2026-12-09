@@ -124,7 +124,7 @@ const TABLE = [
   ['L-14', null, 'The Broken Crown Bastion', 'landmark', 'ruined_sea_fort'],
   ['K-9', 'uncharted_k9', 'Uncharted Islet (K-9)', 'uncharted', 'memorial'],
   // Outposts
-  ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'horseshoe'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'crescent_south'],
+  ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'horseshoe'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'sanctuary_cove'],
   ['J-18', 'brasswick_landing', 'Plunderer\'s Outpost', 'outpost', 'terraced_mountain'],
   ['Q-17', 'saltmarrow_port', 'Elder Spire Outpost', 'outpost', 'twin_spires_outpost'], ['R-8', 'grimtide_haven', 'Galleon\'s Rest', 'outpost', 'galleon_perch'],
   ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost', 'l_headland'],
@@ -433,6 +433,46 @@ function blueprintFor(loc, rnd) {
       features.push(feature('rope_bridge', 0, 0, rot, { span: r1(R * 0.9) }), feature('waterfall', 0, R * 0.1, rot + Math.PI),
         feature('lookout', ax * 0.9, az * 0.9, 0), feature('palm_grove', -ax * 0.8, -az * 0.8, 0), feature('cave', 0, -R * 0.2, 0), dock());
       rough = 1.05;
+      break;
+    }
+    case 'sanctuary_cove': { // hand-traced from the Sanctuary Cove chart: broad main island, north arm, seven islets
+      R = 400;
+      const k = R / 280, cx = 705, cz = 525;
+      const P = ([x, z]) => [r1((x - cx) * k), r1((z - cz) * k)];
+      const tr = (pts) => pts.map(P);
+      coastline = tr([[560, 340], [620, 360], [660, 350], [720, 345], [760, 320], [800, 300], [870, 295], [930, 305],
+        [970, 330], [985, 380], [960, 420], [915, 440], [870, 455], [855, 500], [895, 530], [935, 565], [950, 620],
+        [940, 670], [910, 710], [860, 725], [820, 740], [770, 750], [720, 755], [670, 740], [620, 755], [570, 750],
+        [520, 735], [480, 705], [445, 660], [425, 610], [425, 560], [445, 510], [480, 475], [520, 455], [550, 420], [560, 380]]);
+      extraIslets = [
+        tr([[520, 150], [565, 128], [615, 120], [655, 140], [688, 168], [692, 208], [662, 244], [612, 255], [560, 250], [522, 225], [502, 190]]),
+        tr([[578, 248], [612, 232], [646, 238], [650, 262], [616, 274], [582, 268]]),
+        tr([[900, 88], [950, 92], [992, 112], [1010, 150], [990, 182], [950, 186], [912, 168], [890, 130]]),
+        tr([[898, 822], [950, 802], [1000, 816], [1034, 850], [1040, 900], [1008, 936], [958, 944], [918, 918], [894, 878]]),
+        tr([[1058, 452], [1098, 456], [1112, 482], [1090, 502], [1056, 490]]),
+        tr([[520, 955], [568, 958], [600, 984], [588, 1020], [548, 1030], [515, 1010]]),
+        tr([[215, 585], [255, 575], [292, 600], [285, 640], [248, 662], [214, 646]]),
+        tr([[1078, 602], [1120, 596], [1150, 620], [1142, 662], [1100, 670], [1076, 646]]),
+      ];
+      peaks.push(peak(...P([570, 588]), 130, 132), peak(...P([722, 578]), 26, 90),
+        peak(...P([866, 372]), 34, 110), peak(...P([618, 690]), 18, 80));
+      features.push(
+        feature('tavern', ...P([722, 578]), Math.PI), feature('shipwright', ...P([800, 652]), 0.4),
+        feature('merchant_stall', ...P([762, 700]), 0.2), feature('lookout', ...P([866, 372]), 0),
+        feature('lookout', ...P([966, 860]), 0), feature('lantern_post', ...P([1010, 470]), 0),
+        feature('boulder', ...P([570, 588]), 0, { radius: 78 }), feature('boulder', ...P([658, 700]), 0, { radius: 30 }),
+        feature('boulder', ...P([498, 662]), 0, { radius: 26 }), feature('boulder', ...P([834, 556]), 0, { radius: 22 }),
+        feature('boulder', ...P([950, 134]), 0, { radius: 34 }), feature('boulder', ...P([968, 862]), 0, { radius: 26 }),
+        feature('boulder', ...P([252, 620]), 0, { radius: 30 }), feature('boulder', ...P([1116, 632]), 0, { radius: 36 }),
+        feature('dock', ...P([600, 815]), Math.PI), feature('dock', ...P([248, 672]), Math.PI),
+        feature('dock', ...P([978, 902]), Math.PI), feature('dock', ...P([1086, 506]), Math.PI),
+        feature('wood_bridge', ...P([578, 300]), 0, { length: 150 }), feature('wood_bridge', ...P([935, 806]), 1.25, { length: 130 }),
+        feature('wood_bridge', ...P([1016, 514]), 1.95, { length: 150 }), feature('wood_bridge', ...P([760, 748]), Math.PI / 2, { length: 90 }),
+        feature('palm_grove', ...P([580, 190]), 0), feature('palm_grove', ...P([965, 875]), 0),
+        feature('palm_grove', ...P([600, 420]), 0), feature('palm_grove', ...P([790, 610]), 0),
+        feature('lantern_post', ...P([700, 780]), 0),
+      );
+      rough = 0.25;
       break;
     }
     case 'crescent_harbor': { // tight C enclosing a deep harbor, high west horn, low east spit

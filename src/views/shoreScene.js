@@ -1016,6 +1016,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   const api = {
     renderer,
     get debugScene() { return scn; },
+    get debugCam() { return cam; },
     setMode(m) {
       mode = m;
       if (m === 'island' && !I.scene) buildIslandScene(api.rot || 0);

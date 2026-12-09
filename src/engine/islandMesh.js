@@ -310,6 +310,19 @@ function featureMesh(loc, f, ctx) {
       break;
     }
     case 'dock': g.add(dock(R > 400 ? 90 : 60)); g.position.y = -ctx.ground; break;
+    case 'wood_bridge': { // low plank walkway linking islets across the shallows
+      const len = f.length || 120, n = Math.max(4, Math.round(len / 11));
+      for (let i = 0; i < n; i++) g.add(box(9, 1, len / n + 0.6, mat(i % 2 ? WOOD : '#8e6a44'), 0, 0.8, -len / 2 + (i + 0.5) * (len / n)));
+      for (let i = 0; i <= 3; i++) { const z = -len / 2 + (i / 3) * len; for (const x of [-4.6, 4.6]) g.add(box(1.2, 7, 1.2, mat(DWOOD), x, -1.2, z)); }
+      g.position.y = -ctx.ground + 1.6;
+      break;
+    }
+    case 'boulder': { // rounded low-poly granite mass
+      const r = f.radius || 22;
+      const b = mesh(new THREE.IcosahedronGeometry(r, 1), mat(f.color || '#b9b0a0'), 0, r * 0.45, 0);
+      b.scale.set(1.1, 0.72, 0.95); b.rotation.y = rnd() * 3; g.add(b);
+      break;
+    }
     case 'lantern_post': g.add(lanternPost(ctx.flameColor || '#ffb347', 14)); break;
     case 'memorial_statue': {
       g.add(box(18, 8, 18, mat(STONE), 0, 4, 0), box(14, 3, 14, mat('#a49a88'), 0, 9.5, 0));
