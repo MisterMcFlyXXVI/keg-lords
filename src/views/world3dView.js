@@ -6,6 +6,8 @@
 //   • flotsam, wrecks and circling gulls
 //   • the player's ship with all four cosmetic slots, pet, lanterns and physical deck cargo
 //   • four camera stations (Helm / Cannons / Below Deck / Crow's Nest) with 0.4 s glides
+//   • Phase 3: guildmates' customised ships sailing live within 6,000 units, boarding a
+//     crewmate's ship (your stations then work on THEIR vessel as assists), floating wrecks
 // All gameplay effects go through core modules; this file is presentation + input only.
 
 import * as THREE from 'three';
@@ -13,22 +15,25 @@ import worldMap from '../data/worldMap.json';
 import npcsData from '../data/npcs.json';
 import { getCaptain, getGuild, getActiveVoyage } from '../core/state.js';
 import { getWeatherSnapshot, getWorldEvents, relativeWindAngle, pointOfSail } from '../core/weather.js';
-import { headingToCompass, remainingWaypoints, SHIPS } from '../core/navigation.js';
+import { headingToCompass, SHIPS } from '../core/navigation.js';
 import {
-  currentPosition, getVoyageStatus, startVoyage, dropAnchor, setPace, predictKegStrikes, findPet, petPerk, COMPANIES,
+  currentPosition, getVoyageStatus, setPace, predictKegStrikes, findPet, petPerk, COMPANIES,
+  steerVoyage, boardCrewmate, returnToMyShip, salvageWreck,
 } from '../core/voyageEngine.js';
+import * as crewSync from '../core/crewSync.js';
 import {
   equippedLook, flameColor, AMMO, FOODS, breachCount, plankBreach, bailBucket,
-  dropKegOverStern, fireCannon, flotsamNear, harpoonFlotsam, sendFlare, startCooking, eatFood, cookState,
+  dropKegOverStern, fireCannon, flotsamNear, harpoonFlotsam, sendFlare, startCooking, eatFood, cookState, spendSupply,
 } from '../core/shipyard.js';
 import { buildShip } from '../engine/shipMesh.js';
 import { buildIsland } from '../engine/islandMesh.js';
 import { mat, glow, box, cyl, cone, ball, mesh, disposeTree } from '../engine/lowpoly.js';
 import * as sfx from '../engine/sfx.js';
-import { clamp, lerp, wrapAngle, dist, worldToGrid, WORLD, CELL } from '../core/mathUtil.js';
+import { clamp, lerp, wrapAngle, dist, worldToGrid, CELL } from '../core/mathUtil.js';
 
 const LOAD_RADIUS = 5500;
 const UNLOAD_RADIUS = 6800;
+const CREW_SIGHT = 6000;
 const GLIDE = 0.4;
 const STATIONS = [
   { id: 'helm', label: 'Helm' },
@@ -155,6 +160,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     <div class="deck3d__hud">
       <div class="deck3d__top">
         <div class="deck3d__chip" data-ref="where"></div>
+        <button class="deck3d__chip deck3d__btn deck3d__btn--home" data-act="disembark" hidden>⛵ My ship</button>
         <button class="deck3d__chip deck3d__btn" data-act="retro" aria-pressed="false">Retro px</button>
         <button class="deck3d__chip deck3d__btn" data-act="mute">Sound on</button>
       </div>
@@ -189,6 +195,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
         <input type="range" class="spy-zoom" data-ref="zoom" min="1" max="8" step="0.1" value="1" aria-label="Spyglass zoom">
         <div class="deck3d__row deck3d__row--nest">
           <button class="btn-oak" data-act="harpoon" disabled>Harpoon</button>
+          <button class="btn-brass btn-brass--go" data-act="board" hidden>Board</button>
           <button class="btn-brass btn-brass--danger" data-act="flare">Flare</button>
         </div>
       </div>
@@ -231,7 +238,12 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   const flots = new Map();
   const projectiles = [];
   const fx = [];
-  let shipObj = null, shipSig = '';
+  const fleet = new Map(); // 'me' | crewmate captain id → { obj, sig, yaw, label }
+  let shipObj = null;       // the ship the camera stations are on (yours, or the crewmate's you boarded)
+  let hostKey = 'me';
+  let hostCrew = null;      // crewmate row while aboard their ship
+  const aboard = () => (hostKey !== 'me' ? hostCrew : null);
+  const assistAt = {};
 
   // control state
   const ui = {
@@ -251,25 +263,69 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   const ro = new ResizeObserver(resize);
   ro.observe(container);
 
-  // ───────── ship (rebuilt when its look or cargo changes) ─────────
-  function syncShip() {
-    const c = getCaptain();
-    const pet = c.pet ? findPet(c.pet) : null;
-    const sig = JSON.stringify([c.active_ship_type, c.ship_cosmetics, c.lantern_flame, c.pet, c.emissary_flag, c.ship_name, c.deck_cargo.map((i) => i.uid)]);
-    if (sig === shipSig) return;
-    shipSig = sig;
-    if (shipObj) { scene.remove(shipObj.group); disposeTree(shipObj.group); }
-    shipObj = buildShip({
-      type: c.active_ship_type,
-      look: equippedLook(c),
-      shipName: c.ship_name,
-      flameColor: flameColor(c),
-      emissaryColor: c.emissary_flag ? COMPANIES[c.emissary_flag]?.color : null,
+  // ───────── ships: yours + live guildmates (rebuilt when their look or cargo changes) ─────────
+  function nameTag(text, color = '#ffe2a0') {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48;
+    const x = cv.getContext('2d');
+    x.fillStyle = 'rgba(26,16,8,.75)'; x.fillRect(0, 0, 256, 48);
+    x.fillStyle = color; x.font = "bold 26px Georgia, serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text.slice(0, 20), 128, 25, 240);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false }));
+    sp.scale.set(26, 4.9, 1); sp.renderOrder = 20;
+    return sp;
+  }
+  function shipFor(key, cap, cargo, label) {
+    const sig = JSON.stringify([cap.active_ship_type, cap.ship_cosmetics, cap.lantern_flame, cap.pet, cap.emissary_flag, cap.ship_name, cargo.map((i) => i.uid || i.def_id), label]);
+    let e = fleet.get(key);
+    if (e && e.sig === sig) return e;
+    if (e) { scene.remove(e.obj.group); disposeTree(e.obj.group); }
+    const pet = cap.pet ? findPet(cap.pet) : null;
+    const type = SHIPS[cap.active_ship_type] ? cap.active_ship_type : 'sloop';
+    const obj = buildShip({
+      type,
+      look: equippedLook({ ...cap, ship_cosmetics: cap.ship_cosmetics || {} }),
+      shipName: cap.ship_name,
+      flameColor: flameColor(cap),
+      emissaryColor: cap.emissary_flag ? COMPANIES[cap.emissary_flag]?.color : null,
       pet: pet ? { species: pet.species, breed: pet.breed, colors: pet.colors, special: pet.special } : null,
-      cargo: c.deck_cargo,
-      cannons: SHIPS[c.active_ship_type].cannons,
+      cargo,
+      cannons: SHIPS[type].cannons,
     });
-    scene.add(shipObj.group);
+    if (label) { const tag = nameTag(label); tag.position.set(0, obj.dims.masts[0].h + 12, 0); obj.group.add(tag); }
+    scene.add(obj.group);
+    e = { obj, sig, yaw: e?.yaw ?? null };
+    fleet.set(key, e);
+    return e;
+  }
+  const hullFrac = (cap) => (cap.hull_hp == null ? 1 : clamp(cap.hull_hp / (SHIPS[cap.active_ship_type]?.hull_hp || 600), 0, 1));
+
+  /** Decide who's visible and which ship hosts the camera. Returns poses keyed like `fleet`. */
+  function syncFleet(now) {
+    const me = getCaptain();
+    const myPose = currentPosition();
+    if (myPose.heading == null) myPose.heading = me.position.heading || 0;
+    const crew = crewSync.getCrewmates(now);
+    const boardId = crewSync.getBoarding();
+    const host = boardId ? crew.find((c) => c.id === boardId) : null;
+    const newKey = host ? host.id : 'me';
+    if (newKey !== hostKey && shipObj) { ui.glideFrom = { pos: camera.position.clone(), look: camLook.clone() }; ui.glideT = 0; ui.cooking?.mesh?.parent?.remove(ui.cooking.mesh); ui.cooking = null; }
+    hostKey = newKey; hostCrew = host || null;
+    const hostPose = host ? { x: host.x, z: host.z, heading: host.heading } : myPose;
+    const poses = new Map();
+    const seen = new Set(['me']);
+    shipFor('me', me, me.deck_cargo, host ? `${me.ship_name} (yours)` : null);
+    poses.set('me', { ...myPose, docked: !!me.docked_at, frac: null, sailing: !!getActiveVoyage() && getActiveVoyage().status === 'sailing' });
+    for (const c of crew) {
+      if (c.id !== hostKey && dist(c.x, c.z, hostPose.x, hostPose.z) > CREW_SIGHT) continue;
+      seen.add(c.id);
+      const label = c.id === hostKey ? null : `${c.name}${c.distress ? ' · SOS!' : ''}`;
+      shipFor(c.id, c, c.cargo, label);
+      poses.set(c.id, { x: c.x, z: c.z, heading: c.heading, docked: !!c.docked_at && !c.sailing, frac: hullFrac(c), sailing: c.sailing, crew: c });
+    }
+    for (const [k, e] of fleet) if (!seen.has(k)) { scene.remove(e.obj.group); disposeTree(e.obj.group); fleet.delete(k); }
+    shipObj = fleet.get(hostKey).obj;
+    return { poses, hostPose };
   }
 
   // ───────── islands ─────────
@@ -331,6 +387,13 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   function syncFlotsam(x, z, now) {
     const list = flotsamNear(x, z, LOAD_RADIUS, now);
     const keys = new Set(list.map((f) => f.key));
+    for (const w of crewSync.getWrecks(now)) {
+      if (dist(w.x, w.z, x, z) > LOAD_RADIUS) continue;
+      const mins = Math.max(0, Math.round((new Date(w.expires_at).getTime() - now) / 60000));
+      list.push({ key: `wk:${w.id}`, x: w.x, z: w.z, wreck: true, wreckRow: w, d: dist(w.x, w.z, x, z),
+        entry: { kind: 'loot', name: `${w.dropped_by_name}'s wreck · ${w.loot.length} item${w.loot.length === 1 ? '' : 's'} · sinks in ${mins} min` } });
+      keys.add(`wk:${w.id}`);
+    }
     for (const [k, o] of flots) if (!keys.has(k)) { scene.remove(o.group); disposeTree(o.group); flots.delete(k); }
     for (const f of list) {
       if (flots.has(f.key)) { flots.get(f.key).f = f; continue; }
@@ -451,11 +514,24 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(shipObj.breaches.filter((b) => b.visible), true)[0];
     if (!hit) return;
+    if (aboard()) {
+      if (!spendSupply('planks', 1)) return toast('You are out of planks.', 'is-bad');
+      sfx.thunk();
+      helpCrew('plank').then((r) => r.ok && toast(`Plank nailed on ${aboard()?.name || 'their'} hull. Savior's Multiplier earned!`));
+      return renderPanels();
+    }
     const res = plankBreach();
     if (res.ok) { sfx.thunk(); toast('Plank nailed over the breach.'); } else toast(res.reason || 'Can\'t patch that.', 'is-bad');
     renderPanels();
   }
   function bail() {
+    const crew = aboard();
+    if (crew) {
+      if (hullFrac(crew) >= 1) return toast('Their bilge is dry.', 'is-bad');
+      sfx.splash(); spawnSplash(shipObj.group.localToWorld(new THREE.Vector3(shipObj.dims.W * 0.6, 1, 0)), '#bfe8ff');
+      helpCrew('bail', {}, 1500);
+      return;
+    }
     const res = bailBucket();
     if (res.ok) { sfx.splash(); spawnSplash(shipObj.group.localToWorld(new THREE.Vector3(shipObj.dims.W * 0.6, 1, 0)), '#bfe8ff'); }
     else toast(res.reason, 'is-bad');
@@ -485,34 +561,46 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   wheelEl.addEventListener('pointerup', () => (wheelDrag = null));
   wheelEl.addEventListener('pointercancel', () => (wheelDrag = null));
 
-  function setCourse() {
-    const c = getCaptain();
-    const v = getActiveVoyage();
-    if (v && v.status !== 'sailing') return toast('Sort out the hull before steering!', 'is-bad');
+  async function setCourse() {
     const h = lastPose.heading + ui.steer;
-    const pace = v?.pace || ui.sailPace;
-    let rest = [];
-    if (v) {
-      const pos = currentPosition();
-      rest = remainingWaypoints(v.waypoints, pos.leg || 1);
-      dropAnchor();
+    const crew = aboard();
+    if (crew) {
+      const r = await crewSync.assist('steer', { heading: h });
+      toast(r.ok ? `You swung ${crew.name}'s helm to ${headingToCompass(h)}.` : r.reason, r.ok ? '' : 'is-bad');
+    } else {
+      const r = steerVoyage(h, ui.sailPace);
+      toast(r.ok ? `Helm over! Bearing ${headingToCompass(h)}${r.resumed ? ', then back on the plotted course' : ''}.` : r.reason, r.ok ? '' : 'is-bad');
     }
-    const p = getCaptain().position;
-    const ahead = { x: clamp(p.x + Math.sin(h) * 2200, 200, WORLD - 200), z: clamp(p.z - Math.cos(h) * 2200, 200, WORLD - 200) };
-    try {
-      startVoyage({ waypoints: [ahead, ...rest], pace });
-      toast(`Helm over! Bearing ${headingToCompass(h)}${rest.length ? ', then back on the plotted course' : ''}.`);
-    } catch (err) { toast(err.message, 'is-bad'); }
     ui.wheel = 0; ui.steer = 0; wheelEl.style.transform = '';
     $('[data-act="set-course"]').hidden = true;
-    void c;
+  }
+
+  /** Assists that would spam the crew queue are throttled (bailing, cannon practice). */
+  async function helpCrew(kind, payload = {}, everyMs = 0) {
+    const now = Date.now();
+    if (everyMs && now - (assistAt[kind] || 0) < everyMs) return { ok: true, throttled: true };
+    assistAt[kind] = now;
+    const r = await crewSync.assist(kind, payload);
+    if (!r.ok) toast(r.reason, 'is-bad');
+    return r;
   }
 
   // ───────── sail trim: raise sails to see under them (and set the voyage pace) ─────────
   const FURL = { full_billow: 1, half_sail: 0.55, reefed: 0.18 };
   ui.sailPace = localStorage.getItem('keglords.sailTrim') || 'half_sail';
-  function currentTrim() { return getActiveVoyage()?.pace || ui.sailPace; }
+  function currentTrim() {
+    const crew = aboard();
+    if (crew) return ui.hostTrim || crew.voyage?.pace || crew.sail_pace || 'half_sail';
+    return getActiveVoyage()?.pace || ui.sailPace;
+  }
   function trimSails(pace) {
+    const crew = aboard();
+    if (crew) {
+      ui.hostTrim = pace;
+      helpCrew('trim', { pace }).then((r) => r.ok && toast(`You trimmed ${crew.name}'s sails.`));
+      setTimeout(() => (ui.hostTrim = null), 15_000);
+      return renderTrim();
+    }
     ui.sailPace = pace;
     localStorage.setItem('keglords.sailTrim', pace);
     const v = getActiveVoyage();
@@ -526,8 +614,14 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
 
   // ───────── actions ─────────
   function kegDrop() {
-    const r = dropKegOverStern();
-    if (!r.ok) return toast(r.reason, 'is-bad');
+    const crew = aboard();
+    if (crew) {
+      if (!crew.cargo.some((i) => i.explosive)) return toast('No powder kegs on their deck.', 'is-bad');
+      helpCrew('keg_drop');
+    } else {
+      const r = dropKegOverStern();
+      if (!r.ok) return toast(r.reason, 'is-bad');
+    }
     const p = shipObj.group.localToWorld(shipObj.stern.clone().add(new THREE.Vector3(0, 0, 4)));
     const keg = cyl(0.8, 0.8, 1.7, mat('#3a2416'), 0, 0, 0, 8);
     keg.position.copy(p); scene.add(keg);
@@ -547,17 +641,32 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     ballMesh.position.copy(muzzle);
     scene.add(ballMesh);
     projectiles.push({ mesh: ballMesh, vel: v, life: 0, trail: r.ammo.trail, color: r.ammo.color });
+    if (aboard()) helpCrew('cannon', { ammo: ui.ammo }, 20_000);
     sfx.boom();
     spawnSplash(muzzle, '#d8d0c0', 10, 4);
     navigator.vibrate?.(30);
     renderPanels();
   }
-  function harpoon() {
+  async function harpoon() {
     const f = spyTarget?.flot;
     if (!f) return;
+    if (f.wreckRow) {
+      const r = await salvageWreck(f.wreckRow);
+      if (r.ok) { sfx.thunk(); toast(`Salvaged ${r.loaded} item${r.loaded === 1 ? '' : 's'} from ${f.wreckRow.dropped_by_name}'s wreck!${r.lost ? ` ${r.lost} sank (deck full).` : ''}`); removeFlot(f.key); }
+      else toast(r.reason, 'is-bad');
+      return;
+    }
     const res = harpoonFlotsam(f);
     if (res.ok) { sfx.thunk(); toast(res.message); const o = flots.get(f.key); if (o) { scene.remove(o.group); disposeTree(o.group); flots.delete(f.key); } }
     else toast(res.reason, 'is-bad');
+  }
+  function removeFlot(key) { const o = flots.get(key); if (o) { scene.remove(o.group); disposeTree(o.group); flots.delete(key); } }
+  function boardTarget() {
+    const c = spyTarget?.crew;
+    if (!c) return;
+    if (c.id === 'me') { returnToMyShip(); toast('Back aboard your own ship.'); return; }
+    const r = boardCrewmate(c.id, c.name);
+    toast(r.ok ? `You rowed over and climbed aboard ${c.name}'s ${c.ship_name}. Your ship holds at anchor.` : r.reason, r.ok ? '' : 'is-bad');
   }
   function flare() {
     sendFlare(lastPose.x, lastPose.z);
@@ -583,8 +692,13 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     if (!ui.cooking) return;
     const secs = (performance.now() - ui.cooking.start) / 1000;
     const st = cookState(ui.cooking.id, secs);
-    const res = eatFood(ui.cooking.id, st);
-    toast(res.message, st === 'cooked' ? '' : 'is-bad');
+    const crew = aboard();
+    if (crew && st === 'cooked') {
+      helpCrew('feed', { food_id: ui.cooking.id }).then((r) => r.ok && toast(`You served ${crew.name} a perfect ${FOODS[ui.cooking?.id || '']?.name || 'meal'}. Their crew is fed!`));
+    } else {
+      const res = eatFood(ui.cooking.id, st);
+      toast(res.message, st === 'cooked' ? '' : 'is-bad');
+    }
     shipObj.stove.remove(ui.cooking.mesh);
     ui.cooking = null;
     sfx.sizzle(false);
@@ -608,6 +722,8 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       case 'fire': fire(); break;
       case 'harpoon': harpoon(); break;
       case 'flare': flare(); break;
+      case 'board': boardTarget(); break;
+      case 'disembark': returnToMyShip(); toast('Back aboard your own ship.'); break;
       case 'serve': galleyServe(); break;
       default: break;
     }
@@ -632,8 +748,12 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   function renderLive(now, w, pose) {
     const c = getCaptain();
     const st = getVoyageStatus(now);
+    const crew = aboard();
     const loc = c.docked_at ? worldMap.locations.find((l) => l.id === c.docked_at) : null;
-    ref('where').textContent = `${worldToGrid(pose.x, pose.z)} · ${headingToCompass(pose.heading)} · ${loc ? `Moored at ${loc.name}` : st ? st.voyage.status : 'At anchor'}`;
+    ref('where').textContent = crew
+      ? `Aboard ${crew.name}'s ${crew.ship_name} · ${worldToGrid(pose.x, pose.z)}${crew.distress ? ' · SINKING!' : ''}`
+      : `${worldToGrid(pose.x, pose.z)} · ${headingToCompass(pose.heading)} · ${loc ? `Moored at ${loc.name}` : st ? st.voyage.status : 'At anchor'}`;
+    $('[data-act="disembark"]').hidden = !crew;
     if (ui.station === 'helm') {
       const rel = relativeWindAngle(pose.heading, w.wind.heading);
       const pos = pointOfSail(rel);
@@ -641,13 +761,14 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       dial.style.transform = `rotate(${wrapAngle(w.wind.heading + Math.PI - pose.heading)}rad)`;
       ref('trim').querySelector('.trim__txt').innerHTML = `<b>${pos === 'tailwind' ? 'Running free' : pos === 'crosswind' ? 'Beam reach' : 'Close-hauled'}</b><span>Wind from ${headingToCompass(w.wind.heading + Math.PI)} · ${Math.round(w.wind.knots || w.wind.strength * 30)} kn${st ? ` · ${esc(st.voyage.pace.replace('_', ' '))}` : ''}</span>`;
       ref('trim').dataset.pos = pos;
-      $('[data-act="keg-drop"]').disabled = !c.deck_cargo.some((i) => i.explosive);
+      $('[data-act="keg-drop"]').disabled = !(crew ? crew.cargo : c.deck_cargo).some((i) => i.explosive);
       renderTrim();
     }
     if (ui.station === 'bilge') {
-      const frac = st ? 1 - st.hull / st.hull_max : 1 - (c.hull_hp == null ? 1 : c.hull_hp / (SHIPS[c.active_ship_type].hull_hp));
+      const frac = crew ? 1 - hullFrac(crew) : st ? 1 - st.hull / st.hull_max : 1 - (c.hull_hp == null ? 1 : c.hull_hp / (SHIPS[c.active_ship_type].hull_hp));
+      const br = crew ? Math.max(0, Math.min(5, Math.ceil(frac * 5 - 0.15))) : breachCount();
       ref('bilge-fill').style.height = `${Math.round(clamp(frac, 0, 1) * 100)}%`;
-      ref('bilge-txt').textContent = `Bilge ${Math.round(frac * 100)}% · ${breachCount()} breach${breachCount() === 1 ? '' : 'es'} · ${c.supplies.planks || 0} planks`;
+      ref('bilge-txt').textContent = `${crew ? `${crew.name}'s bilge` : 'Bilge'} ${Math.round(frac * 100)}% · ${br} breach${br === 1 ? '' : 'es'} · ${c.supplies.planks || 0} planks${crew?.distress ? ` · ${Math.max(0, Math.round((crew.distress.grace_until - now) / 1000))}s to save her!` : ''}`;
       if (ui.cooking) {
         const secs = (performance.now() - ui.cooking.start) / 1000, f = FOODS[ui.cooking.id], state = cookState(ui.cooking.id, secs);
         const s = ref('cook-state'); if (s) { s.textContent = state === 'underdone' ? 'Underdone' : state === 'cooked' ? 'Cooked!' : 'Burnt'; s.className = `cook--${state}`; }
@@ -665,7 +786,9 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const cands = [];
     for (const l of worldMap.locations) cands.push({ x: l.x, z: l.z, label: `${l.name}`, sub: `${l.grid} · ${l.type.replace(/_/g, ' ')}`, size: l.blueprint.radius || 200 });
     for (const [, b] of beacons) cands.push({ x: b.ev.x, z: b.ev.z, label: b.ev.name, sub: `World event at ${b.ev.location_name} (${b.ev.grid})`, size: 900 });
-    for (const [, o] of flots) cands.push({ x: o.f.x, z: o.f.z, label: o.f.wreck ? 'Shipwreck flotsam' : 'Flotsam', sub: o.f.entry.name, size: 30, flot: o.f });
+    for (const [, o] of flots) cands.push({ x: o.f.x, z: o.f.z, label: o.f.wreckRow ? 'Crew wreck!' : o.f.wreck ? 'Shipwreck flotsam' : 'Flotsam', sub: o.f.entry.name, size: 30, flot: o.f });
+    for (const c of crewSync.getCrewmates()) if (c.id !== hostKey) cands.push({ x: c.x, z: c.z, label: `${c.name}'s ${c.ship_name}`, sub: `Guildmate${c.distress ? ' · SOS, sinking!' : c.online ? ' · online' : ''}`, size: 40, crew: c });
+    if (hostKey !== 'me') { const me = getCaptain(), p = currentPosition(); cands.push({ x: p.x, z: p.z, label: `${me.ship_name} (yours)`, sub: 'At anchor, waiting for you', size: 40, crew: { id: 'me' } }); }
     const w = getWeatherSnapshot(pose.x, pose.z);
     cands.push({ x: w.storm.x, z: w.storm.z, label: 'The Roaming Storm', sub: `Radius ${Math.round(w.storm.radius)}`, size: w.storm.radius });
     let best = null;
@@ -680,7 +803,11 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     ref('spy-id').innerHTML = best ? `<b>${esc(best.label)}</b><span>${esc(best.sub)} · ${(best.d / CELL).toFixed(1)} sq · ${headingToCompass(Math.atan2(best.x - pose.x, -(best.z - pose.z)))}</span>` : '<span>Nothing but sea…</span>';
     const hb = $('[data-act="harpoon"]');
     hb.disabled = !(best?.flot && best.d < 600);
-    hb.textContent = best?.flot ? (best.d < 600 ? 'Harpoon it!' : 'Too far to harpoon') : 'Harpoon';
+    hb.textContent = best?.flot ? (best.d < 600 ? (best.flot.wreckRow ? 'Salvage wreck!' : 'Harpoon it!') : 'Too far to harpoon') : 'Harpoon';
+    const bb = $('[data-act="board"]');
+    bb.hidden = !best?.crew;
+    if (best?.crew) bb.textContent = best.crew.id === 'me' ? 'Return to my ship' : `Board ${best.crew.name}'s ship`;
+    $('[data-act="flare"]').hidden = !!best?.crew;
   }
 
   // ───────── fx ─────────
@@ -701,7 +828,6 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
 
   // ───────── main loop ─────────
   let raf = 0, lastT = performance.now(), slowAt = 0, paintAt = 0, regionTarget = null;
-  const shipYawSmooth = { v: null };
 
   function frame() {
     raf = requestAnimationFrame(frame);
@@ -710,9 +836,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     lastT = nowP;
     const t = nowP / 1000;
     const now = Date.now();
-    syncShip();
-    const pose = currentPosition();
-    if (pose.heading == null) pose.heading = getCaptain().position.heading || 0;
+    const { poses, hostPose: pose } = syncFleet(now);
     lastPose = pose;
     const w = getWeatherSnapshot(pose.x, pose.z, now);
     const rough = w.stormHere;
@@ -747,24 +871,38 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     // lightning flicker in storms
     hemi.intensity = 1.3 + (rough > 0.3 && Math.sin(t * 0.7) > 0.995 ? 3 : 0);
 
-    // ship
-    const g = shipObj.group;
-    const bob = waveY(pose.x, pose.z, t, rough);
-    const pitchW = (waveY(pose.x + Math.sin(pose.heading) * 15, pose.z - Math.cos(pose.heading) * 15, t, rough) - waveY(pose.x - Math.sin(pose.heading) * 15, pose.z + Math.cos(pose.heading) * 15, t, rough)) / 30;
-    if (shipYawSmooth.v == null) shipYawSmooth.v = pose.heading;
-    shipYawSmooth.v += wrapAngle(pose.heading - shipYawSmooth.v) * Math.min(1, dt * 2);
-    const docked = !!getCaptain().docked_at;
-    g.position.set(pose.x, (docked ? 0.4 : bob * 0.6) - 0.5, pose.z);
-    g.rotation.set(0, 0, 0);
-    g.rotateY(-shipYawSmooth.v);
-    g.rotateX(-pitchW * 0.8);
-    g.rotateZ(Math.sin(t * 0.9) * (0.03 + rough * 0.08) + (getVoyageStatus(now)?.wobble_deg || 0) * (Math.PI / 180) * Math.sin(t * 0.5));
-    g.updateMatrixWorld(true);
+    // ships: yours and every guildmate in sight bob on the same waves
     const stat = getVoyageStatus(now);
     const c = getCaptain();
-    const dmg = stat ? 1 - stat.hull / stat.hull_max : (c.hull_hp == null ? 0 : 1 - c.hull_hp / SHIPS[c.active_ship_type].hull_hp);
-    shipObj.update(t, { windStrength: getActiveVoyage() ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: breachCount(), furl: FURL[currentTrim()] ?? 1 });
-    shipObj.wheel.rotation.z = ui.wheel;
+    for (const [key, e] of fleet) {
+      const p = poses.get(key);
+      if (!p) continue;
+      const g = e.obj.group;
+      const bob = waveY(p.x, p.z, t, rough);
+      const pitchW = (waveY(p.x + Math.sin(p.heading) * 15, p.z - Math.cos(p.heading) * 15, t, rough) - waveY(p.x - Math.sin(p.heading) * 15, p.z + Math.cos(p.heading) * 15, t, rough)) / 30;
+      if (e.yaw == null) e.yaw = p.heading;
+      e.yaw += wrapAngle(p.heading - e.yaw) * Math.min(1, dt * 2);
+      g.position.set(p.x, (p.docked ? 0.4 : bob * 0.6) - 0.5, p.z);
+      g.rotation.set(0, 0, 0);
+      g.rotateY(-e.yaw);
+      g.rotateX(-pitchW * 0.8);
+      const wob = key === 'me' ? (stat?.wobble_deg || 0) : 0;
+      g.rotateZ(Math.sin(t * 0.9 + (key === 'me' ? 0 : 1.7)) * (0.03 + rough * 0.08) + wob * (Math.PI / 180) * Math.sin(t * 0.5));
+      g.updateMatrixWorld(true);
+      const isHost = key === hostKey;
+      let dmg, br, furl;
+      if (key === 'me') {
+        dmg = stat ? 1 - stat.hull / stat.hull_max : (c.hull_hp == null ? 0 : 1 - c.hull_hp / SHIPS[c.active_ship_type].hull_hp);
+        br = breachCount();
+        furl = hostKey === 'me' ? FURL[currentTrim()] ?? 1 : FURL.reefed; // your ship holds reefed at anchor while you're away
+      } else {
+        dmg = 1 - p.frac;
+        br = Math.max(0, Math.min(5, Math.ceil(dmg * 5 - 0.15)));
+        furl = isHost ? FURL[currentTrim()] ?? 1 : FURL[p.crew.voyage?.pace || p.crew.sail_pace] ?? 0.55;
+      }
+      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl });
+      if (isHost) e.obj.wheel.rotation.z = ui.wheel;
+    }
 
     // ocean follows the ship (snap to 4u to keep the polar grid from swimming)
     const ox = Math.round(pose.x / 4) * 4, oz = Math.round(pose.z / 4) * 4;
@@ -843,7 +981,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     }
 
     // camera
-    const target = stationPose(shipYawSmooth.v);
+    const target = stationPose(fleet.get(hostKey).yaw ?? lastPose.heading);
     if (ui.glideT < 1 && ui.glideFrom) {
       ui.glideT = Math.min(1, ui.glideT + dt / GLIDE);
       const k = ease(ui.glideT);
@@ -871,7 +1009,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     cancelAnimationFrame(raf);
     sfx.sizzle(false);
   }
-  syncShip();
+  syncFleet(Date.now());
   applyDpr();
   setStation(STATIONS.some((s) => s.id === ui.station) ? ui.station : 'helm', true);
   return { show, hide, refresh: renderPanels, destroy() { hide(); ro.disconnect(); renderer.dispose(); } };

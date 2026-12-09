@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Keg Lords \u2014 a retro low-poly pirate sailing & trading PWA for a 4-person crew",
+  "description": "Keg Lords — a retro low-poly pirate sailing & trading PWA for a 4-person crew",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
@@ -12,6 +12,7 @@
     "world": "node scripts/build-world.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

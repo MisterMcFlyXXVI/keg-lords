@@ -8,7 +8,7 @@ import worldMap from '../data/worldMap.json';
 import contractsData from '../data/contracts.json';
 import { createSeaChart } from './chartCanvas.js';
 import {
-  getGuild, getCaptain, getActiveVoyage, getGuildLogs, subscribe, resetState,
+  getGuild, getCaptain, getActiveVoyage, subscribe, resetState,
 } from '../core/state.js';
 import {
   SHIPS, SAIL_PACES, PACE_ORDER, previewRoute, getLocation, dockPoint, formatDuration, headingToCompass,
@@ -18,8 +18,9 @@ import {
   quoteSale, sellCargo, getContractOffers, acceptContract, contractsHere, collectContractLoot, abandonContract,
   getBilgeRatOffers, acceptBilgeRat, upgradeHideout, upgradeCost, HIDEOUT_UPGRADES, COMPANIES,
   cargoSlotsUsed, cargoCapacity, cargoModifiers, currentHull, maxHull, jettison, changeShip, setCaptainField,
-  grantTestCargo, portRules, reputationLevel,
+  grantTestCargo, portRules, reputationLevel, boardCrewmate, returnToMyShip, flushPendingSales,
 } from '../core/voyageEngine.js';
+import * as crewSync from '../core/crewSync.js';
 import { getWeatherSnapshot, getVolcanoState } from '../core/weather.js';
 import { worldToGrid, CELL } from '../core/mathUtil.js';
 import {
@@ -120,15 +121,18 @@ export function mountHud(root) {
 
   // ── chart
   const chart = createSeaChart($('#sea-chart'), {
-    onTap(world, loc) {
+    onTap(world, loc, extra) {
       if (ui.plotting) {
-        const pt = loc ? { ...dockPoint(loc), location_id: loc.id } : { x: Math.round(world.x), z: Math.round(world.z) };
+        const at = extra?.crew || extra?.wreck;
+        const pt = loc ? { ...dockPoint(loc), location_id: loc.id } : at ? { x: Math.round(at.x), z: Math.round(at.z) } : { x: Math.round(world.x), z: Math.round(world.z) };
         ui.plotPoints.push(pt);
         renderPlotBar();
         syncOverlay();
         return;
       }
-      if (loc) inspect(loc); else closeInspect();
+      if (extra?.crew) inspectCrew(extra.crew.id);
+      else if (extra?.wreck) inspectWreck(extra.wreck.id);
+      else if (loc) inspect(loc); else closeInspect();
     },
   });
   $('#btn-zoom-in').onclick = () => chart.zoomIn();
@@ -272,10 +276,72 @@ export function mountHud(root) {
     });
     chart.setOverlay({ highlight: loc.id });
   }
-  function closeInspect() { ui.inspected = null; $('#inspect-card').hidden = true; chart.setOverlay({ highlight: null }); }
+  function closeInspect() { ui.inspected = null; ui.inspectedCrew = null; ui.inspectedWreck = null; $('#inspect-card').hidden = true; chart.setOverlay({ highlight: null }); }
+
+  // Tapping a guildmate's ship: who they are, where they are, and a Board button (no time limit).
+  function inspectCrew(id) {
+    const m = crewSync.getCrewmate(id);
+    if (!m) { closeInspect(); return; }
+    ui.inspected = null; ui.inspectedWreck = null; ui.inspectedCrew = id;
+    const card = $('#inspect-card');
+    const aboard = crewSync.getBoarding() === id;
+    const where = m.distress ? 'Taking on water!' : m.docked_at && !m.sailing ? `Docked at ${getLocation(m.docked_at)?.name || 'port'}` : m.sailing ? `Sailing ${headingToCompass(m.heading || 0)}` : 'Anchored';
+    const sos = m.distress ? `<p class="sos-line">🆘 Distress! Sinks in <strong>${formatDuration(m.distress.grace_until - Date.now())}</strong>. Board and patch her hull!</p>` : '';
+    const helpers = m.assisted_by.length ? `<p class="muted">Savior's Multiplier: ${m.assisted_by.length} helper${m.assisted_by.length > 1 ? 's' : ''} (+${[0, 25, 35, 50][Math.min(3, m.assisted_by.length)]}% on her next sale)</p>` : '';
+    card.hidden = false;
+    card.innerHTML = `
+      <div class="inspect-card__head">
+        <div><h3>${esc(m.ship_name || 'Unnamed ship')}</h3><div class="muted"><span class="dot${m.online ? ' dot--on' : ''}"></span>Captain ${esc(m.name)} · ${esc(SHIPS[m.active_ship_type]?.name || '')} · ${esc(worldToGrid(m.x, m.z))}</div></div>
+        <button class="btn-oak btn-round btn-small" data-x aria-label="Close">×</button>
+      </div>
+      <p class="feat">${esc(where)}${m.cargo.length ? ` · ${m.cargo.length} item${m.cargo.length > 1 ? 's' : ''} aboard` : ''}</p>
+      ${sos}${helpers}
+      <div class="inspect-card__actions">
+        ${aboard ? `<button class="btn-brass" data-act="deck">Go to their deck</button><button class="btn-brass" data-act="home">Return to my ship</button>`
+          : `<button class="btn-brass btn-brass--go" data-act="board">Board Crewmate's Ship</button>`}
+      </div>`;
+    card.querySelector('[data-x]').onclick = closeInspect;
+    card.querySelector('[data-act="board"]')?.addEventListener('click', () => {
+      const r = boardCrewmate(id, m.name);
+      if (r.ok === false) { toast(r.reason, 'is-bad'); return; }
+      toast(`Boarding ${m.ship_name || m.name}! Your ship holds at anchor.`);
+      closeInspect(); switchTab('deck');
+    });
+    card.querySelector('[data-act="deck"]')?.addEventListener('click', () => { closeInspect(); switchTab('deck'); });
+    card.querySelector('[data-act="home"]')?.addEventListener('click', () => { returnToMyShip(); toast('Back aboard your own ship.'); inspectCrew(id); });
+  }
+
+  function inspectWreck(id) {
+    const w = crewSync.getWrecks().find((x) => x.id === id);
+    if (!w) { closeInspect(); return; }
+    ui.inspected = null; ui.inspectedCrew = null; ui.inspectedWreck = id;
+    const card = $('#inspect-card');
+    const n = (w.loot || []).length;
+    card.hidden = false;
+    card.innerHTML = `
+      <div class="inspect-card__head">
+        <div><h3>Floating Wreck</h3><div class="muted">${esc(w.dropped_by_name || 'A sunken ship')} · ${esc(worldToGrid(w.x, w.z))}</div></div>
+        <button class="btn-oak btn-round btn-small" data-x aria-label="Close">×</button>
+      </div>
+      <p class="feat">${n} item${n === 1 ? '' : 's'} bobbing in the flotsam · sinks in ${formatDuration(new Date(w.expires_at).getTime() - Date.now())}</p>
+      <p class="muted">Sail alongside and fire the harpoon from the 3D Deck to salvage it. First crew to harpoon it keeps it.</p>
+      <div class="inspect-card__actions">
+        ${!getActiveVoyage() ? `<button class="btn-brass btn-brass--go" data-act="course">Plot Course Here</button>` : ''}
+      </div>`;
+    card.querySelector('[data-x]').onclick = closeInspect;
+    card.querySelector('[data-act="course"]')?.addEventListener('click', () => {
+      togglePlot(true);
+      ui.plotPoints = [{ x: Math.round(w.x), z: Math.round(w.z) }];
+      renderPlotBar(); syncOverlay();
+    });
+  }
   const contractsRegionName = (id) => worldMap.regions[id]?.name || id;
 
   // ───────────────────────────── Overlay sync ─────────────────────────────
+
+  // Evaluated on every chart frame, so crewmates glide along their plans between heartbeats.
+  const chartCrew = () => crewSync.getCrewmates();
+  const chartWrecks = () => crewSync.getWrecks();
 
   function syncOverlay() {
     const c = getCaptain();
@@ -294,7 +360,7 @@ export function mountHud(root) {
       route = { points: ahead, travelled: [...sailed, { x: pos.x, z: pos.z }] };
     }
     const plot = ui.plotting ? { points: [{ x: c.position.x, z: c.position.z }, ...ui.plotPoints] } : null;
-    chart.setOverlay({ ship, route, plot });
+    chart.setOverlay({ ship, route, plot, crew: chartCrew, wrecks: chartWrecks });
   }
 
   // ───────────────────────────── Top bar, wind plaque & dock banner ─────────────────────────────
@@ -502,8 +568,87 @@ export function mountHud(root) {
         return `<div class="upgrade"><div><strong>${esc(def.label)}</strong> <span class="pips">${Array.from({ length: def.max_level }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${esc(def.blurb)}</p><p class="wing-visual">${esc(wingVisual(key, lvl))}${maxed ? '' : ` → next: ${esc(wingVisual(key, lvl + 1))}`}</p></div>
           <button class="btn-brass" data-up="${key}" ${maxed || g.treasury_gold < cost ? 'disabled' : ''}>${maxed ? 'Max' : gold(cost)}</button></div>`;
       }).join('')}
-      <h4 class="subhead">Guild log</h4>
-      <div class="log">${getGuildLogs(15).map((l) => `<div class="log__row log__row--${l.kind}"><time>${new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>${esc(l.message)}</div>`).join('') || '<div class="muted">Nothing yet.</div>'}</div>`;
+      <h4 class="subhead">Tavern Logbook</h4>
+      ${logbookHtml(15)}`;
+  }
+
+  // ───────────────────────────── Tavern Logbook & Crew card ─────────────────────────────
+
+  const LOG_ICON = { sale: '💰', upgrade: '🔨', sunk: '☠️', distress: '🆘', rescue: '🛟', patched: '🪵', board: '⚓', event_clear: '⚔️', salvage: '🪝', savior: '🛟', emissary: '🚩', flare: '🎆', lightning: '⚡', join: '🍺', leave: '🚪', guild: '🏴' };
+  function logbookHtml(limit = 25) {
+    const rows = crewSync.getLogbook(limit);
+    const time = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `<div class="log logbook">${rows.map((l) => `<div class="log__row log__row--${esc(l.kind)}"><time>${time(l.created_at)}</time><span class="log__icon" aria-hidden="true">${LOG_ICON[l.kind] || '·'}</span><span>${esc(l.message)}</span></div>`).join('') || '<div class="muted">Nothing yet. Sell some loot!</div>'}</div>`;
+  }
+
+  function crewCardHtml() {
+    const st = crewSync.getStatus();
+    const head = '<div class="port-head__kicker">Crew · up to 4 captains</div>';
+    if (!crewSync.ONLINE) {
+      return `<section class="parchment-card crew-card">${head}<h3>Sailing solo</h3>
+        <p class="muted">Crew play needs a free Supabase project. Follow <strong>“Crew play setup”</strong> in the README, then redeploy. Until then everything saves on this device.</p></section>`;
+    }
+    if (st.mode === 'connecting') return `<section class="parchment-card crew-card">${head}<p class="muted">Hailing the crew…</p></section>`;
+    if (st.mode === 'error') {
+      return `<section class="parchment-card crew-card">${head}<h3>Can't reach the crew</h3><p class="muted">${esc(st.error)}</p>
+        <button class="btn-brass" data-crew="retry">Try again</button></section>`;
+    }
+    const r = crewSync.remote();
+    if (!r?.guild_id) {
+      return `<section class="parchment-card crew-card">${head}<h3>Find a crew</h3>
+        <p class="muted">Start a guild and share its 6-letter code, or join a friend's. Your purse, ships and cosmetics stay yours; the treasury and hideout become shared.</p>
+        <label class="field"><span>New guild name</span><input data-crew-input="name" maxlength="32" placeholder="The Salt-Stained Kegs" autocomplete="off"/></label>
+        <button class="btn-brass btn-brass--go" data-crew="create">Create guild</button>
+        <label class="field"><span>Invite code</span><input data-crew-input="code" class="code-input" maxlength="6" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false"/></label>
+        <button class="btn-brass" data-crew="join">Join crew</button></section>`;
+    }
+    const g = getGuild();
+    const mates = crewSync.getCrewmates();
+    const me = getCaptain();
+    const mv = getActiveVoyage();
+    const row = (name, ship, online, extra) => `<li><span class="dot${online ? ' dot--on' : ''}"></span><strong>${esc(name)}</strong><small>${esc(ship || '')}</small>${extra}</li>`;
+    return `<section class="parchment-card crew-card">${head}<h3>${esc(g.name)}</h3>
+      <div class="invite"><span>Invite code</span><code>${esc(r.invite_code)}</code><button class="btn-brass" data-crew="share">Share</button></div>
+      <ul class="crew-list">
+        ${row(`${me.name} (you)`, me.ship_name, true, mv?.status === 'distressed' ? '<em class="sos">SOS</em>' : '')}
+        ${mates.map((m) => row(m.name, m.ship_name, m.online, `${m.distress ? '<em class="sos">SOS</em>' : ''}<button class="btn-brass btn-tiny" data-crew-board="${esc(m.id)}">${crewSync.getBoarding() === m.id ? 'Aboard' : 'Board'}</button>`)).join('')}
+      </ul>
+      ${mates.length < 3 ? `<p class="muted">${3 - mates.length} berth${mates.length === 2 ? '' : 's'} open. Share the code!</p>` : ''}
+      ${st.realtime && st.realtime !== 'SUBSCRIBED' ? `<p class="muted">Live link: ${esc(st.realtime.toLowerCase())}. Refreshing every 30 s.</p>` : ''}
+      <button class="btn-brass btn-quiet" data-crew="leave">Leave guild</button></section>`;
+  }
+
+  function bindCrewCard(el, rerender) {
+    const val = (k) => el.querySelector(`[data-crew-input="${k}"]`)?.value.trim();
+    const busy = (b, fn) => async () => {
+      b.disabled = true;
+      try { await fn(); } catch (e) { toast(e.message || String(e), 'is-bad'); }
+      b.disabled = false; refreshAll(); rerender();
+    };
+    el.querySelectorAll('[data-crew]').forEach((b) => {
+      const act = b.dataset.crew;
+      if (act === 'create') b.onclick = busy(b, async () => { const g = await crewSync.createGuild(val('name') || `${getCaptain().name}'s Crew`); toast(`${g.name} founded! Code ${g.invite_code}`); });
+      if (act === 'join') b.onclick = busy(b, async () => { const g = await crewSync.joinGuild(val('code')); toast(`Welcome aboard ${g.name}!`); });
+      if (act === 'retry') b.onclick = busy(b, () => crewSync.initCrewSync());
+      if (act === 'leave') b.onclick = busy(b, async () => { if (confirm('Leave this guild? You keep your purse; the treasury stays with the crew.')) { await crewSync.leaveGuild(); toast('You left the guild.'); } });
+      if (act === 'share') b.onclick = async () => {
+        const code = crewSync.remote()?.invite_code;
+        const text = `Join my Keg Lords crew "${getGuild().name}" with code ${code}`;
+        try {
+          if (navigator.share) await navigator.share({ title: 'Keg Lords crew', text, url: location.origin });
+          else { await navigator.clipboard.writeText(code); toast('Code copied!'); }
+        } catch { /* share sheet dismissed */ }
+      };
+    });
+    el.querySelectorAll('[data-crew-board]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.crewBoard;
+      if (crewSync.getBoarding() !== id) {
+        const r = boardCrewmate(id, crewSync.crewName(id));
+        if (r.ok === false) { toast(r.reason, 'is-bad'); return; }
+        toast(`Boarding ${crewSync.crewName(id)}'s ship!`);
+      }
+      switchTab('deck');
+    }));
   }
 
   function bindPortContent(el, loc, rerender) {
@@ -513,8 +658,11 @@ export function mountHud(root) {
     }));
     el.querySelector('[data-act="sell"]')?.addEventListener('click', () => {
       const r = sellCargo();
-      if (r.ok) toast(`Sold for ${r.total} gold: ${r.personal} to you, ${r.guild} to the treasury.`);
-      else toast(r.reason, 'is-bad');
+      if (r.ok) {
+        const cut = r.saviors?.length ? ` Savior's Cut: ${r.saviors.map((x) => `${crewSync.crewName(x.captain_id)} +${x.amount}`).join(', ')}.` : '';
+        toast(`Sold for ${r.total} gold: ${r.personal} to you, ${r.guild} to the treasury.${cut}`);
+        r.synced?.then(() => refreshAll(), () => toast('Treasury sync failed. Will retry when the crew is back in reach.', 'is-bad'));
+      } else toast(r.reason, 'is-bad');
       refreshAll(); rerender();
     });
     el.querySelector('[data-act="collect"]')?.addEventListener('click', () => {
@@ -533,7 +681,11 @@ export function mountHud(root) {
       result(acceptBilgeRat(offer), 'Pinned to your log.');
       rerender();
     }));
-    el.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { result(upgradeHideout(b.dataset.up), 'Upgraded!'); rerender(); }));
+    el.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => {
+      b.disabled = true;
+      // Online, the shared treasury is charged by an atomic RPC, so this may be a Promise.
+      Promise.resolve(upgradeHideout(b.dataset.up)).then((r) => { result(r, 'Upgraded!'); rerender(); });
+    }));
   }
 
   const ITEM = (id) => contractsData.loot[id] || contractsData.kegs[id] || contractsData.cursed_chests[id] || { name: id, category: 'curio' };
@@ -562,8 +714,11 @@ export function mountHud(root) {
         </section>
         ${npcListHtml(here || home) ? `<section class="parchment-card"><div class="port-head__kicker">Faces ${here ? 'at port' : 'at the hideout'}</div>${npcListHtml(here || home)}<div id="dialogue-host"></div></section>` : ''}
         <section class="parchment-card" id="port-inline">${portContent(target, ui.portTab || 'sell')}</section>
+        <div id="port-crew">${crewCardHtml()}</div>
+        <section class="parchment-card"><div class="port-head__kicker">Tavern Logbook${crewSync.inGuild() ? ' · live' : ''}</div>${logbookHtml(25)}</section>
       </div>`;
     bindPortContent($('#port-inline'), target, renderPortView);
+    bindCrewCard($('#port-crew'), renderPortView);
     hydratePortraits(el);
     el.querySelectorAll('[data-npc]').forEach((b) => (b.onclick = () => openDialogue($('#dialogue-host'), b.dataset.npc, { toast, onChange: () => { renderTopbar(); } })));
   }
@@ -594,6 +749,7 @@ export function mountHud(root) {
             <div><span>Planks</span><strong>${c.supplies.planks}</strong></div>
           </div>
         </section>
+        <div id="crew-guild">${crewCardHtml()}</div>
         <section class="parchment-card">
           <div class="port-head__kicker">Hull · swap at any port shipwright</div>
           <div class="ships">${Object.values(SHIPS).map((s) => `
@@ -673,6 +829,7 @@ export function mountHud(root) {
       toast(left.length ? 'Deck is full, some loot left on the sand.' : 'Found a keg, a strongbox… and something weeping.');
       renderCrewView(); refreshAll();
     };
+    bindCrewCard($('#crew-guild'), renderCrewView);
     el.querySelector('[data-act="reset"]').onclick = () => { if (confirm('Wipe this device\'s save?')) { resetState(); refreshAll(); renderCrewView(); } };
   }
 
@@ -702,7 +859,13 @@ export function mountHud(root) {
     renderDrawer();
     syncOverlay();
     renderDeck();
-    if (ui.inspected) { const l = getLocation(ui.inspected); if (l && !$('#inspect-card').hidden) inspect(l); }
+    refreshInspect();
+  }
+  function refreshInspect() {
+    if ($('#inspect-card').hidden) return;
+    if (ui.inspected) { const l = getLocation(ui.inspected); if (l) inspect(l); }
+    else if (ui.inspectedCrew) inspectCrew(ui.inspectedCrew);
+    else if (ui.inspectedWreck) inspectWreck(ui.inspectedWreck);
   }
 
   let lastStatus = getActiveVoyage()?.status;
@@ -726,7 +889,27 @@ export function mountHud(root) {
     renderDrawer();
     syncOverlay();
     renderDeck();
+    if ((ui.inspectedCrew || ui.inspectedWreck) && !(document.activeElement?.tagName === 'INPUT')) refreshInspect();
   }
+
+  // ── crew sync (Supabase). Solo play when the env keys are absent.
+  const typing = () => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  function rerenderCrewUi() {
+    if (typing()) return; // don't wipe a half-typed invite code
+    if (ui.tab === 'crew') renderCrewView();
+    if (ui.tab === 'port') renderPortView();
+  }
+  crewSync.onCrewEvent((e) => {
+    if (e.type === 'action' && e.message) toast(e.message, e.action?.kind === 'savior_cut' ? 'is-good' : '');
+    if (e.type === 'logs' && e.row && e.row.captain_name !== getCaptain().name && ['sunk', 'distress', 'rescue', 'event_clear', 'sale'].includes(e.row.event_type)) {
+      toast(e.row.message, e.row.event_type === 'distress' || e.row.event_type === 'sunk' ? 'is-bad' : '');
+    }
+    if (e.type === 'guild' || e.type === 'status') { renderTopbar(); rerenderCrewUi(); if (e.type === 'status' && crewSync.inGuild()) flushPendingSales(); }
+    if (e.type === 'crew' || e.type === 'logs' || e.type === 'boarding') rerenderCrewUi();
+    if (e.type === 'action') refreshAll();
+    chart.invalidate();
+  });
+  crewSync.initCrewSync().then(() => flushPendingSales()).catch((err) => console.warn('[crew]', err));
 
   subscribe((_s, reason) => {
     if (reason === 'storage' || reason === 'reset') refreshAll();

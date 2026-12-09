@@ -507,7 +507,10 @@ function drawSerpent(ctx, x, z, S, px, mirror) {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ onTap?: (world:{x:number,z:number}, loc:object|null) => void }} opts
+ * @param {{ onTap?: (world:{x:number,z:number}, loc:object|null, extra?:{crew?:object, wreck?:object}) => void }} opts
+ * overlay.crew / overlay.wrecks may be arrays or functions returning arrays:
+ *   crew:   [{ id, name, ship_name, x, z, heading, sailing, distress, online }]
+ *   wrecks: [{ id, x, z, expires_at, dropped_by_name }]
  */
 export function createSeaChart(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
@@ -520,8 +523,8 @@ export function createSeaChart(canvas, opts = {}) {
   cam.z = worldMap.locations.find((l) => l.id === worldMap.home_outpost_id).z;
   let minScale = 0.012;
   const maxScale = 0.9;
-  let overlay = { ship: null, route: null, plot: null, highlight: null };
-  let dirty = true, raf = 0, anim = null;
+  let overlay = { ship: null, route: null, plot: null, highlight: null, crew: null, wrecks: null };
+  let dirty = true, raf = 0, anim = null, pulseTimer = 0;
 
   // ── sizing
   function resize() {
@@ -573,7 +576,10 @@ export function createSeaChart(canvas, opts = {}) {
       dirty = true;
     }
     if (dirty) { dirty = false; draw(now); }
+    // SOS rings pulse continuously (~30fps) while the chart is on screen
+    const sos = canvas.offsetParent && (overlay.ship?.distressed || listOf(overlay.crew).some((c) => c.distress));
     if (anim || inertia) raf = requestAnimationFrame(frame);
+    else if (sos && !pulseTimer) pulseTimer = setTimeout(() => { pulseTimer = 0; invalidate(); }, 33);
   }
 
   // ── drawing
@@ -758,6 +764,8 @@ export function createSeaChart(canvas, opts = {}) {
     drawIcons(t, placedBoxes);
     drawEvents(events, placedBoxes);
     drawLabels(placedBoxes);
+    drawWrecks(t);
+    drawCrew(t);
     drawShip(t);
     drawGridLabels();
     // fine grain + soft screen vignette
@@ -937,6 +945,67 @@ export function createSeaChart(canvas, opts = {}) {
     return { x: c.x + (dx / len) * minPx, y: c.y + (dz / len) * minPx, berth: p };
   }
 
+  const listOf = (v) => (typeof v === 'function' ? v() : v) || [];
+
+  function drawCrew(t) {
+    for (const c of listOf(overlay.crew)) {
+      const p = toScreen(c.x, c.z);
+      if (p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) continue;
+      if (c.distress) {
+        // pulsing amber Distress SOS rings
+        for (let k = 0; k < 2; k++) {
+          const ph = ((t / 1400) + k * 0.5) % 1;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 14 + ph * 26, 0, TAU);
+          ctx.strokeStyle = `rgba(232, 150, 20, ${0.9 * (1 - ph)})`; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+      }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(c.heading || 0);
+      if (c.sailing) {
+        ctx.strokeStyle = 'rgba(43, 29, 18, 0.4)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(-8, 20); ctx.moveTo(3, 8); ctx.lineTo(8, 20); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(0, -12); ctx.quadraticCurveTo(6.5, -5, 5.5, 8); ctx.lineTo(-5.5, 8); ctx.quadraticCurveTo(-6.5, -5, 0, -12); ctx.closePath();
+      ctx.fillStyle = c.distress ? '#c8791a' : '#2f5d6b'; ctx.globalAlpha = c.online === false ? 0.6 : 1; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-7, -2); ctx.quadraticCurveTo(0, -7, 7, -2); ctx.lineTo(7, 0.5); ctx.quadraticCurveTo(0, -4, -7, 0.5); ctx.closePath();
+      ctx.fillStyle = '#efe3c4'; ctx.fill(); ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.restore(); ctx.globalAlpha = 1;
+      // name plate
+      const top = c.name || 'Crewmate';
+      const sub = c.distress ? 'SOS' : (c.ship_name || '');
+      ctx.font = `700 11px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      const wTop = ctx.measureText(top).width;
+      ctx.font = `italic 10px ${SERIF}`;
+      const wSub = sub ? ctx.measureText(sub).width : 0;
+      const bw = Math.max(wTop, wSub) + 10, bh = sub ? 27 : 15, by = p.y + 16;
+      ctx.fillStyle = 'rgba(244, 234, 210, 0.88)'; ctx.fillRect(p.x - bw / 2, by, bw, bh);
+      ctx.strokeStyle = c.distress ? 'rgba(200, 110, 10, 0.9)' : 'rgba(43, 29, 18, 0.5)'; ctx.lineWidth = 1; ctx.strokeRect(p.x - bw / 2, by, bw, bh);
+      ctx.fillStyle = INK; ctx.font = `700 11px ${SERIF}`; ctx.fillText(top, p.x, by + 2);
+      if (sub) { ctx.fillStyle = c.distress ? '#a85a00' : 'rgba(43, 29, 18, 0.8)'; ctx.font = `italic 10px ${SERIF}`; ctx.fillText(sub, p.x, by + 15); }
+    }
+  }
+
+  function drawWrecks(t) {
+    const now = Date.now();
+    for (const wk of listOf(overlay.wrecks)) {
+      const p = toScreen(wk.x, wk.z);
+      if (p.x < -30 || p.y < -30 || p.x > W + 30 || p.y > H + 30) continue;
+      const bob = Math.sin(t / 700 + (wk.x % 7)) * 1.5;
+      ctx.save(); ctx.translate(p.x, p.y + bob); ctx.rotate(0.35);
+      ctx.fillStyle = '#7a5530'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+      ctx.fillRect(-9, -2.5, 18, 5); ctx.strokeRect(-9, -2.5, 18, 5);
+      ctx.rotate(-0.9); ctx.fillRect(-6, -2, 12, 4); ctx.strokeRect(-6, -2, 12, 4);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, TAU); ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(176, 141, 60, 0.85)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+      const left = Math.max(0, new Date(wk.expires_at).getTime() - now);
+      const m = Math.floor(left / 60000), h = Math.floor(m / 60);
+      const label = `Wreck · ${h ? `${h}h ${m % 60}m` : `${m}m`}`;
+      ctx.font = `italic 10px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = 'rgba(43, 29, 18, 0.85)'; ctx.fillText(label, p.x, p.y + 15);
+    }
+  }
+
   function drawShip(t) {
     const sh = overlay.ship;
     if (!sh) return;
@@ -1047,6 +1116,17 @@ export function createSeaChart(canvas, opts = {}) {
       const r = Math.max(loc.blueprint.radius, tol);
       if (d < r && d < best) { hit = loc; best = d; }
     }
+    // crewmates and wrecks take priority over islands (screen-space hit test)
+    let extra = null, bestPx = 26;
+    for (const c of listOf(overlay.crew)) {
+      const p = toScreen(c.x, c.z), d = Math.hypot(p.x - sx, p.y - sy);
+      if (d < bestPx) { bestPx = d; extra = { crew: c }; }
+    }
+    for (const wk of listOf(overlay.wrecks)) {
+      const p = toScreen(wk.x, wk.z), d = Math.hypot(p.x - sx, p.y - sy);
+      if (d < bestPx) { bestPx = d; extra = { wreck: wk }; }
+    }
+    if (extra) { opts.onTap?.(w, null, extra); return; }
     opts.onTap?.(w, hit);
   }
 

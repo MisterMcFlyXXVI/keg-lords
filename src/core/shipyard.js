@@ -222,6 +222,14 @@ export function bailBucket() {
   return { ok: true };
 }
 
+/** Spend from your own supplies (e.g. planks you carry aboard a crewmate's ship). */
+export function spendSupply(kind, n = 1) {
+  const c = capt();
+  if ((c.supplies[kind] || 0) < n) return false;
+  update((s) => { s.captains[s.session.captain_id].supplies[kind] -= n; }, 'supplies');
+  return true;
+}
+
 // ───────────────────────────── Helm: keg drop ─────────────────────────────
 
 export function dropKegOverStern() {

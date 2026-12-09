@@ -18,6 +18,7 @@ if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)
   document.documentElement.classList.add('is-standalone');
 }
 
-mountHud(document.getElementById('app'));
+const hud = mountHud(document.getElementById('app'));
+if (import.meta.env.DEV) window.__kegHud = hud; // dev-only handle for automated UI checks
 
 registerSW({ immediate: true });

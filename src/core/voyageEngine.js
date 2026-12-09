@@ -19,6 +19,7 @@ import { getStorm, stormIntensityAt, eruptionHazardAt, getVolcanoState, getWorld
 import { hashString, hash01, hashInts, mulberry32, clamp, CELL } from './mathUtil.js';
 import petsData from '../data/pets.json';
 import shipsData from '../data/ships.json';
+import * as crewSync from './crewSync.js';
 
 /** Find a pet variant (and its species/breed) by variant id. */
 export function findPet(variantId) {
@@ -143,6 +144,7 @@ export function voyagePosition(v, t = Date.now()) {
 export function startVoyage({ waypoints, pace = 'half_sail' }) {
   if (!waypoints?.length) throw new Error('No waypoints');
   if (getActiveVoyage()) throw new Error('Already under way');
+  if (!SAIL_PACES[pace]) throw new Error(`Unknown sail pace: ${pace}`);
   const c = getCaptain();
   const now = Date.now();
   const start = { x: c.position.x, z: c.position.z };
@@ -389,7 +391,7 @@ export function patchHull() {
   if (v.status === 'distressed') {
     const resumed = { ...v, status: 'sailing', distressed_at: null, grace_until: null };
     pushEvent(resumed, 'patched', 'Holes patched, water bailed. Back under way!', now);
-    replanFrom(resumed, v.frozen, now);
+    replanFrom(resumed, v.frozen || positionOnPlan(v.plan, now), now);
     const fresh = getActiveVoyage();
     upsertVoyage({ ...fresh, frozen: null });
     insertLog({ kind: 'patched', message: `${c.name} saved the ${v.ship_name} from sinking.` });
@@ -400,6 +402,11 @@ export function patchHull() {
 function sink(v, t) {
   const c = getCaptain();
   const lost = c.deck_cargo.length;
+  // The cargo stays afloat as a wreck for 2 hours: any crewmate (or you) can race back and harpoon it.
+  if (lost) {
+    const at = v.frozen || positionOnPlan(v.plan, t);
+    crewSync.addWreck({ x: at.x, z: at.z, name: c.name, loot: c.deck_cargo.map(({ assisted_by, ...i }) => i) });
+  }
   const home = getLocation(getGuild().home_outpost_id);
   const dp = dockPoint(home);
   upsertVoyage({ ...v, status: 'sunk', completed_at: new Date(t).toISOString() });
@@ -413,7 +420,7 @@ function sink(v, t) {
     for (const [k, n] of Object.entries(BASE_SUPPLIES)) cc.supplies[k] = n;
     cc.supplies.ammo = Object.fromEntries(Object.entries(shipsData.ammo).map(([k, a]) => [k, a.start]));
   }, 'sunk');
-  insertLog({ kind: 'sunk', message: `${v.ship_name} sank with ${lost} item${lost === 1 ? '' : 's'} aboard. The crew washed up at ${home.name}.` });
+  insertLog({ kind: 'sunk', message: `${v.ship_name} sank with ${lost} item${lost === 1 ? '' : 's'} aboard${lost ? ', leaving a wreck afloat for 2 hours' : ''}. The crew washed up at ${home.name}.` });
   return getState().voyages[v.id];
 }
 
@@ -442,6 +449,22 @@ function finishVoyage(v, pos, status, t = Date.now()) {
   });
   if (status === 'arrived' && dest) {
     trackBilgeRat('arrival', { dest, squares, t });
+    clearWorldEvents(dest, t);
+  }
+}
+
+/** Reaching a location while its world event burns clears it (once per event per captain). */
+const EVENT_SPOILS = ['captains_lockbox', 'bosun_skull', 'sailors_strongbox'];
+function clearWorldEvents(dest, t) {
+  const c = getCaptain();
+  for (const e of getWorldEvents(t).active.filter((ev) => ev.location_id === dest.id)) {
+    if ((c.cleared_events || []).includes(e.key)) continue;
+    update((s) => {
+      const cc = s.captains[s.session.captain_id];
+      cc.cleared_events = [...(cc.cleared_events || []), e.key].slice(-30);
+    }, 'event_clear');
+    const left = loadCargo(EVENT_SPOILS);
+    insertLog({ kind: 'event_clear', message: `${c.name} cleared ${e.name} at ${dest.name} (${dest.grid})! ${EVENT_SPOILS.length - left.length} spoils hauled aboard.` });
   }
 }
 
@@ -492,9 +515,17 @@ export function quoteSale(portId, captain = getCaptain()) {
     if (loc?.type === 'guild_hideout') mult += 0.02 * ((guild.hideout_upgrades.tavern || 1) - 1);
     mult += Math.min(0.2, 0.01 * reputationLevel(captain.reputation[item.company]));
     if (captain.emissary_flag && captain.emissary_flag === item.company) mult += 0.25;
-    return { item, accepted, price: accepted ? Math.round(item.value * mult) : 0 };
+    const helpers = (item.assisted_by || []).slice(0, 3);
+    const savior = SAVIOR_MULT[helpers.length] || 0;
+    mult += savior;
+    return { item, accepted, price: accepted ? Math.round(item.value * mult) : 0, savior, helpers };
   });
 }
+
+/** Savior's Multiplier: additive bonus on cargo a crewmate helped bring home (1 / 2 / 3 helpers). */
+export const SAVIOR_MULT = { 0: 0, 1: 0.25, 2: 0.35, 3: 0.5 };
+/** Each helper is minted this share of the assisted cargo's final sale value. */
+export const SAVIOR_CUT = 0.2;
 
 /**
  * Sell deck cargo at the port the captain is docked at. Splits 70/30 personal/guild.
@@ -512,6 +543,10 @@ export function sellCargo(itemUids = null) {
   const personal = Math.floor(total * split.personal);
   const guildCut = total - personal;
   const sold = new Set(quote.map((q) => q.item.uid));
+  const cuts = {};
+  for (const q of quote) for (const h of q.helpers) cuts[h] = (cuts[h] || 0) + q.price * SAVIOR_CUT;
+  const saviors = Object.entries(cuts).map(([captain_id, amount]) => ({ captain_id, amount: Math.round(amount) }));
+  const assisted = quote.filter((q) => q.helpers.length).length;
   update((s) => {
     const cc = s.captains[s.session.captain_id];
     const g = s.guilds[s.session.guild_id];
@@ -520,13 +555,17 @@ export function sellCargo(itemUids = null) {
     for (const q of quote) cc.reputation[q.item.company] = (cc.reputation[q.item.company] || 0) + Math.round(q.price / 50);
     cc.deck_cargo = cc.deck_cargo.filter((i) => !sold.has(i.uid));
   }, 'sale');
-  insertLog({
-    kind: 'sale',
-    message: `${c.name} sold ${quote.length} item${quote.length === 1 ? '' : 's'} at ${loc.name} for ${total} gold (${personal} personal / ${guildCut} to the treasury).`,
-    gold_delta: guildCut,
-  });
+  const saviorTxt = saviors.length
+    ? ` Savior's Multiplier on ${assisted} item${assisted === 1 ? '' : 's'}; ${saviors.map((x) => `${crewSync.crewName(x.captain_id)} +${x.amount}`).join(', ')} Savior's Cut.`
+    : '';
+  const message = `${c.name} sold ${quote.length} item${quote.length === 1 ? '' : 's'} at ${loc.name} for ${total} gold (${personal} personal / ${guildCut} to the treasury).${saviorTxt}`;
+  insertLog({ kind: 'sale', message, gold_delta: guildCut });
   for (const q of quote) trackBilgeRat('sell', { category: q.item.category });
-  return { ok: true, total, personal, guild: guildCut, count: quote.length };
+  // Shared treasury: the server adds the guild cut atomically, then we adopt its balance.
+  const synced = crewSync.inGuild()
+    ? crewSync.recordSale({ total, personal, guildCut, message, saviors }).catch((e) => { queuePendingSale({ total, personal, guildCut, message, saviors }); throw e; })
+    : null;
+  return { ok: true, total, personal, guild: guildCut, count: quote.length, saviors, synced };
 }
 
 // ───────────────────────────── Hideout ─────────────────────────────
@@ -543,6 +582,12 @@ export function upgradeHideout(key) {
   if (!def || level >= def.max_level) return { ok: false, reason: 'Already at max level.' };
   const cost = upgradeCost(key, level);
   if (g.treasury_gold < cost) return { ok: false, reason: `The treasury needs ${cost} gold.` };
+  if (crewSync.inGuild()) {
+    // Atomic on the server: a crewmate may have spent the treasury a moment ago.
+    return crewSync.upgradeHideoutRemote(key, level, cost, def.max_level)
+      .then(() => ({ ok: true }))
+      .catch(async (e) => { await crewSync.resyncGuild().catch(() => {}); return { ok: false, reason: e.message }; });
+  }
   update((s) => {
     const gg = s.guilds[s.session.guild_id];
     gg.treasury_gold -= cost;
@@ -685,6 +730,140 @@ function trackBilgeRat(kind, data) {
     }
     if (done) completeBilgeRat(k);
   }
+}
+
+// ───────────────────────────── Helm: steer onto a new bearing ─────────────────────────────
+
+/**
+ * Put the helm over: sail ~2.2 squares on `heading`, then resume the remaining plotted waypoints.
+ * Works from anchor/dock too (sets sail on that bearing).
+ */
+export function steerVoyage(heading, pace) {
+  const v = getActiveVoyage();
+  if (v && v.status !== 'sailing') return { ok: false, reason: 'Sort out the hull before steering!' };
+  let rest = [];
+  const usePace = pace || v?.pace || 'half_sail';
+  if (v) {
+    const pos = positionOnPlan(v.plan, Date.now());
+    rest = remainingWaypoints(v.waypoints, pos.leg || 1);
+    dropAnchor();
+  }
+  const p = getCaptain().position;
+  const ahead = { x: clamp(p.x + Math.sin(heading) * 2200, 200, 25800), z: clamp(p.z - Math.cos(heading) * 2200, 200, 25800) };
+  try {
+    startVoyage({ waypoints: [ahead, ...rest], pace: usePace });
+  } catch (e) { return { ok: false, reason: e.message }; }
+  return { ok: true, resumed: rest.length > 0 };
+}
+
+// ───────────────────────────── Crewmates aboard: assists & Savior's Cut ─────────────────────────────
+
+/** Stamp a helper onto every item on deck (distinct, max 3) → Savior's Multiplier at sale. */
+function stampHelper(helperId) {
+  update((s) => {
+    const cc = s.captains[s.session.captain_id];
+    for (const it of cc.deck_cargo) {
+      const list = it.assisted_by || [];
+      if (!list.includes(helperId) && list.length < 3) it.assisted_by = [...list, helperId];
+    }
+    const v = cc.active_voyage_id && s.voyages[cc.active_voyage_id];
+    if (v) { const l = v.assisted_by || []; if (!l.includes(helperId) && l.length < 3) v.assisted_by = [...l, helperId]; }
+  }, 'assist');
+}
+
+/**
+ * Apply a crew_action addressed to me (registered with crewSync). Returns a toast message.
+ * The helper paid for planks/fish/shot from their own supplies; here only the effect lands.
+ */
+function applyCrewAction(a) {
+  const who = a.actor_name || 'A crewmate';
+  const p = a.payload || {};
+  const c = getCaptain();
+  if (a.kind === 'savior_cut') {
+    const amt = Math.max(0, Math.round(p.amount || 0));
+    update((s) => { s.captains[s.session.captain_id].gold += amt; }, 'savior_cut');
+    insertLog({ kind: 'savior_cut', message: `Savior's Cut: ${who} sold the cargo you helped bring home. +${amt} gold!`, gold_delta: 0 });
+    return `Savior's Cut from ${who}: +${amt} gold!`;
+  }
+  if (a.actor_captain_id) stampHelper(a.actor_captain_id);
+  const v = getActiveVoyage();
+  switch (a.kind) {
+    case 'steer': {
+      const r = steerVoyage(p.heading);
+      return r.ok ? `${who} took your helm and swung her round.` : `${who} tried to steer: ${r.reason}`;
+    }
+    case 'trim':
+      if (v && SAIL_PACES[p.pace]) setPace(p.pace);
+      return `${who} trimmed your sails to ${SAIL_PACES[p.pace]?.label || p.pace}.`;
+    case 'plank': {
+      if (v?.status === 'distressed') {
+        if (Date.now() >= v.grace_until) { sink(v, v.grace_until); return `${who} arrived too late. She sank.`; }
+        update((s) => { const cc = s.captains[s.session.captain_id]; cc.hull_hp = Math.round(maxHull(cc) * 0.35); }, 'rescue');
+        const now = Date.now();
+        const resumed = { ...v, status: 'sailing', distressed_at: null, grace_until: null };
+        pushEvent(resumed, 'patched', `${who} came aboard and patched the hull!`, now);
+        replanFrom(resumed, v.frozen || positionOnPlan(v.plan, now), now);
+        upsertVoyage({ ...getActiveVoyage(), frozen: null });
+        insertLog({ kind: 'rescue', message: `${who} rescued ${c.ship_name} from sinking! Savior's Multiplier earned.` });
+        return `${who} saved your ship from sinking!`;
+      }
+      update((s) => { const cc = s.captains[s.session.captain_id]; cc.hull_hp = Math.min(maxHull(cc), currentHull(cc) + Math.round(maxHull(cc) * 0.12)); }, 'assist');
+      return `${who} nailed a plank over a breach.`;
+    }
+    case 'bail':
+      update((s) => { const cc = s.captains[s.session.captain_id]; cc.hull_hp = Math.min(maxHull(cc), currentHull(cc) + Math.max(1, Math.round(maxHull(cc) * 0.01))); }, 'assist');
+      return `${who} is bailing your bilge.`;
+    case 'feed': {
+      const f = shipsData.galley.foods[p.food_id];
+      if (f) update((s) => { s.captains[s.session.captain_id].food_buff = { id: p.food_id, label: f.buff.label, speed_multiplier: f.buff.speed_multiplier, hull_regen_per_min: f.buff.hull_regen_per_min, expires_at: Date.now() + f.buff.duration_min * 60_000 }; }, 'assist');
+      return `${who} cooked ${f?.name || 'a meal'} in your galley. ${f?.buff.label || ''}!`;
+    }
+    case 'keg_drop': {
+      const keg = c.deck_cargo.find((i) => i.explosive);
+      if (keg) update((s) => { const cc = s.captains[s.session.captain_id]; cc.deck_cargo = cc.deck_cargo.filter((i) => i.uid !== keg.uid); }, 'keg_drop');
+      return keg ? `${who} rolled a ${keg.name} off your stern!` : `${who} looked for powder kegs to dump.`;
+    }
+    case 'cannon': return `${who} is manning your cannons.`;
+    default: return null;
+  }
+}
+crewSync.setActionHandler(applyCrewAction);
+
+/**
+ * Row over and board a crewmate's ship, for as long as you like. Your own ship drops anchor and
+ * holds safely where she is (no voyage → no hazards) until you return.
+ */
+export function boardCrewmate(captainId, name = 'a crewmate') {
+  const v = getActiveVoyage();
+  if (v?.status === 'distressed') return { ok: false, reason: 'Patch your own hull first!' };
+  if (v?.status === 'sailing') dropAnchor();
+  crewSync.board(captainId);
+  insertLog({ kind: 'board', message: `${getCaptain().name} rowed over and boarded ${name}'s ship.` });
+  return { ok: true };
+}
+export function returnToMyShip() { crewSync.disembark(); return { ok: true }; }
+
+/** Retry a sale whose treasury deposit failed to reach the server (e.g. no signal at port). */
+function queuePendingSale(sale) {
+  update((s) => { s.session.pending_sales = [...(s.session.pending_sales || []), sale]; }, 'pending-sale');
+}
+export async function flushPendingSales() {
+  const list = getState().session.pending_sales || [];
+  if (!list.length || !crewSync.inGuild()) return;
+  update((s) => { s.session.pending_sales = []; }, 'pending-sale');
+  for (const sale of list) await crewSync.recordSale(sale).catch(() => queuePendingSale(sale));
+}
+
+/** Salvage a floating wreck (yours or a crewmate's) onto your own deck. */
+export async function salvageWreck(wreck) {
+  const free = cargoFree();
+  if (free <= 0) return { ok: false, reason: 'Deck is full' };
+  const r = await crewSync.claimWreck(wreck);
+  if (!r.ok) return r;
+  const ids = (r.loot || []).map((i) => i.def_id).filter((id) => ITEM_DEFS[id]);
+  const left = loadCargo(ids);
+  if (!crewSync.inGuild()) insertLog({ kind: 'salvage', message: `${getCaptain().name} salvaged ${ids.length - left.length} item(s) from ${wreck.dropped_by_name}'s wreck.` });
+  return { ok: true, loaded: ids.length - left.length, lost: left.length };
 }
 
 // ───────────────────────────── Ship & crew ─────────────────────────────

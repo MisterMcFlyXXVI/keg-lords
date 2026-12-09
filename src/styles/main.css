@@ -477,3 +477,31 @@ svg { display: block; }
 .sail-trim span { padding: 0 6px; }
 .sail-trim button { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: transparent; color: #e9d6a8; font: 700 12px var(--serif); pointer-events: auto; }
 .sail-trim button.is-on { background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, var(--brass-lo)); color: var(--ink); }
+
+/* ───────── Phase 3: crew play ───────── */
+.toast.is-good { box-shadow: 0 0 0 1px var(--brass), 0 6px 18px rgba(0,0,0,.5); }
+.btn-tiny { padding: 4px 10px; min-height: 28px; font-size: 12px; }
+.btn-quiet { opacity: .8; margin-top: 8px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8a7a66; margin-right: 6px; vertical-align: middle; flex: none; }
+.dot--on { background: #3fa34d; box-shadow: 0 0 6px rgba(63,163,77,.8); }
+.crew-card h3 { margin: 2px 0 6px; }
+.crew-card .btn-brass { margin-top: 4px; }
+.invite { display: flex; align-items: center; gap: 10px; margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: rgba(255,248,225,.55); box-shadow: inset 0 0 0 1px rgba(43,29,18,.25); }
+.invite span { font-size: 11px; color: var(--ink-soft); }
+.invite code { flex: 1; font: 700 22px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; color: var(--ink); }
+.invite .btn-brass { margin: 0; }
+.code-input { text-transform: uppercase; letter-spacing: .25em; font-family: ui-monospace, Menlo, monospace; }
+.crew-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.crew-list li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 8px; border-radius: 6px; background: rgba(255,248,225,.4); }
+.crew-list strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew-list small { flex: 1; min-width: 0; color: var(--ink-soft); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew-list .btn-brass { margin: 0; }
+.sos, .sos-line strong { color: #b35d00; font-style: normal; font-weight: 800; animation: sos-pulse 1.2s ease-in-out infinite; }
+.sos-line { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: rgba(232,150,20,.18); box-shadow: inset 0 0 0 1px rgba(200,110,10,.6); font-size: 13px; }
+@keyframes sos-pulse { 50% { opacity: .45; } }
+.logbook { max-height: 320px; overflow-y: auto; }
+.logbook .log__row { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; align-items: baseline; }
+.logbook .log__row time { margin-right: 0; }
+.log__row--sale, .log__row--savior, .log__row--rescue, .log__row--event_clear { color: inherit; }
+.parchment-card .log__row--distress, .parchment-card .log__row--sunk { color: #9a2a14; }
+.deck3d__btn--home { background: var(--brass); color: var(--ink); }
