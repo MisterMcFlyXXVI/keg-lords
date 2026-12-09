@@ -110,7 +110,7 @@ function crate(color = '#b7863f') {
 // ───────────────────────────── Layer ─────────────────────────────
 
 export function createCombatLayer({ scene, waveY, spawnSplash, explosion, toast = () => {} }) {
-  const enemies = new Map(); // id → {group, kind, radius, weak: [{id, mesh, local}], sinking}
+  const enemies = new Map(); // id -> {group, kind, radius, weak: [{id, mesh, local}], sinking}
   const shots = new Map();
   const kegs = new Map();
   const drops = new Map();
@@ -142,7 +142,7 @@ export function createCombatLayer({ scene, waveY, spawnSplash, explosion, toast 
     dying.push({ ...m, t: 0 });
   }
 
-  // Engine events → one-off visuals & sounds.
+  // Engine events -> one-off visuals & sounds.
   const off = onBattle((type, d) => {
     const b = getBattle();
     if (type === 'fire') { const m = enemies.get(d.enemy.id); if (m) { const p = m.group.position.clone(); p.y = 6; spawnSplash(p, '#d8d0c0', 8, 5); } sfx.boom(); setTimeout(() => sfx.whistle(), 300); }

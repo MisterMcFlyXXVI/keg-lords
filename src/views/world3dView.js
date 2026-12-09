@@ -29,6 +29,7 @@ import { buildShip } from '../engine/shipMesh.js';
 import { buildIsland } from '../engine/islandMesh.js';
 import { mat, glow, box, cyl, cone, ball, mesh, disposeTree } from '../engine/lowpoly.js';
 import * as sfx from '../engine/sfx.js';
+import { icon } from '../ui/icons.js';
 import * as combat from '../engine/combatEngine.js';
 import { createCombatLayer } from './combatLayer.js';
 import { clamp, lerp, wrapAngle, dist, worldToGrid, CELL } from '../core/mathUtil.js';
@@ -162,7 +163,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     <div class="deck3d__hud">
       <div class="deck3d__top">
         <div class="deck3d__chip" data-ref="where"></div>
-        <button class="deck3d__chip deck3d__btn deck3d__btn--home" data-act="disembark" hidden>⛵ My ship</button>
+        <button class="deck3d__chip deck3d__btn deck3d__btn--home" data-act="disembark" hidden>${icon('ship')} My ship</button>
         <button class="deck3d__chip deck3d__btn" data-act="retro" aria-pressed="false">Retro px</button>
         <button class="deck3d__chip deck3d__btn" data-act="mute">${sfx.isMuted() ? 'Sound off' : 'Sound on'}</button>
       </div>
@@ -244,7 +245,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   const flots = new Map();
   const projectiles = [];
   const fx = [];
-  const fleet = new Map(); // 'me' | crewmate captain id → { obj, sig, yaw, label }
+  const fleet = new Map(); // 'me' | crewmate captain id -> { obj, sig, yaw, label }
   let shipObj = null;       // the ship the camera stations are on (yours, or the crewmate's you boarded)
   let hostKey = 'me';
   let hostCrew = null;      // crewmate row while aboard their ship
@@ -365,7 +366,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     }
   }
 
-  // ───────── world events → sky beacons ─────────
+  // ───────── world events -> sky beacons ─────────
   function syncBeacons(x, z, now) {
     const { active } = getWorldEvents(now);
     const keys = new Set(active.map((e) => e.key));

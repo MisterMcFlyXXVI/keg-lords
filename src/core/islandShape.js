@@ -64,7 +64,7 @@ export function detailCoastline(location, { segmentLength = 26, islet = -1 } = {
       pts.push([ax + (bx - ax) * t, az + (bz - az) * t]);
     }
   }
-  // 2) perturb along normals with periodic fbm (closed loop → seamless)
+  // 2) perturb along normals with periodic fbm (closed loop -> seamless)
   const normals = outwardNormals(pts);
   const n = pts.length;
   const amp = Math.min(60, R * 0.11);

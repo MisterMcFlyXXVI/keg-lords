@@ -90,7 +90,7 @@ const VOLCANOES = worldMap.locations.filter((l) => l.volcanic);
 
 /**
  * Each volcano runs its own cycle (40–90 min) with a per-island phase offset:
- * dormant (70%) → rumbling (12%) → erupting (18%).
+ * dormant (70%) -> rumbling (12%) -> erupting (18%).
  */
 export function getVolcanoState(loc, t = Date.now()) {
   const seed = hashInts(...[...loc.id].map((c) => c.charCodeAt(0)));
@@ -132,7 +132,7 @@ export function eruptionHazardAt(x, z, t = Date.now()) {
 // ───────────────────────────── World Events ─────────────────────────────
 
 const EVENT_SLOT = 40 * MIN;
-// Event names/targets are data (worldMap.json → world_events); only the schedule math lives here.
+// Event names/targets are data (worldMap.json -> world_events); only the schedule math lives here.
 const EVENT_TYPES = worldMap.world_events;
 const EVENT_TARGETS = Object.fromEntries(
   EVENT_TYPES.map((e) => [e.id, worldMap.locations.filter((l) => e.target_types.includes(l.type) && (!e.target_regions || e.target_regions.includes(l.region)))]),

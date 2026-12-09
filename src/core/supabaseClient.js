@@ -1,8 +1,8 @@
 // Supabase connection with a graceful solo fallback.
 //
-//   • No VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY at build time → ONLINE = false and the game runs
+//   • No VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY at build time -> ONLINE = false and the game runs
 //     exactly as before on localStorage (the supabase-js library is never even downloaded).
-//   • Keys present → the library is lazy-loaded, the device signs in anonymously (one invisible
+//   • Keys present -> the library is lazy-loaded, the device signs in anonymously (one invisible
 //     account per device, no email), and crewSync.js keeps the crew in step via Realtime + heartbeats.
 //
 // A test harness may inject a fake backend as window.__kegBackend (same small interface as below).
@@ -50,7 +50,7 @@ export function getBackend() {
       upsert: async (table, row, onConflict) => must(await sb.from(table).upsert(row, { onConflict })),
       insert: async (table, row) => must(await sb.from(table).insert(row)),
       remove: async (table, eq) => must(await applyEq(sb.from(table).delete(), eq)),
-      /** specs: [{table, filter?}] → onChange(table, eventType, newRow, oldRow). Returns unsubscribe. */
+      /** specs: [{table, filter?}] -> onChange(table, eventType, newRow, oldRow). Returns unsubscribe. */
       subscribe(name, specs, onChange, onStatus = () => {}) {
         let ch = sb.channel(name);
         for (const s of specs) {

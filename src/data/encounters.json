@@ -491,7 +491,7 @@
     "weapons": {
       "cutlass": {
         "name": "Cutlass",
-        "icon": "⚔",
+        "icon": "cutlass",
         "range": [
           0,
           0.28
@@ -502,7 +502,7 @@
       },
       "flintlock": {
         "name": "Flintlock",
-        "icon": "💨",
+        "icon": "flintlock",
         "range": [
           0,
           0.7
@@ -513,7 +513,7 @@
       },
       "longsight": {
         "name": "Longsight Rifle",
-        "icon": "🎯",
+        "icon": "longsight",
         "range": [
           0.45,
           1.0
@@ -524,7 +524,7 @@
       },
       "blunderbuss": {
         "name": "Blunderbuss",
-        "icon": "💥",
+        "icon": "blunderbuss",
         "range": [
           0,
           0.32

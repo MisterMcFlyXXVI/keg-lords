@@ -200,7 +200,7 @@ export function breachCount(c = capt()) {
   return Math.min(5, Math.ceil(frac * 5 - 0.15));
 }
 
-/** Nail a plank over one breach: 1 plank → +12% hull. While distressed this is the full Patch & Bail. */
+/** Nail a plank over one breach: 1 plank -> +12% hull. While distressed this is the full Patch & Bail. */
 export function plankBreach() {
   const c = capt();
   const v = getActiveVoyage();

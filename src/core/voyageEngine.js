@@ -916,7 +916,7 @@ export function steerVoyage(heading, pace) {
 
 // ───────────────────────────── Crewmates aboard: assists & Savior's Cut ─────────────────────────────
 
-/** Stamp a helper onto every item on deck (distinct, max 3) → Savior's Multiplier at sale. */
+/** Stamp a helper onto every item on deck (distinct, max 3) -> Savior's Multiplier at sale. */
 function stampHelper(helperId) {
   update((s) => {
     const cc = s.captains[s.session.captain_id];
@@ -989,7 +989,7 @@ crewSync.setActionHandler(applyCrewAction);
 
 /**
  * Row over and board a crewmate's ship, for as long as you like. Your own ship drops anchor and
- * holds safely where she is (no voyage → no hazards) until you return.
+ * holds safely where she is (no voyage -> no hazards) until you return.
  */
 export function boardCrewmate(captainId, name = 'a crewmate') {
   const v = getActiveVoyage();

@@ -106,11 +106,14 @@ src/
     sfx.js · shanty.js    procedural sound effects and the epoch-synced chiptune shanty player
   views/world3dView.js    the 3D Deck: helm, cannons, below deck, crow's nest; renders boarded crewmates' ships
   views/combatLayer.js    3D enemies: skeleton ships, the green ghost ship, megalodons, the Cinder Colossus
+  views/shoreScene.js     3D landfall scenes: aerial island + dig site, first-person beach / sea-fort
+                          fights (articulated skeletons, phantoms, weapon viewmodel), underwater shrine
   ui/
     chartCanvas.js        parchment Sea Chart: islands, your route, guildmates + SOS rings, floating wrecks
     hud.js                tabs, telemetry drawer, port modal, Crew card, Tavern Logbook, crewmate inspect/board
     battleBar.js          the battle overlay (timer, enemy hull, broadsides, bail, keg, harpoon loot)
-    shoreRaidView.js      Make Landfall mini-games: map-X dig, riddle, 4-weapon fights, shrine dive
+    shoreRaidView.js      Make Landfall rules + overlay (map-X dig, riddle, 4-weapon fights, shrine dive)
+    icons.js              every UI pictogram as inline SVG (brass, bone ivory, tarnished steel); no emoji
 supabase/
   schema.sql              tables, indexes, row-level security and atomic RPCs (run once in the SQL Editor)
 scripts/
@@ -165,6 +168,14 @@ At a contract's target, **Search Island** shows **Make Landfall** instead of a p
 Blunderbuss knockback) and the **Sunken Shrine dive** (turn coral channels before your breath runs out).
 Megalodon contracts start a hunt at sea instead. Winning loads the rewards onto the deck, still worth
 nothing until sold.
+
+Landfalls are drawn in flat-shaded low-poly 3D in the island's region palette: the real island seen from
+a rotated aerial pass (your own ship at anchor offshore), a close-up dig where the sand mound gives way
+to a brass-bound chest, first-person fights on a beach with surf, dunes, palms (basalt and lava cracks in
+the Cinder Reach), a campfire and the island's own landmarks, or inside a sea fort's courtyard against
+translucent phantoms. Skeletons raise their cutlass or level a pistol before they strike, and shatter
+into tumbling bones. The Longsight Rifle aims through a brass spyglass. The shrine dive is an underwater
+chamber of mossy pillars, coral arches, light shafts and jellyfish where tapping a totem turns it.
 
 ### Sound
 All audio is generated in the browser (no files). It starts on your first tap and follows the iPhone

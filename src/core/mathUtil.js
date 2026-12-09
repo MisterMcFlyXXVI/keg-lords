@@ -1,4 +1,4 @@
-// Shared deterministic math helpers. Everything here is pure: same inputs → same outputs on every
+// Shared deterministic math helpers. Everything here is pure: same inputs -> same outputs on every
 // device, which is what lets four crewmates' phones agree on wind, storms and island shapes
 // without a server.
 
@@ -17,7 +17,7 @@ export function hashString(str) {
   return h >>> 0;
 }
 
-/** Integer hash of several numbers → uint32. */
+/** Integer hash of several numbers -> uint32. */
 export function hashInts(...nums) {
   let h = 0x811c9dc5;
   for (const n of nums) {
@@ -30,7 +30,7 @@ export function hashInts(...nums) {
   return h >>> 0;
 }
 
-/** Hash → float in [0,1). */
+/** Hash -> float in [0,1). */
 export const hash01 = (...nums) => hashInts(...nums) / 4294967296;
 
 export function mulberry32(seed) {
@@ -104,7 +104,7 @@ export function fbm2(seed, x, y, octaves = 4) {
   return sum / norm;
 }
 
-/** "K-11" ⇄ world centre. */
+/** "K-11" <-> world centre. */
 export function gridToWorld(grid) {
   const [L, n] = grid.split('-');
   const col = LETTERS.indexOf(L.toUpperCase());

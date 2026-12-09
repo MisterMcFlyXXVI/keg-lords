@@ -53,7 +53,7 @@ export function colorFaces(geo, pick) {
 }
 export const vcolMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-/** A tiny canvas → texture helper (nearest filtering for crisp retro pixels). */
+/** A tiny canvas -> texture helper (nearest filtering for crisp retro pixels). */
 export function canvasTexture(w, h, draw) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;

@@ -444,3 +444,8 @@ export function buildIsland(loc, region, opts = {}) {
   };
   return root;
 }
+
+/** One blueprint feature prop on its own (island-scale units), for the landfall shore scenes. */
+export function featureProp(loc, f) {
+  return featureMesh(loc, { dx: 0, dz: 0, ...f }, { ground: 0 });
+}

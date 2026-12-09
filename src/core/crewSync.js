@@ -23,8 +23,8 @@ const WRECK_LIFETIME_MS = 2 * 3_600_000;
 // Local log kinds worth sharing in the Tavern Logbook (sales & upgrades are logged by the server RPCs).
 const SHARED_LOG_KINDS = new Set(['sunk', 'distress', 'patched', 'rescue', 'board', 'event_clear', 'flare', 'lightning', 'salvage', 'emissary', 'encounter', 'legendary', 'landfall', 'siege']);
 
-const crew = new Map();      // captain id → captain row (excluding me)
-const voyages = new Map();   // captain id → active_voyages row
+const crew = new Map();      // captain id -> captain row (excluding me)
+const voyages = new Map();   // captain id -> active_voyages row
 let wrecks = [];             // floating_wrecks rows
 let logs = [];               // guild_logs rows (newest first)
 const processed = new Set(); // crew_action ids already applied

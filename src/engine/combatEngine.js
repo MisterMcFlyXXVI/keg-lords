@@ -574,7 +574,7 @@ export function dismissBattle() {
   emit('dismiss', {});
 }
 
-/** Relative (bearing, range) → world offset from the ship at `heading`. */
+/** Relative (bearing, range) -> world offset from the ship at `heading`. */
 export function toWorld(o, heading) {
   const a = heading + o.bearing;
   return { x: Math.sin(a) * o.range, z: -Math.cos(a) * o.range };

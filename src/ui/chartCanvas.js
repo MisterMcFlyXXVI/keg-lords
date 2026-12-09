@@ -305,7 +305,7 @@ function drawLocationIcon(ctx, loc, s, t) {
 
 /** Small feature glyphs drawn in world space (local to island centre), only when zoomed in. */
 function drawFeature(ctx, f, px, loc, volcano) {
-  const s = (k) => k * px; // px → world units at current zoom
+  const s = (k) => k * px; // px -> world units at current zoom
   ctx.save();
   ctx.translate(f.dx, f.dz);
   ctx.rotate(f.heading || 0);
@@ -926,7 +926,7 @@ export function createSeaChart(canvas, opts = {}) {
 
   /**
    * Screen position of the ship icon. When moored, the icon is pushed out along the dock's side of
-   * the island (centre → dock direction) so it never sits on top of the island icon or its label;
+   * the island (centre -> dock direction) so it never sits on top of the island icon or its label;
    * a dotted mooring line joins it back to the true berth.
    */
   function shipScreen() {

@@ -13,6 +13,7 @@ import { openLandfall } from './shoreRaidView.js';
 import * as combat from '../engine/combatEngine.js';
 import { SHANTIES, TAVERN_NAME, playShanty, stopShanty, nowPlaying, onShanty } from '../engine/shanty.js';
 import * as sfx from '../engine/sfx.js';
+import { icon, LOG_ICON } from './icons.js';
 import {
   getGuild, getCaptain, getActiveVoyage, subscribe, resetState,
 } from '../core/state.js';
@@ -269,7 +270,7 @@ export function mountHud(root) {
       </div>
       ${feats.length ? `<p class="feat">${esc(feats.join(' · '))}</p>` : ''}
       ${vol ? `<p class="volcano volcano--${vol.state}">Volcano: <strong>${vol.state}</strong>${vol.next_eruption_at ? ` · erupts in ${formatDuration(vol.next_eruption_at - Date.now())}` : ''}</p>` : ''}
-      ${leads ? `<p class="lead">📜 ${leads} contract lead${leads > 1 ? 's' : ''} point here.</p>` : ''}
+      ${leads ? `<p class="lead">${icon('scroll')} ${leads} contract lead${leads > 1 ? 's' : ''} point here.</p>` : ''}
       <div class="inspect-card__actions">
         ${here ? `<button class="btn-brass" data-act="port">${portRules(loc) ? 'Open Port' : 'Go Ashore'}</button>` : ''}
         ${!here && !getActiveVoyage() ? `<button class="btn-brass btn-brass--go" data-act="course">Plot Course Here</button>` : ''}
@@ -293,7 +294,7 @@ export function mountHud(root) {
     const card = $('#inspect-card');
     const aboard = crewSync.getBoarding() === id;
     const where = m.distress ? 'Taking on water!' : m.docked_at && !m.sailing ? `Docked at ${getLocation(m.docked_at)?.name || 'port'}` : m.sailing ? `Sailing ${headingToCompass(m.heading || 0)}` : 'Anchored';
-    const sos = m.distress ? `<p class="sos-line">🆘 Distress! Sinks in <strong>${formatDuration(m.distress.grace_until - Date.now())}</strong>. Board and patch her hull!</p>` : '';
+    const sos = m.distress ? `<p class="sos-line">${icon('distress')} Distress! Sinks in <strong>${formatDuration(m.distress.grace_until - Date.now())}</strong>. Board and patch her hull!</p>` : '';
     const helpers = m.assisted_by.length ? `<p class="muted">Savior's Multiplier: ${m.assisted_by.length} helper${m.assisted_by.length > 1 ? 's' : ''} (+${[0, 25, 35, 50][Math.min(3, m.assisted_by.length)]}% on her next sale)</p>` : '';
     card.hidden = false;
     card.innerHTML = `
@@ -383,7 +384,7 @@ export function mountHud(root) {
     const deg = (w.wind.heading * 180) / Math.PI;
     $('#wind-plaque').innerHTML = `
       <svg viewBox="0 0 40 40" class="wind-plaque__arrow" style="transform:rotate(${deg}deg)"><path d="M20 4l7 14h-5v18h-4V18h-5z" fill="currentColor"/></svg>
-      <div><strong>${w.wind.knots} kn</strong><span>from ${windFrom(w.wind.heading)}</span>${w.stormHere > 0.05 ? '<em>⚡ Storm</em>' : ''}</div>`;
+      <div><strong>${w.wind.knots} kn</strong><span>from ${windFrom(w.wind.heading)}</span>${w.stormHere > 0.05 ? `<em>${icon('storm')} Storm</em>` : ''}</div>`;
   }
 
   function renderDockBanner() {
@@ -406,7 +407,7 @@ export function mountHud(root) {
     el.className = 'dock-banner oak';
     if (loc) {
       const fight = eventBattlesAt(loc.id).length;
-      el.innerHTML = `<span class="dock-banner__kicker">${fight ? '⚔ World event here!' : `Docked · ${esc(loc.grid)}`}</span><strong>${esc(loc.name)}</strong><span class="dock-banner__cta">${portRules(loc) ? 'Enter port' : 'Go ashore'} ›</span>`;
+      el.innerHTML = `<span class="dock-banner__kicker">${fight ? `${icon('crossed')} World event here!` : `Docked · ${esc(loc.grid)}`}</span><strong>${esc(loc.name)}</strong><span class="dock-banner__cta">${portRules(loc) ? 'Enter port' : 'Go ashore'} ›</span>`;
       el.onclick = () => openPortModal(loc.id, fight ? 'search' : undefined);
     } else {
       el.innerHTML = `<span class="dock-banner__kicker">At anchor · ${esc(worldToGrid(c.position.x, c.position.z))}</span><strong>Open sea</strong><span class="dock-banner__cta">Plot a course ›</span>`;
@@ -441,8 +442,8 @@ export function mountHud(root) {
       </div>
       <div class="meter"><span>Hull</span><div class="meter__bar"><i style="width:${hullPct}%" class="${hullPct < 30 ? 'is-low' : ''}"></i></div><b>${Math.round(status.hull)} / ${status.hull_max}</b></div>
       <div class="meter"><span>Voyage</span><div class="meter__bar"><i style="width:${Math.round(status.progress * 100)}%"></i></div><b>${Math.round(status.progress * 100)}%</b></div>
-      ${w.stormHere > 0.05 ? `<p class="warn">⚡ Inside the storm (${Math.round(w.stormHere * 100)}%). Kegs on deck risk lightning. Reef sails to cut the risk.</p>` : ''}
-      ${w.eruptionHazard > 0 ? '<p class="warn">🌋 Volcanic bombs falling nearby!</p>' : ''}
+      ${w.stormHere > 0.05 ? `<p class="warn">${icon('storm')} Inside the storm (${Math.round(w.stormHere * 100)}%). Kegs on deck risk lightning. Reef sails to cut the risk.</p>` : ''}
+      ${w.eruptionHazard > 0 ? `<p class="warn">${icon('volcano')} Volcanic bombs falling nearby!</p>` : ''}
       ${v.status === 'distressed' ? `<p class="warn warn--alarm">Hull breached! ${formatDuration(status.grace_remaining_ms)} until she sinks with all cargo.</p>
         <button class="btn-brass btn-brass--go wide" data-act="patch">Patch &amp; Bail (3 planks · ${c.supplies.planks} left)</button>` : ''}
       <div class="pace-picker" role="radiogroup" aria-label="Sail pace">
@@ -532,7 +533,7 @@ export function mountHud(root) {
         return `<article class="contract" style="--company:${o.company.color}">
           <div class="contract__company">${esc(o.company.name)}</div>
           <h4>${esc(o.template.title)}</h4><p>${esc(o.template.description)}</p>
-          <p class="contract__target">➜ ${esc(o.target.name)} <span>${esc(o.target.grid)}</span></p>
+          <p class="contract__target">${icon('pointer')} ${esc(o.target.name)} <span>${esc(o.target.grid)}</span></p>
           <p class="contract__reward">${Object.entries(o.template.rewards).map(([id, n]) => `${n}× ${esc(itemName(id))}`).join(', ')}</p>
           <button class="btn-brass" data-accept="${esc(o.offer_id)}" ${taken ? 'disabled' : ''}>${taken ? 'Accepted' : 'Accept'}</button>
         </article>`;
@@ -540,7 +541,7 @@ export function mountHud(root) {
       ${mine.length ? `<h4 class="subhead">Your contracts</h4>${mine.map((k) => {
         const t = getLocation(k.target_location_id);
         const tpl = contractsData.contracts.find((x) => x.id === k.contract_id);
-        return `<div class="mini-contract"><span>${esc(tpl?.title)} → ${esc(t.name)} (${esc(t.grid)})</span><button class="btn-link" data-abandon="${esc(k.id)}">Abandon</button></div>`;
+        return `<div class="mini-contract"><span>${esc(tpl?.title)} ${icon('pointer')} ${esc(t.name)} (${esc(t.grid)})</span><button class="btn-link" data-abandon="${esc(k.id)}">Abandon</button></div>`;
       }).join('')}` : ''}`;
   }
 
@@ -600,9 +601,9 @@ export function mountHud(root) {
     const playing = nowPlaying();
     const near = crewSync.getCrewmates().filter((m) => m.ship_cosmetics?.tavern_shanty && (m.docked_at === loc.id || dist(m.x, m.z, loc.x, loc.z) < 1500));
     return `<p class="muted">${esc(TAVERN_NAME)} plays chiptune shanties. Every phone keeps the same beat, so crewmates who pick the same tune sing in time.</p>
-      ${near.length ? `<div class="crew-shanties">${near.map((m) => { const t = SHANTIES.find((x) => x.id === m.ship_cosmetics.tavern_shanty); return t ? `<button class="btn-brass" data-shanty="${t.id}">🎶 Join ${esc(m.name)}: ${esc(t.name)}</button>` : ''; }).join('')}</div>` : ''}
+      ${near.length ? `<div class="crew-shanties">${near.map((m) => { const t = SHANTIES.find((x) => x.id === m.ship_cosmetics.tavern_shanty); return t ? `<button class="btn-brass" data-shanty="${t.id}">${icon('notes')} Join ${esc(m.name)}: ${esc(t.name)}</button>` : ''; }).join('')}</div>` : ''}
       <ul class="ledger shanties">${SHANTIES.map((t) => `<li><span class="ledger__name">${esc(t.name)}<small>${t.bpm} bpm</small></span>
-        <button class="btn-brass" data-shanty="${playing === t.id ? '' : t.id}">${playing === t.id ? '■ Stop' : '▶ Play'}</button></li>`).join('')}</ul>
+        <button class="btn-brass" data-shanty="${playing === t.id ? '' : t.id}">${playing === t.id ? `${icon('stop')} Stop` : `${icon('play')} Play`}</button></li>`).join('')}</ul>
       ${sfx.isMuted() ? '<p class="muted">Sound is muted on the 3D Deck. Unmute to hear the band.</p>' : ''}`;
   }
 
@@ -627,7 +628,7 @@ export function mountHud(root) {
         const lvl = g.hideout_upgrades[key] ?? 0;
         const maxed = lvl >= def.max_level;
         const cost = upgradeCost(key, lvl);
-        return `<div class="upgrade"><div><strong>${esc(def.label)}</strong> <span class="pips">${Array.from({ length: def.max_level }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${esc(def.blurb)}</p><p class="wing-visual">${esc(wingVisual(key, lvl))}${maxed ? '' : ` → next: ${esc(wingVisual(key, lvl + 1))}`}</p></div>
+        return `<div class="upgrade"><div><strong>${esc(def.label)}</strong> <span class="pips">${Array.from({ length: def.max_level }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${esc(def.blurb)}</p><p class="wing-visual">${esc(wingVisual(key, lvl))}${maxed ? '' : ` ${icon('pointer')} next: ${esc(wingVisual(key, lvl + 1))}`}</p></div>
           <button class="btn-brass" data-up="${key}" ${maxed || g.treasury_gold < cost ? 'disabled' : ''}>${maxed ? 'Max' : gold(cost)}</button></div>`;
       }).join('')}
       <h4 class="subhead">Tavern Logbook</h4>
@@ -636,11 +637,10 @@ export function mountHud(root) {
 
   // ───────────────────────────── Tavern Logbook & Crew card ─────────────────────────────
 
-  const LOG_ICON = { sale: '💰', upgrade: '🔨', sunk: '☠️', distress: '🆘', rescue: '🛟', patched: '🪵', board: '⚓', event_clear: '⚔️', salvage: '🪝', savior: '🛟', emissary: '🚩', flare: '🎆', lightning: '⚡', join: '🍺', leave: '🚪', guild: '🏴', encounter: '⚔️', legendary: '🦈', landfall: '🏝️', siege: '🏰', keg_drop: '💥' };
   function logbookHtml(limit = 25) {
     const rows = crewSync.getLogbook(limit);
     const time = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return `<div class="log logbook">${rows.map((l) => `<div class="log__row log__row--${esc(l.kind)}"><time>${time(l.created_at)}</time><span class="log__icon" aria-hidden="true">${LOG_ICON[l.kind] || '·'}</span><span>${esc(l.message)}</span></div>`).join('') || '<div class="muted">Nothing yet. Sell some loot!</div>'}</div>`;
+    return `<div class="log logbook">${rows.map((l) => `<div class="log__row log__row--${esc(l.kind)}"><time>${time(l.created_at)}</time><span class="log__icon" aria-hidden="true">${icon(LOG_ICON[l.kind] || 'pointer')}</span><span>${esc(l.message)}</span></div>`).join('') || '<div class="muted">Nothing yet. Sell some loot!</div>'}</div>`;
   }
 
   function crewCardHtml() {
@@ -839,7 +839,7 @@ export function mountHud(root) {
     ui.cosTier ||= 'all';
     const lp = legendProgress(c);
     const swatch = (p) => `<span class="swatch">${['primaryHex', 'secondaryHex', 'trimHex', 'glowHex'].map((k) => `<i style="background:${p[k]}"></i>`).join('')}</span>`;
-    const lockTxt = (req) => { const r = meetsRequirement(req); return r.ok ? '' : `<small class="lock">🔒 ${esc(r.reason)}</small>`; };
+    const lockTxt = (req) => { const r = meetsRequirement(req); return r.ok ? '' : `<small class="lock">${icon('lock')} ${esc(r.reason)}</small>`; };
     const sets = cosmeticsData.sets.filter((x) => ui.cosTier === 'all' || x.tier === ui.cosTier);
     const pets = allPetVariants();
     const species = [...new Set(pets.map((p) => p.species))];

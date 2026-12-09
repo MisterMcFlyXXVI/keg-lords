@@ -8,6 +8,7 @@ import contractsData from '../data/contracts.json';
 import { getCaptain, getGuild } from '../core/state.js';
 import { getWorldEvents } from '../core/weather.js';
 import { formatDuration } from '../core/navigation.js';
+import { icon } from './icons.js';
 import {
   COMPANIES, HIDEOUT_UPGRADES, reputationLevel, getBilgeRatOffers, findPet, upgradeCost,
 } from '../core/voyageEngine.js';
@@ -39,7 +40,7 @@ export function hydratePortraits(root) {
     const npc = NPCS.find((n) => n.id === img.dataset.npcPortrait);
     if (!npc || img.dataset.done) return;
     img.dataset.done = '1';
-    try { img.src = await portraitUrl(npc, Number(img.dataset.size) || 160); } catch { /* WebGL unavailable → keep the silhouette */ }
+    try { img.src = await portraitUrl(npc, Number(img.dataset.size) || 160); } catch { /* WebGL unavailable -> keep the silhouette */ }
   });
 }
 
@@ -130,7 +131,7 @@ export function openDialogue(host, npcId, { toast = () => {}, onChange = () => {
       <div class="dialogue__head">
         <img class="dialogue__bust" alt="" data-npc-portrait="${esc(npc.id)}" data-size="192" src="${SILHOUETTE}"/>
         <div><div class="port-head__kicker">${esc(npc.title)}</div><h3>${esc(npc.name)}</h3><p class="muted">${esc(npc.spot)}</p></div>
-        <button class="btn-link" data-dlg="close" aria-label="Close dialogue">✕</button>
+        <button class="btn-link" data-dlg="close" aria-label="Close dialogue">${icon('close')}</button>
       </div>
       <p class="dialogue__text" aria-live="polite"></p>
       <div class="dialogue__topics">

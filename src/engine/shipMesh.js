@@ -1,8 +1,8 @@
 // Procedural low-poly ships (Sloop, Brigantine, Galleon) with four independent cosmetic slots:
-//   hull          → hull planking palette
-//   deck_fittings → rails, wheel, capstan, cannons, lantern posts
-//   sails         → 256×256 CanvasTexture sails with a procedural emblem + emissary flag
-//   figurehead    → 3D figurehead geometry type
+//   hull          -> hull planking palette
+//   deck_fittings -> rails, wheel, capstan, cannons, lantern posts
+//   sails         -> 256×256 CanvasTexture sails with a procedural emblem + emissary flag
+//   figurehead    -> 3D figurehead geometry type
 // plus ship-name nameplate, lantern flames, perched pet, physical deck cargo (kegs, chests,
 // weeping/embering cursed chests), the below-deck galley stove, hull breaches and bilge water.
 //
