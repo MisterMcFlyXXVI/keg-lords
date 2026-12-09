@@ -2,8 +2,8 @@
 // steel. Every pictogram in the UI comes from here (the app uses no emoji anywhere).
 // icon(name) returns an <svg> string; iconImage(name) returns a loaded <img> for canvas drawing.
 
-const BR = '#c9a227', BRL = '#e9c86a', BRD = '#6e5212', IV = '#ece2c6', IVD = '#b9ad8a';
-const ST = '#a3acb1', STL = '#dfe6ea', STD = '#3a4044', WD = '#7a4e2a', WDD = '#2a1a0c', INK = '#1c130a';
+const BR = '#d4a84f', BRL = '#e8c87e', BRD = '#6e5212', IV = '#efe3c6', IVD = '#b9ad8a';
+const ST = '#9aa7b2', STL = '#dfe6ea', STD = '#3a4044', WD = '#7a4e2a', WDD = '#2a1a0c', INK = '#1c130a';
 
 const P = {
   // ───── weapons & combat ─────
@@ -195,6 +195,57 @@ const P = {
   scales: `<path d="M16 4V27M9 27H23M5 8.6H27" stroke="${BRD}" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M5 8.6L2 17H8ZM27 8.6L24 17H30Z" fill="none" stroke="${BRD}" stroke-width="1"/>
     <path d="M1.4 17Q5 21.6 8.6 17ZM23.4 17Q27 21.6 30.6 17Z" fill="${BR}" stroke="${BRD}" stroke-width=".8"/>`,
+  crate: `<path d="M4 9L16 4.6L28 9V23.4L16 28L4 23.4Z" fill="${WD}" stroke="${WDD}" stroke-width="1"/>
+    <path d="M4 9L16 13.4L28 9M16 13.4V28" fill="none" stroke="#5e3a1e" stroke-width="1.2"/>
+    <path d="M4 23.4L16 18.8L28 23.4" fill="none" stroke="#5e3a1e" stroke-width=".9"/>
+    <path d="M7 11.6L13 14.4M25 11.6L19 14.4" stroke="${BR}" stroke-width="1.4"/>`,
+  bottle: `<path d="M13.4 11V6.6H18.6V11" fill="none" stroke="${STD}" stroke-width="1.4"/>
+    <path d="M12 6.6H20V4.2H12Z" fill="${WD}" stroke="${WDD}" stroke-width=".7"/>
+    <path d="M12.6 11Q9.4 13 9.4 16.6V24Q9.4 27.4 16 27.4Q22.6 27.4 22.6 24V16.6Q22.6 13 19.4 11Z" fill="${ST}" stroke="${STD}" stroke-width="1"/>
+    <path d="M12.2 17Q16 18.8 19.8 17V24Q19.8 25.6 16 25.6Q12.2 25.6 12.2 24Z" fill="${IV}" opacity=".9"/>
+    <path d="M16 18.8V24" stroke="${BRD}" stroke-width=".7"/>`,
+  fang: `<path d="M9.4 5.4Q13 15 15 27.6Q17.6 16 21.4 5.4Q16 8.6 9.4 5.4Z" fill="${IV}" stroke="${IVD}" stroke-width="1"/>
+    <path d="M12 8.6Q14.6 16.4 15.4 23.6" fill="none" stroke="${IVD}" stroke-width=".8"/>
+    <path d="M8.4 4.4Q16 8.6 23 4.4" fill="none" stroke="${BR}" stroke-width="1.6" stroke-linecap="round"/>`,
+  chart: `<path d="M3.4 8.6L11.4 5L20.6 8.6L28.6 5V23.4L20.6 27L11.4 23.4L3.4 27Z" fill="${IV}" stroke="${IVD}" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M11.4 5V23.4M20.6 8.6V27" stroke="${ST}" stroke-width=".9" stroke-dasharray="2 2"/>
+    <path d="M16 10.6L17.6 14.6L21.8 15.4L17.6 16.2L16 20.2L14.4 16.2L10.2 15.4L14.4 14.6Z" fill="${BR}" stroke="${BRD}" stroke-width=".6"/>`,
+  helm: `<circle cx="16" cy="16" r="11.4" fill="none" stroke="${WD}" stroke-width="2.6"/>
+    <circle cx="16" cy="16" r="3.6" fill="${BR}" stroke="${BRD}" stroke-width="1"/>
+    <path d="M16 4.6V11.2M16 20.8V27.4M4.6 16H11.2M20.8 16H27.4M8 8L12.6 12.6M23.4 23.4L19.4 19.4M24 8L19.4 12.6M8.6 23.4L12.6 19.4" stroke="${BR}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M16 1.6V4.6M16 27.4V30.4M1.6 16H4.6M27.4 16H30.4" stroke="${WD}" stroke-width="2.4" stroke-linecap="round"/>`,
+  crew: `<path d="M6.6 3.6V29" stroke="${WD}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M7.4 4.6H27.4V18.4H7.4Z" fill="#1a1410" stroke="${INK}" stroke-width=".8"/>
+    <path d="M17.2 7C14.4 7 13.2 8.8 13.2 10.6C13.2 12 14.2 12.8 14.8 13.4V14.6H19.6V13.4C20.2 12.8 21.2 12 21.2 10.6C21.2 8.8 20 7 17.2 7Z" fill="${IV}"/>
+    <circle cx="15.6" cy="10.6" r="1" fill="#1a1410"/><circle cx="18.8" cy="10.6" r="1" fill="#1a1410"/>
+    <path d="M11 16.6L23.6 13.8M11 13.8L23.6 16.6" stroke="${IV}" stroke-width="1.1"/>
+    <circle cx="6.6" cy="3" r="1.5" fill="${BR}"/>`,
+  petDog: `<path d="M4.6 12.4L3.4 6.2L8.2 9.4H23.8L28.6 6.2L27.4 12.4" fill="${WD}" stroke="${WDD}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M8.6 9.4Q8 18 10.6 24.4Q8.4 27 9.4 29H13.4L16 25.4H20.6" fill="none" stroke="${WDD}" stroke-width="1"/>
+    <path d="M8.6 9.4Q16 6.6 23.4 9.4V18Q23.4 24.6 16 28.6Q8.6 24.6 8.6 18Z" fill="${IV}" stroke="${IVD}" stroke-width="1"/>
+    <circle cx="13.2" cy="15.4" r="1.2" fill="${INK}"/><circle cx="19.2" cy="15.4" r="1.2" fill="${INK}"/>
+    <path d="M14.4 20.6H18" stroke="${INK}" stroke-width="1.1"/><path d="M16 20.6V22.8" stroke="${INK}" stroke-width="1"/>`,
+  petCat: `<path d="M8.6 12.6L7.4 4.6L13 8.6H19L24.6 4.6L23.4 12.6" fill="${STD}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M9 12.2Q16 8.6 23 12.2Q24.6 22 16 27.6Q7.4 22 9 12.2Z" fill="${ST}" stroke="${STD}" stroke-width="1"/>
+    <path d="M9.6 20.6L3.6 19.4M24 20.2L29.4 18.6" stroke="${ST}" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M12.6 15.4H15M17 15.4H19.4M13.4 20.4H18.6" stroke="${INK}" stroke-width="1.1"/>
+    <path d="M16 17.2L15 18.6H17Z" fill="${INK}"/>`,
+  petParrot: `<path d="M12.4 27.4Q8 22.6 9 15.4Q10 5.4 18.6 4.6Q27 5.4 26.6 14.6Q26.4 21.4 20.6 25Z" fill="${ST}" stroke="${STD}" stroke-width="1"/>
+    <path d="M20.4 9.6Q25.6 11.6 25.2 18" fill="none" stroke="${STL}" stroke-width="1.2"/>
+    <path d="M12.6 27.4L11.4 30M18 26.6L18.6 30" stroke="${BRD}" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M20.4 9.4Q25 9 26.6 6.6Q23.4 5 21.4 6.6Z" fill="${BR}" stroke="${BRD}" stroke-width=".8"/>
+    <circle cx="22.6" cy="8.6" r="1" fill="${INK}"/>`,
+  petMonkey: `<path d="M9 10.4Q9 4.6 16 4.6Q23 4.6 23 10.4" fill="none" stroke="${WD}" stroke-width="2.4"/>
+    <circle cx="16" cy="16.6" r="8.6" fill="${WD}" stroke="${WDD}" stroke-width="1"/>
+    <circle cx="16" cy="18.2" r="5.4" fill="${IV}" stroke="${IVD}" stroke-width=".8"/>
+    <path d="M9.6 9.4Q5.4 12 7 16.4M22.4 9.4Q26.6 12 25 16.4" fill="none" stroke="${WD}" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="13.8" cy="15.6" r="1.1" fill="${INK}"/><circle cx="18.2" cy="15.6" r="1.1" fill="${INK}"/>
+    <path d="M13.4 20.6Q16 22.6 18.6 20.6" fill="none" stroke="${INK}" stroke-width="1"/>`,
+  petFox: `<path d="M6.4 12.6L7.6 3.6L13.4 8.6H18.6L24.4 3.6L25.6 12.6" fill="${ST}" stroke="${STD}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M7.4 12Q16 8 24.6 12Q26 22.4 16 29Q6 22.4 7.4 12Z" fill="#c8743a" stroke="#5a2c10" stroke-width="1"/>
+    <path d="M16 18.6Q12.6 16 10 18.4Q12 22.4 16 27.4Q20 22.4 22 18.4Q19.4 16 16 18.6Z" fill="${IV}"/>
+    <circle cx="12.6" cy="14" r="1.1" fill="${INK}"/><circle cx="19.4" cy="14" r="1.1" fill="${INK}"/>
+    <path d="M14.8 20.6H17.2L16 22.4Z" fill="${INK}"/>`,
   wreck: `<path d="M3 22L27 17.6L29 22.4L6 27Z" fill="${WD}" stroke="${WDD}" stroke-width="1"/>
     <path d="M14 20.4L19 4" stroke="${WDD}" stroke-width="1.8"/>
     <path d="M18.4 6L24.6 9.6L17.2 11.4" fill="${IVD}" stroke="${WDD}" stroke-width=".7"/>
@@ -219,6 +270,15 @@ export const LOG_ICON = {
   event_clear: 'crossed', salvage: 'grapple', savior: 'ring', emissary: 'flag', flare: 'flare', lightning: 'storm', join: 'tankard',
   leave: 'door', guild: 'jolly', encounter: 'crossed', legendary: 'fin', landfall: 'isle', siege: 'fort', keg_drop: 'keg',
 };
+
+/** Loot category -> icon. */
+export const CATEGORY_ICON = {
+  chest: 'coins', skull: 'skull', trade_good: 'crate', fish: 'fin', trophy: 'fang',
+  curio: 'bottle', keg: 'keg', cursed: 'chalice',
+};
+
+/** Pet species -> icon. */
+export const PET_ICON = { dog: 'petDog', cat: 'petCat', parrot: 'petParrot', monkey: 'petMonkey', fox: 'petFox' };
 
 export const hasIcon = (name) => !!P[name];
 

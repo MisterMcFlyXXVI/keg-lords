@@ -7,7 +7,7 @@
   "trading_companies": {
     "coinmongers": {
       "id": "coinmongers",
-      "name": "The Coinmongers' Guild",
+      "name": "Gilded Hoarders",
       "buys": [
         "chest"
       ],
@@ -16,7 +16,7 @@
     },
     "lantern_brotherhood": {
       "id": "lantern_brotherhood",
-      "name": "Brotherhood of the Lantern",
+      "name": "Order of Skulls",
       "buys": [
         "skull"
       ],
@@ -25,7 +25,7 @@
     },
     "chandlers_compact": {
       "id": "chandlers_compact",
-      "name": "The Chandlers' Compact",
+      "name": "Merchant Guild",
       "buys": [
         "trade_good",
         "keg"
@@ -35,7 +35,7 @@
     },
     "anglers_lodge": {
       "id": "anglers_lodge",
-      "name": "The Anglers' Lodge",
+      "name": "The Hunter's Hook",
       "buys": [
         "fish",
         "trophy"
@@ -45,7 +45,7 @@
     },
     "barnacle_society": {
       "id": "barnacle_society",
-      "name": "The Barnacle Society",
+      "name": "Reaper's Chalice",
       "buys": [
         "curio",
         "cursed"
@@ -554,7 +554,7 @@
       "blurb": "Cold to the touch. The Compact pays well and asks nothing."
     },
     "gnawing_maw_fang": {
-      "name": "Gnawing Maw Fang",
+      "name": "Abyssal Maw Fang",
       "category": "trophy",
       "value": [
         1400,

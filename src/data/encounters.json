@@ -264,7 +264,7 @@
     "variants": [
       {
         "id": "gnawing_maw",
-        "name": "The Gnawing Maw",
+        "name": "The Abyssal Maw",
         "fin_color": "#5b6b4a",
         "body_color": "#3e4a36",
         "belly_color": "#a7a98a",
@@ -364,7 +364,7 @@
       ]
     },
     "ghost_fleet": {
-      "name": "The Phantom Armada",
+      "name": "Captain Ashmaw",
       "event_id": "phantom_armada",
       "duration_s": 90,
       "intro": "Captain Ashmaw's ghost fleet tears out of the clouds!",

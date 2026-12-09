@@ -39,7 +39,7 @@ function seedState() {
     guilds: {
       [guildId]: {
         id: guildId,
-        name: 'Keg Lords',
+        name: worldMap.meta.guild_name,
         home_outpost_id: worldMap.home_outpost_id, // "guild_arena_k11"
         treasury_gold: 0,
         hideout_upgrades: { tavern: 1, drydock: 1, beacon: 1, armory: 1, menagerie: 0 },
