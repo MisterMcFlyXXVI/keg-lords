@@ -58,7 +58,8 @@ PAL = {k: hexc(v) for k, v in dict(
     cliff_grey='#8d8b85', cliff_dark='#66645f', ochre='#b48b53', ochre_dark='#8a6738',
     moss='#58853a', grass='#7aa146', timber='#8b6a43', timber_dark='#573d26', weathered='#9a8b70',
     plank_light='#a68459', roof='#8d3a29', roof_dark='#672a1f', iron='#34383e', whitewash='#d8cfb8',
-    shoal='#8de3d0', shoal_deep='#4db5ad', sea='#2e8ba3', lantern='#ffcf7a').items()}
+    shoal='#8de3d0', shoal_deep='#4db5ad', sea='#2e8ba3', lantern='#ffcf7a',
+    sandstone='#cdb38a', sandstone_dark='#a98a5a', sandstone_pale='#dfcba1', scrub='#93a257', palm_trunk='#7b5a3a', frond='#4f8a3a', frond_light='#6aa845').items()}
 
 
 def _hash01(x, z, seed=0):
@@ -77,7 +78,7 @@ def noise2(x, z, seed=0, scale=0.05):
     return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz
 
 
-def ground_shader(h, dshore, nz, x, z):
+def ground_shader(h, dshore, nz, x, z, style='lawn'):
     """Terrain colour: wet dark sand at the waterline, golden beach, dry dune sand, mossy grass lawns, bare rock on steep faces."""
     n = noise2(x, z, 3, 0.04)
     if nz < 0.72:  # steep: bare stratified rock
@@ -88,6 +89,9 @@ def ground_shader(h, dshore, nz, x, z):
         return mix(PAL['foam_sand'], PAL['golden'], (dshore - 4) / 8 + (n - 0.5) * 0.4)
     if dshore < 34:
         return mix(PAL['golden'], PAL['dry_sand'], (n - 0.2) * 1.2)
+    if style == 'sand':  # golden sandbars: banded dune sand with only sparse scrub far from the water
+        band = mix(PAL['dry_sand'], PAL['golden'], 0.5 + 0.5 * math.sin(dshore * 0.09 + noise2(x, z, 5, 0.03) * 4))
+        return mix(band, PAL['scrub'], max(0.0, (n - 0.62) * 2.2) * min(1.0, (dshore - 40) / 40))
     grass = mix(PAL['grass'], PAL['moss'], n + (h - 6) * 0.03)  # ridges / higher ground lean mossy
     return mix(PAL['dry_sand'], grass, (dshore - 34) / 16 + (n - 0.5) * 0.5)
 
@@ -99,6 +103,15 @@ def cliff_shader(layer, nz, y01, rnd):
     if nz > 0.55:  # ledge / top surface
         return mix(band, PAL['moss'] if y01 < 0.6 else PAL['grass'], 0.75 if y01 < 0.8 else 0.35)
     return shade(band, 0.86 + 0.28 * y01 + (rnd - 0.5) * 0.12)
+
+
+def sandstone_shader(layer, nz, y01, rnd):
+    """Weathered sandstone: pale / honey / dark bands, wind-blown sand on the ledge tops, shaded undercuts."""
+    band = [PAL['sandstone'], PAL['sandstone_dark'], PAL['sandstone_pale']][layer % 3]
+    band = mix(band, PAL['ochre_dark'], 0.15 + rnd * 0.2)
+    if nz > 0.55:
+        return mix(band, PAL['golden'], 0.55)
+    return shade(band, 0.82 + 0.3 * y01 + (rnd - 0.5) * 0.1)
 
 
 def timber_shader(rnd, aged=0.3):
@@ -343,10 +356,11 @@ def lantern_post(bd, frame, c, h=9):
 
 
 # ------------------------------------------------------------------ stratified cliff monolith
-def monolith(bd, x, z, base, radius, height, seed, strata=None, sides=9):
+def monolith(bd, x, z, base, radius, height, seed, strata=None, sides=9, shader=None):
     """Tall faceted rock: each stratum is a steep face plus a chamfered ledge (beveled look); grey/ochre bands,
     mossy ledge tops low down, leaning and shifting per stratum so the stack reads as sculpted rock, not a tower."""
     rnd = random.Random(seed)
+    shader = shader or cliff_shader
     L = strata or max(2, min(9, round(height / 19)))
     rot0, aspect = rnd.random() * math.tau, 0.8 + rnd.random() * 0.45
     jit = [0.8 + rnd.random() * 0.4 for _ in range(sides)]
@@ -380,7 +394,7 @@ def monolith(bd, x, z, base, radius, height, seed, strata=None, sides=9):
             for j in range(sides):
                 k = (j + 1) % sides
                 q = [ring_a[j], ring_a[k], ring_b[k], ring_b[j]]
-                col = cliff_shader(i, 0.9 if ledge else 0.2, t1, rnd.random())
+                col = shader(i, 0.9 if ledge else 0.2, t1, rnd.random())
                 if ledge:
                     bd.face(q, col, up=True)
                 else:
@@ -389,7 +403,7 @@ def monolith(bd, x, z, base, radius, height, seed, strata=None, sides=9):
     top = (x + lean[0] + offs[L][0], -(z + lean[1] + offs[L][1]), base + height + dh * 0.7)
     for j in range(sides):
         k = (j + 1) % sides
-        bd.face([prev[j], prev[k], top], shade(PAL['cliff_grey'], 1.05 + rnd.random() * 0.12), up=True)
+        bd.face([prev[j], prev[k], top], shade(PAL['cliff_grey'] if shader is cliff_shader else PAL['sandstone_pale'], 1.05 + rnd.random() * 0.12), up=True)
 
 
 # ------------------------------------------------------------------ materials
@@ -497,7 +511,7 @@ def _studio(scene, backdrop):
     world.use_nodes = True
     bg = world.node_tree.nodes['Background']
     bg.inputs['Color'].default_value = (*backdrop, 1)
-    bg.inputs['Strength'].default_value = 0.9
+    bg.inputs['Strength'].default_value = 1.0
     world.color = backdrop
     scene.world = world
     # sun lamps keep the rig scale-independent (the island is ~1000 units across)
@@ -574,6 +588,7 @@ def render_contact_sheet(out_png, centre=(0, 0, 15), extent=560, backdrop=None):
     target = Vector(centre)
     views = [('front', (0, -1400, 220), extent * 0.9), ('side', (1400, 0, 220), extent * 0.9),
              ('top', (0, 0, 1400), extent * 1.0), ('iso', (900, -900, 820), extent * 1.12)]
+    views = [(n, tuple(target + Vector(o)), e) for n, o, e in views]  # offsets are relative to the island centre
     tmp = OUT / '_tmp_views'
     tmp.mkdir(exist_ok=True)
     paths = []
@@ -622,3 +637,354 @@ def render_contact_sheet(out_png, centre=(0, 0, 15), extent=560, backdrop=None):
     for p in tmp.glob('*.png'):
         p.unlink()
     tmp.rmdir()
+
+
+# ================================================================== palms
+def palm(bd, x, z, ground, seed, height=26.0):
+    """Low-poly coastal palm: a leaning five-sided banded trunk and a crown of drooping, tapered fronds."""
+    rnd = random.Random(seed)
+    lean = rnd.random() * math.tau
+    bend = (0.12 + rnd.random() * 0.14) * height
+    segs, sides = 3, 5
+    rings = []
+    for k in range(segs + 1):
+        t = k / segs
+        cx, cz = x + math.cos(lean) * bend * t * t, z + math.sin(lean) * bend * t * t
+        r = 1.7 - 0.8 * t
+        ring = [(cx + math.cos(i / sides * math.tau) * r, -(cz + math.sin(i / sides * math.tau) * r), ground + height * t) for i in range(sides)]
+        rings.append((ring, (cx, cz)))
+    for k in range(segs):
+        col = iu_shade = shade(PAL['palm_trunk'], 0.8 + 0.3 * (k % 2) + rnd.random() * 0.08)
+        for i in range(sides):
+            j = (i + 1) % sides
+            q = [rings[k][0][i], rings[k][0][j], rings[k + 1][0][j], rings[k + 1][0][i]]
+            ax, az = rings[k][1]
+            bd.face(q, col, away=(ax, -az, sum(p[2] for p in q) / 4))
+    cx, cz = rings[-1][1]
+    top = ground + height
+    for f in range(7):
+        a = f / 7 * math.tau + rnd.random() * 0.4
+        L = height * (0.62 + rnd.random() * 0.14)
+        ux, uz = math.cos(a), math.sin(a)
+        px, pz = -uz, ux
+        spine = [(0.0, 0.0), (0.4 * L, 0.16 * L), (0.78 * L, 0.06 * L), (L, -0.2 * L)]
+        wid = (1.1, 3.4, 2.8, 0.2)
+        pts = [((cx + ux * d, cz + uz * d), top + 1.0 + dy) for d, dy in spine]
+        col = mix(PAL['frond'], PAL['frond_light'], rnd.random())
+        for k in range(3):
+            (ax_, az_), ay = pts[k]
+            (bx_, bz_), by = pts[k + 1]
+            q = [(ax_ + px * wid[k], -(az_ + pz * wid[k]), ay), (bx_ + px * wid[k + 1], -(bz_ + pz * wid[k + 1]), by),
+                 (bx_ - px * wid[k + 1], -(bz_ - pz * wid[k + 1]), by), (ax_ - px * wid[k], -(az_ - pz * wid[k]), ay)]
+            bd.face(q, shade(col, 0.85 + 0.25 * k / 3), up=True)
+
+
+# ================================================================== whole-island generator
+def _smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+class IslandBuild:
+    """Builds one island GLB (+ preview) from scripts/blender/data/island_<slug>.json.
+
+    Sub-meshes: Terrain_Ground, Cliffs_Obstacle, Dock_Pier, Props_Structures (+ Shoals_Water, DockSlip_n).
+    Options: style 'granite' | 'sandstone'; plank_step / piling_step to spend fewer triangles on long piers;
+    palms=True bakes 3 palms per palm_grove feature into Props_Structures (and tells the loader to skip the
+    procedural palm_grove flora for this island)."""
+
+    def __init__(self, slug, style='granite', tri_budget=15000, plank_step=3.4, piling_step=17.0, palms=False,
+                 decor=False, palms_per_grove=3, stack_strata=None, ao_samples=10):
+        self.slug, self.style, self.budget = slug, style, tri_budget
+        self.plank_step, self.piling_step, self.palms, self.decor = plank_step, piling_step, palms, decor
+        self.palms_per_grove, self.stack_strata, self.ao_samples = palms_per_grove, stack_strata, ao_samples
+        self.data = json.loads((DATA / f'island_{slug}.json').read_text())
+        self.lm = Landmass(self.data)
+        self.deck_top, self.deck_w = 3.4, 10.4
+        self.slips, self.deco = [], []
+        self.tag = f'[island_{slug}]'
+
+    # ---- terrain
+    def inward_normal(self, poly, i, idx):
+        n = len(poly)
+        ax, az = poly[(i - 1) % n]
+        bx, bz = poly[(i + 1) % n]
+        tx, tz = bx - ax, bz - az
+        ln = math.hypot(tx, tz) or 1
+        nx, nz = -tz / ln, tx / ln
+        px, pz = poly[i]
+        if not self.lm._pip(px + nx * 3, pz + nz * 3, self.lm.polys[idx]):
+            nx, nz = -nx, -nz
+        return nx, nz
+
+    def build_terrain(self):
+        from mathutils import geometry
+        lm, data = self.lm, self.data
+        bd = Builder('Terrain_Ground', seed=11)
+        rings = (4, 11, 14, 27, 30, 38, 46)
+        for idx, poly in enumerate(lm.polys):
+            pts, seen = [], set()
+
+            def add(x, z):
+                key = (round(x / 4.5), round(z / 4.5))
+                if key not in seen:
+                    seen.add(key)
+                    pts.append((x, z))
+
+            for x, z in poly:
+                add(x, z)
+            nb = len(pts)
+            for d in rings:
+                for i in range(len(poly)):
+                    nx, nz = self.inward_normal(poly, i, idx)
+                    x, z = poly[i][0] + nx * d, poly[i][1] + nz * d
+                    if lm._pip(x, z, lm.polys[idx]) and abs(lm.dist(x, z, idx) - d) < 0.3 * d + 2:
+                        add(x, z)
+            xs, zs = [p[0] for p in poly], [p[1] for p in poly]
+            for gx in range(int(min(xs)), int(max(xs)), 22):
+                for gz in range(int(min(zs)), int(max(zs)), 22):
+                    x, z = gx + (gz % 44) * 0.25, gz
+                    if lm._pip(x, z, lm.polys[idx]) and lm.dist(x, z, idx) > 52:
+                        add(x, z)
+            for p in data['peaks']:
+                if not lm._pip(p['dx'], p['dz'], lm.polys[idx]):
+                    continue
+                for a in range(0, 360, 45):
+                    for rr in (0.35 * p['radius'], 0.8 * p['radius']):
+                        x, z = p['dx'] + math.cos(math.radians(a)) * rr, p['dz'] + math.sin(math.radians(a)) * rr
+                        if lm._pip(x, z, lm.polys[idx]) and lm.dist(x, z, idx) > 40:
+                            add(x, z)
+                add(p['dx'], p['dz'])
+            vo, _, fo, _, _, _ = geometry.delaunay_2d_cdt([Vector((x, z)) for x, z in pts], [(i, (i + 1) % nb) for i in range(nb)], [], 1, 1e-3)
+            hs = [lm.height(v.x, v.y) for v in vo]
+            gstyle = 'sand' if self.style == 'sandstone' else 'lawn'
+            for f in fo:
+                P = [(vo[i].x, -vo[i].y, max(hs[i], -0.35)) for i in f]
+                if len(P) < 3:
+                    continue
+                a, b, c = (Vector(p) for p in P[:3])
+                nrm = (b - a).cross(c - a)
+                if nrm.length < 1e-9:
+                    continue
+                nrm.normalize()
+                cx, cz = sum(p[0] for p in P) / 3, -sum(p[1] for p in P) / 3
+                col = ground_shader(sum(p[2] for p in P) / 3, lm.dist(cx, cz, idx), abs(nrm.z), cx, cz, gstyle)
+                bd.face(P, bd.vary(col, 0.05), up=True)
+        return bd
+
+    def build_shoals(self):
+        from mathutils import geometry
+        bd = Builder('Shoals_Water', seed=5)
+        for idx, poly in enumerate(self.lm.polys):
+            n = len(poly)
+            ring1 = []
+            for i in range(n):
+                nx, nz = self.inward_normal(poly, i, idx)
+                ring1.append((poly[i][0] - nx * 24, poly[i][1] - nz * 24))
+            for i in range(n):
+                j = (i + 1) % n
+                q = [(poly[i][0], -poly[i][1], -0.35), (poly[j][0], -poly[j][1], -0.35), (ring1[j][0], -ring1[j][1], -1.5), (ring1[i][0], -ring1[i][1], -1.5)]
+                bd.face(q, bd.vary(mix(PAL['shoal'], PAL['shoal_deep'], 0.35), 0.04), up=True)
+        for flat in self.data['reef_flats']:
+            n = len(flat)
+            vo, _, fo, _, _, _ = geometry.delaunay_2d_cdt([Vector(p) for p in flat], [(i, (i + 1) % n) for i in range(n)], [], 1, 1e-3)
+            for f in fo:
+                bd.face([(vo[i].x, -vo[i].y, -1.7) for i in f], bd.vary(PAL['shoal'], 0.05), up=True)
+        return bd
+
+    # ---- cliffs / sea stacks
+    def build_cliffs(self):
+        lm = self.lm
+        bd = Builder('Cliffs_Obstacle', seed=21)
+        sand = self.style == 'sandstone'
+        shader = sandstone_shader if sand else None
+        for k, f in enumerate(self.data['features']):
+            if f['type'] != 'boulder':
+                continue
+            x, z, r, h = f['dx'], f['dz'], f['radius'], f['height']
+            g = lm.height(x, z)
+            base = (g if g > 0 else 0) - 3.5
+            big = h >= 40
+            strata = self.stack_strata(h) if (sand and self.stack_strata) else (None if big else 2)
+            monolith(bd, x, z, base, r * (1.0 if big else 1.15), h + 3.5, seed=100 + k, strata=strata, sides=9 if big else 7, shader=shader)
+            if h >= 120:  # a granite massif is a cluster: two shoulder spires lean in beside the main spire
+                for j, (ang, sc) in enumerate(((0.9, 0.56), (3.9, 0.46))):
+                    sx, sz = x + math.cos(ang) * r * 0.78, z + math.sin(ang) * r * 0.78
+                    sg = lm.height(sx, sz)
+                    monolith(bd, sx, sz, (sg if sg > 0 else 0) - 3.5, r * sc, h * (0.55 + 0.1 * j) + 3.5, seed=900 + k * 3 + j, sides=8, shader=shader)
+        return bd
+
+    # ---- piers and bridges
+    def reach(self, p, u, sign):
+        for k in range(0, 111, 4):
+            x, z = p[0] + u[0] * sign * k, p[1] + u[1] * sign * k
+            if self.lm.inside(x, z):
+                return (x + u[0] * sign * 4, z + u[1] * sign * 4), True
+        return (p[0], p[1]), False
+
+    def build_docks(self):
+        lm, T = self.lm, self.deck_top
+        bd = Builder('Dock_Pier', seed=31)
+        rnd, n_slip, hw = bd.rnd, 0, self.deck_w / 2
+        for f in self.data['features']:
+            if f['type'] not in ('pier', 'wood_bridge') or 'from' not in f:
+                continue
+            a, b = f['from'], f['to']
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            raw = math.hypot(dx, dz)
+            u = (dx / raw, dz / raw)
+            A, a_land = self.reach(a, u, -1)
+            B, b_land = self.reach(b, u, 1)
+            L = math.hypot(B[0] - A[0], B[1] - A[1]) + 2
+            cx, cz = (A[0] + B[0]) / 2, (A[1] + B[1]) / 2
+            theta = math.atan2(b[0] - a[0], b[1] - a[1])
+            fr = Frame(cx, cz, 0.0, theta, 1.0)
+            ya = max(lm.height(*A), 0.3) + 0.55 if a_land else T
+            yb = max(lm.height(*B), 0.3) + 0.55 if b_land else T
+            ramp = min(26.0, L * 0.4)
+
+            def deck_y(s):
+                t0, t1 = s + L / 2, L / 2 - s
+                y = T
+                if a_land and t0 < ramp:
+                    y = min(y, ya + (T - ya) * _smooth(t0 / ramp))
+                if b_land and t1 < ramp:
+                    y = min(y, yb + (T - yb) * _smooth(t1 / ramp))
+                return y
+
+            n = max(2, round(L / self.plank_step))
+            step = L / n
+            for k in range(n):
+                s0, s1 = -L / 2 + k * step, -L / 2 + (k + 1) * step
+                y0, y1 = deck_y(s0), deck_y(s1)
+                col = timber_shader(rnd.random(), 0.5)
+                if k % 5 == 3:
+                    col = shade(col, 0.82)
+                bd.face([fr.p(-hw, y0, s0), fr.p(hw, y0, s0), fr.p(hw, y1, s1), fr.p(-hw, y1, s1)], col, up=True)
+                cen = fr.p(0, (y0 + y1) / 2 - 2, (s0 + s1) / 2)
+                for sx in (-1, 1):
+                    bd.face([fr.p(sx * hw, y0 - 1.5, s0), fr.p(sx * hw, y0, s0), fr.p(sx * hw, y1, s1), fr.p(sx * hw, y1 - 1.5, s1)],
+                            shade(PAL['timber_dark'], 0.9 + 0.2 * rnd.random()), away=cen)
+            s = -L / 2 + 6
+            while s < L / 2 - 3:
+                for sx in (-4.6, 4.6):
+                    wx, wz = fr.xz(sx, s)
+                    if lm.height(wx, wz) < 0.25:
+                        top = deck_y(s) - 1.4
+                        bd.box(fr, (sx, (top - 5.5) / 2, s), (1.5, top + 5.5, 1.5), PAL['timber_dark'], 0.06)
+                s += self.piling_step
+            lo, hi = -L / 2 + (ramp if a_land else 4), L / 2 - (ramp if b_land else 4)
+            if hi > lo + 10:
+                for sx in (-4.9, 4.9):
+                    m = max(1, round((hi - lo) / 26))
+                    for i in range(m + 1):
+                        bd.box(fr, (sx, T + 2.6, lo + (hi - lo) * i / m), (1.1, 5.2, 1.1), PAL['timber_dark'], 0.05)
+                    bd.box(fr, (sx, T + 5.0, (lo + hi) / 2), (0.7, 0.7, hi - lo), PAL['timber'], 0.05)
+            if f.get('side'):
+                at = -L / 2 + L * f.get('sideAt', 0.5)
+                pw, pd = 34.0, 26.0
+                bd.box(fr, (-hw - pw / 2 + 2, T - 0.8, at), (pw, 1.6, pd), PAL['plank_light'], 0.07)
+                for sx in (-hw - pw + 5, -hw - 4):
+                    for sz in (-pd / 2 + 3, pd / 2 - 3):
+                        bd.box(fr, (sx, (T - 1.6 - 5.5) / 2, at + sz), (1.6, T + 3.9, 1.6), PAL['timber_dark'], 0.05)
+                f2 = Frame(*fr.xz(-hw - pw * 0.55, at), T, theta, 1.5)
+                timber_building(bd, f2, 16, 13, 8, 6, PAL['timber'], PAL['roof'])
+            if f['type'] == 'pier':
+                sea_is_b = not b_land
+                if not (a_land and b_land):
+                    sea_end = L / 2 if sea_is_b else -L / 2
+                    fdir = 1 if sea_is_b else -1
+                    wx, wz = fr.xz(hw + 20, sea_end - fdir * 48)
+                    self.slips.append(dict(name=f'DockSlip_{n_slip}', pos=(wx, -wz, 0.0), yaw=theta if fdir > 0 else theta + math.pi, length=70.0))
+                    n_slip += 1
+                    if self.decor:  # lantern post at the tip, barrels + crate stacked at the landing
+                        tipx, tipz = fr.xz(hw - 1.4, sea_end - fdir * 3)
+                        self.deco.append(('lantern', tipx, tipz, T, theta))
+                        land_s = -sea_end + fdir * (ramp + 8)
+                        bx, bz = fr.xz(-3.4, land_s)
+                        self.deco.append(('cargo', bx, bz, deck_y(land_s), theta))
+        return bd
+
+    # ---- structures
+    def build_props(self):
+        lm = self.lm
+        bd = Builder('Props_Structures', seed=41)
+        S = 2.5  # outposts draw their buildings at 2.5x, same as islandMesh.js
+        for f in self.data['features']:
+            t = f['type']
+            if t == 'palm_grove' and self.palms:
+                rnd = random.Random(int(abs(f['dx']) * 7 + abs(f['dz']) * 13))
+                for i in range(self.palms_per_grove):
+                    px, pz = f['dx'] + (rnd.random() - 0.5) * 46, f['dz'] + (rnd.random() - 0.5) * 46
+                    g = lm.height(px, pz)
+                    if g > 1.5:
+                        palm(bd, px, pz, g - 0.5, int(px * 31 + pz * 17), 22 + rnd.random() * 9)
+                continue
+            if t not in ('tavern', 'shipwright', 'trading_post', 'lookout', 'merchant_stall', 'lantern_post'):
+                continue
+            g = max(lm.height(f['dx'], f['dz']), 0.0)
+            fr = Frame(f['dx'], f['dz'], g, -f.get('heading', 0), S)
+            if t == 'tavern':
+                timber_building(bd, fr, 30, 22, 12, 9, hexc('#b08a5e'), PAL['roof'], chimney=True)
+                lantern_post(bd, fr, (18, 0.7, -14))
+                crate(bd, fr, (-17, 0.7, -14)); barrel(bd, fr, (-12.5, 0.7, -15.5)); barrel(bd, fr, (-9.5, 0.7, -14.5), r=1.4, h=3)
+            elif t == 'shipwright':
+                timber_building(bd, fr, 28, 20, 12, 8, hexc('#9a7a54'), PAL['roof_dark'], chimney=True)
+                bd.box(fr, (24, 1.0, 0), (10, 1, 40), PAL['plank_light'], 0.06)
+                for i in range(3):
+                    bd.box(fr, (24, 3.2 + i * 0.1, -12 + i * 12), (4.5, 2.6, 4.5), PAL['timber_dark'], 0.08)
+            elif t == 'trading_post':
+                k = 0.8 if f.get('small') else 1.0
+                timber_building(bd, fr, 24 * k, 18 * k, 10 * k, 7 * k, hexc('#a67e52'), PAL['roof'], porch=True)
+                for i in range(3):
+                    crate(bd, fr, (-8 + i * 4.2, 0.7, -19 * k - 1))
+                barrel(bd, fr, (9 * k, 0.7, -19 * k - 1))
+            elif t == 'lookout':
+                watchtower(bd, fr)
+            elif t == 'lantern_post':
+                lantern_post(bd, fr, (0, 0, 0))
+        for kind, x, z, y, th in self.deco:  # dock furniture collected while the piers were built
+            fr = Frame(x, z, y, th, 1.0)
+            if kind == 'lantern':
+                lantern_post(bd, fr, (0, 0, 0), h=8)
+            else:
+                barrel(bd, fr, (0, 0, 0)); barrel(bd, fr, (3.2, 0, 1.2), r=1.4, h=3); crate(bd, fr, (-0.4, 0, 3.6), s=2.8)
+        return bd
+
+    # ---- run
+    def run(self):
+        data = self.data
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        mat_solid = vcol_material('island_vcol', rough=0.92)
+        mat_water = vcol_material('island_shoals', rough=0.3, alpha=0.5)
+        docks = self.build_docks()  # first: collects slips + dock decor for the props pass
+        builders = [(self.build_terrain(), mat_solid, 'ground'), (self.build_cliffs(), mat_solid, 'obstacle'),
+                    (docks, mat_solid, 'dock'), (self.build_props(), mat_solid, 'props'), (self.build_shoals(), mat_water, 'water')]
+        objs = [bd.to_object(m, kind=k) for bd, m, k in builders]
+        tris = count_tris(objs)
+        print(self.tag, 'triangles:', {o.name: len(o.data.loop_triangles) for o in objs}, 'total', tris)
+        if tris >= self.budget:
+            sys.exit(f'{self.tag} over budget: {tris} >= {self.budget}')
+        bake_ao([o for o in objs if o['kind'] != 'water'], samples=self.ao_samples, dist=18.0, strength=0.42)
+        empties = []
+        for s in self.slips:
+            e = bpy.data.objects.new(s['name'], None)
+            e.empty_display_type = 'ARROWS'
+            e.location, e.rotation_euler = s['pos'], (0, 0, s['yaw'])
+            e['export'], e['berth_length'] = True, s['length']
+            bpy.context.scene.collection.objects.link(e)
+            empties.append(e)
+        export_glb(OUT / f'island_{self.slug}.glb', objs + empties)
+        print(self.tag, 'wrote', OUT / f'island_{self.slug}.glb')
+        meta = dict(file=f'island_{self.slug}.glb', id=data['id'], grid=data['grid'], name=data['name'], triangles=tris,
+                    meshes=['Terrain_Ground', 'Cliffs_Obstacle', 'Dock_Pier', 'Props_Structures', 'Shoals_Water'],
+                    slips=[s['name'] for s in self.slips])
+        if self.palms:
+            meta['bakedFeatures'] = ['palm_grove']  # the loader skips the procedural palm groves for this island
+        register_island(self.slug, meta)
+        # preview framing: bounding box of the coastlines and every pier / bridge end, centred on the island
+        xs = [p[0] for c in data['coastlines'] for p in c] + [e[0] for f in data['features'] if 'from' in f for e in (f['from'], f['to'])]
+        zs = [p[1] for c in data['coastlines'] for p in c] + [e[1] for f in data['features'] if 'from' in f for e in (f['from'], f['to'])]
+        centre = ((min(xs) + max(xs)) / 2, -(min(zs) + max(zs)) / 2, 20)
+        render_contact_sheet(OUT / f'island_{self.slug}_preview.png', centre=centre, extent=max(max(xs) - min(xs), max(zs) - min(zs)) * 1.12)
+        print(self.tag, 'wrote', OUT / f'island_{self.slug}_preview.png')

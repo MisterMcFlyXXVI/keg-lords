@@ -128,7 +128,10 @@ export function buildIslandAuto(loc, region, opts = {}) {
   root.position.set(loc.x, 0, loc.z);
   root.userData.source = 'glb';
   const maxH = Math.max(20, ...loc.blueprint.peaks.map((p) => p.height));
-  const life = buildIslandLife(loc, region, { washup: opts.washup || null, maxH }); // flora, wildlife, camps, wreckage
+  // features the model already contains (e.g. baked palms) are dropped so the procedural flora doesn't double them
+  const baked = new Set(entry.bakedFeatures || []);
+  const lifeLoc = baked.size ? { ...loc, blueprint: { ...loc.blueprint, features: loc.blueprint.features.filter((f) => !baked.has(f.type)) } } : loc;
+  const life = buildIslandLife(lifeLoc, region, { washup: opts.washup || null, maxH }); // flora, wildlife, camps, wreckage
   root.add(life.finish());
   root.userData.life = life;
   const R = loc.blueprint.radius || 300;

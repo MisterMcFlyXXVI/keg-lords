@@ -1,5 +1,31 @@
 {
   "islands": {
+    "d10": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_d10.glb",
+      "grid": "D-10",
+      "id": "port_halyard",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Gilded Sands Outpost",
+      "slips": [
+        "DockSlip_0",
+        "DockSlip_1",
+        "DockSlip_2",
+        "DockSlip_3",
+        "DockSlip_4",
+        "DockSlip_5",
+        "DockSlip_6"
+      ],
+      "triangles": 11321
+    },
     "f7": {
       "file": "island_f7.glb",
       "grid": "F-7",
