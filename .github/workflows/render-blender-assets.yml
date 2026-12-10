@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'scripts/blender/**/*.py'
+      - 'scripts/blender/data/*.json'   # exported island data (node scripts/export-island-blender.mjs)
   workflow_dispatch:
 
 permissions:
@@ -35,7 +36,7 @@ jobs:
           shopt -s globstar nullglob
           status=0
           for script in scripts/blender/**/*.py; do
-            case "$(basename "$script")" in _*) continue ;; esac   # _helper.py files are not generators
+            case "$(basename "$script")" in _*|*_utils.py) continue ;; esac   # helper modules are imported, not run
             echo "::group::$script"
             # Workbench preview first; if the GL context crashes Blender, retry with the CPU path tracer
             if ! xvfb-run -a blender --background --factory-startup --python "$script"; then

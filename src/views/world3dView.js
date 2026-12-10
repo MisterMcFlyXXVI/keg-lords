@@ -26,7 +26,7 @@ import {
   dropKegOverStern, fireCannon, flotsamNear, harpoonFlotsam, sendFlare, startCooking, eatFood, cookState, spendSupply, washupAt,
 } from '../core/shipyard.js';
 import { buildShip } from '../engine/shipMesh.js';
-import { buildIsland } from '../engine/islandMesh.js';
+import { buildIslandAuto, isManifestLoaded } from '../engine/islandLoader.js';
 import { tickLife } from '../engine/islandLife.js';
 import { mat, glow, box, cyl, cone, ball, mesh, disposeTree } from '../engine/lowpoly.js';
 import * as sfx from '../engine/sfx.js';
@@ -364,12 +364,13 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     }
   }
   function pumpBuilds(budgetMs = 10) {
+    if (!isManifestLoaded()) return; // islands.json says which islands have a Blender-built .glb
     const t0 = performance.now();
     while (buildQueue.length && performance.now() - t0 < budgetMs) {
       const l = buildQueue.shift();
       if (islands.has(l.id)) continue;
       const wash = washupAt(l);
-      const g = buildIsland(l, worldMap.regions[l.region], { ...(l.type === 'guild_hideout' ? { hideout: hideoutOpts() } : {}), washup: wash });
+      const g = buildIslandAuto(l, worldMap.regions[l.region], { ...(l.type === 'guild_hideout' ? { hideout: hideoutOpts() } : {}), washup: wash });
       g.userData.washKey = wash?.key || null;
       islands.set(l.id, g);
       scene.add(g);

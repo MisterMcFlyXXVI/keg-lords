@@ -1,0 +1,25 @@
+{
+  "islands": {
+    "f7": {
+      "file": "island_f7.glb",
+      "grid": "F-7",
+      "id": "tallow_harbor",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Sanctuary Cove",
+      "slips": [
+        "DockSlip_0",
+        "DockSlip_1",
+        "DockSlip_2",
+        "DockSlip_3",
+        "DockSlip_4"
+      ],
+      "triangles": 12035
+    }
+  }
+}

@@ -226,6 +226,8 @@ def assemble():
         target.to_mesh(mesh)
         target.free()
         mesh.materials.append(mats[key])
+        mesh.color_attributes.active_color = mesh.color_attributes['Col']  # else the exporter adds a white COLOR_0
+        mesh.color_attributes.default_color_name = 'Col'
         for p in mesh.polygons:
             p.use_smooth = False
         ob = bpy.data.objects.new(f'deck_cannon_{key}', mesh)

@@ -14,7 +14,8 @@
 
 import * as THREE from 'three';
 import worldMap from '../data/worldMap.json';
-import { buildIsland, featureProp } from '../engine/islandMesh.js';
+import { featureProp } from '../engine/islandMesh.js';
+import { buildIslandAuto } from '../engine/islandLoader.js';
 import { buildShip } from '../engine/shipMesh.js';
 import * as VM from './viewmodels.js';
 import { allCoastlines, heightAt } from '../core/islandShape.js';
@@ -139,7 +140,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     s.add(skyDome(sky.top, sky.horizon, R * 10));
     s.add(new THREE.HemisphereLight(sky.ambient, '#204050', 1.4));
     const sun = new THREE.DirectionalLight(sky.sun, 2.2); sun.position.set(R, R * 2, R * 0.6); s.add(sun);
-    const island = buildIsland(loc, region, { washup });
+    const island = buildIslandAuto(loc, region, { washup });
     island.position.set(0, 0, 0);
     s.add(island);
     I.island = island;
