@@ -16,7 +16,7 @@ import { pointInPolygon } from '../core/islandShape.js';
 import { mulberry32, hashString, clamp } from '../core/mathUtil.js';
 import { getCaptain } from '../core/state.js';
 import { SHIPS } from '../core/navigation.js';
-import { equippedLook, flameColor } from '../core/shipyard.js';
+import { equippedLook, flameColor, washupAt, collectWashup } from '../core/shipyard.js';
 import * as sfx from '../engine/sfx.js';
 import { icon, iconImage, LANDMARK_ICON } from './icons.js';
 
@@ -37,7 +37,11 @@ export function landmarksFor(loc, rnd) {
       if (pointInPolygon(x, z, poly) && out.every((o) => Math.hypot(o.x - x, o.z - z) > bp.radius * 0.28)) { out.push({ type, x, z }); break; }
     }
   }
-  return out.map((o) => ({ ...o, name: SH.landmarks[o.type], icon: LANDMARK_ICON[o.type] || 'pointer' }));
+  return out.map((o) => {
+    if (o.type !== 'painting') return { ...o, name: SH.landmarks[o.type], icon: LANDMARK_ICON[o.type] || 'pointer' };
+    const arts = Object.keys(SH.paintings), art = arts[Math.floor(rnd() * arts.length)];
+    return { ...o, art, name: SH.paintings[art], icon: LANDMARK_ICON.painting };
+  });
 }
 
 function randomInside(loc, rnd, avoid = []) {
@@ -98,6 +102,7 @@ export function openLandfall({ kind, loc, seed = Date.now(), onDone = () => {} }
     <div class="shore__stage"><canvas></canvas>
       <div class="shore__scope" data-ref="scope" hidden>${SCOPE_SVG}</div>
       <div class="shore__hurt" data-ref="hurt"></div>
+      <div class="shore__glint" data-ref="glint" hidden></div>
       <div class="shore__loading" data-ref="loading"><span>Rowing ashore…</span></div>
       <div class="shore__sketch" data-ref="sketch" hidden><canvas></canvas><span>Torn map</span></div>
     </div>
@@ -115,6 +120,8 @@ export function openLandfall({ kind, loc, seed = Date.now(), onDone = () => {} }
     target: null, stage: 1, digs: 0, foes: [], wave: 0, waves: null, hp: 100, weapon: 'cutlass', reload: {}, block: false,
     grid: null, breath: 1, W: 0, H: 0,
   };
+  st.wash = washupAt(loc);
+  if (st.wash) { ref('glint').hidden = false; ref('glint').textContent = `${st.wash.entry.spy}. Tap the glint to pick it up.`; }
   if (import.meta.env.DEV) el.__state = st; // dev-only handle for the e2e test
   const R = loc.blueprint.radius;
   let scene = null;
@@ -173,7 +180,8 @@ export function openLandfall({ kind, loc, seed = Date.now(), onDone = () => {} }
     const pool = [...st.marks];
     const a = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
     const b = pool.length ? pool[Math.floor(rnd() * pool.length)] : { x: 0, z: 0, name: SH.landmarks.peak };
-    st.riddle = { a, b, v1: SH.riddles.stage1[Math.floor(rnd() * SH.riddles.stage1.length)].replace('{a}', a.name), v2: SH.riddles.stage2[Math.floor(rnd() * SH.riddles.stage2.length)].replace('{b}', b.name) };
+    const v1s = a.type === 'painting' ? SH.riddles.stage1_painting : SH.riddles.stage1;
+    st.riddle = { a, b, v1: v1s[Math.floor(rnd() * v1s.length)].replace('{a}', a.name), v2: SH.riddles.stage2[Math.floor(rnd() * SH.riddles.stage2.length)].replace('{b}', b.name) };
     st.target = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
     msg(`Verse I: ${st.riddle.v1}`);
     renderBar();
@@ -288,6 +296,12 @@ export function openLandfall({ kind, loc, seed = Date.now(), onDone = () => {} }
     if (st.done || !scene) return;
     const r = cv.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
+    if (st.wash && scene.pickWashup(px, py)) {
+      const res = collectWashup(st.wash);
+      msg(res.ok ? res.message : res.reason, res.ok ? 'is-good' : 'is-bad');
+      if (res.ok) { sfx.chime(); scene.hideWashup(); st.wash = null; ref('glint').hidden = true; }
+      return;
+    }
     if (st.phase === 'find' || st.phase === 'riddle2' || st.phase === 'digging') return tapDig(px, py);
     if (st.phase === 'riddle1') {
       const l = toLocal(px, py);
@@ -443,7 +457,8 @@ export function openLandfall({ kind, loc, seed = Date.now(), onDone = () => {} }
     resize();
     import('../views/shoreScene.js').then(({ createShoreScene }) => {
       if (st.closed) return;
-      scene = createShoreScene({ canvas: cv, loc, kind, marks: st.marks, ship: playerShip(), seed: seedN });
+      scene = createShoreScene({ canvas: cv, loc, kind, marks: st.marks, ship: playerShip(), seed: seedN, washup: st.wash });
+      scene.onRattle = () => sfx.rattle();
       scene.rot = st.rot;
       if (import.meta.env.DEV) el.__scene = scene;
       resize();

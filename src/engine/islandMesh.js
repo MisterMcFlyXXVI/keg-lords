@@ -10,6 +10,7 @@ import { allCoastlines, heightAt, offsetPolygon, outwardNormals, pointInPolygon 
 import { hashString, mulberry32 } from '../core/mathUtil.js';
 import { mat, glow, ghost, box, cyl, cone, ball, mesh, colorFaces } from './lowpoly.js';
 import { buildPet } from './petMesh.js';
+import { buildIslandLife } from './islandLife.js';
 
 const SUNKEN = new Set(['sunken_shrine', 'sunken_treasury']);
 const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -93,18 +94,6 @@ function shoalFor(poly, pal) {
 
 const STONE = '#8f887a', DSTONE = '#4c4844', WOOD = '#7a5634', DWOOD = '#3e2816', BONE = '#e9e0c4', ROOF = '#7a2e22';
 
-function palm(rnd, s = 1) {
-  const g = new THREE.Group();
-  const h = (14 + rnd() * 10) * s, lean = (rnd() - 0.5) * 0.4;
-  const trunk = cyl(0.8 * s, 1.3 * s, h, mat('#7a5a3a'), 0, h / 2, 0, 5); trunk.rotation.z = lean; g.add(trunk);
-  const top = new THREE.Vector3(-Math.sin(lean) * h, h * Math.cos(lean), 0);
-  for (let i = 0; i < 6; i++) {
-    const f = cone(2.2 * s, 10 * s, mat(i % 2 ? '#3e8a3e' : '#5aa04a'), 0, 0, 0, 3);
-    f.position.copy(top); f.rotation.set(Math.PI / 2 + 0.6, 0, (i / 6) * Math.PI * 2); f.rotateX(0); f.translateY(4 * s);
-    g.add(f);
-  }
-  return g;
-}
 function hut(w, d, h, wall, roof) {
   const g = new THREE.Group();
   g.add(box(w, h, d, mat(wall), 0, h / 2, 0));
@@ -337,7 +326,7 @@ function featureMesh(loc, f, ctx) {
       break;
     }
     case 'rope_bridge': for (let i = 0; i < 14; i++) g.add(box(5, 0.8, 7, mat(WOOD), 0, 70 - Math.sin((i / 13) * Math.PI) * 8, -45 + i * 7)); break;
-    case 'waterfall': { const w = box(14, 60, 2, mat('#bfe8ff', { opacity: 0.7, transparent: true }), 0, 30, 0); g.add(w); g.add(cyl(14, 16, 2, mat('#e8f8ff', { opacity: 0.8 }), 0, 1, 4, 7)); g.userData.water = w; break; }
+    case 'waterfall': break; // a full cliff cascade is built by islandLife.js
     case 'lagoon': break; // carved by heightAt
     case 'sea_arch': case 'stone_arch': { const s = f.type === 'sea_arch' ? 90 : 70; const a = arch(s, s * 0.9, s * 0.12, '#a69a84'); a.position.y = f.type === 'sea_arch' ? -ctx.ground - 6 : 0; g.add(a); break; }
     case 'hollow': g.add(mesh(new THREE.SphereGeometry(40, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat('#7a6a54', { side: THREE.DoubleSide }), 0, 0, 0)); break;
@@ -360,7 +349,7 @@ function featureMesh(loc, f, ctx) {
     case 'merchant_stall': for (let i = 0; i < 3; i++) { const s = new THREE.Group(); s.add(box(10, 4, 6, mat(WOOD), 0, 2, 0)); for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) s.add(box(0.5, 9, 0.5, mat(DWOOD), x, 4.5, z)); s.add(box(12, 0.4, 8, mat(['#b3261e', '#2a6a9a', '#c9a227'][i]), 0, 9, 0)); s.position.x = i * 16 - 16; g.add(s); } break;
     case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
     case 'harbor': case 'bay': break;
-    case 'palm_grove': for (let i = 0; i < 7; i++) { const p = palm(rnd); p.position.set((rnd() - 0.5) * 70, 0, (rnd() - 0.5) * 70); p.userData.relGround = true; g.add(p); } break;
+    case 'palm_grove': break; // merged into the island's flora batch (islandLife.js)
     case 'cave': { g.add(ball(26, mat('#6a6052'), 0, 8, 0, 0)); g.add(box(14, 14, 4, mat('#120e0a'), 0, 6, -24)); break; }
     case 'smuggler_cave': { g.add(ball(22, mat('#5a5246'), 0, 6, 0, 0)); g.add(box(12, 12, 4, mat('#120e0a'), 0, 5, -20)); g.add(lanternPost('#ffb347', 6).translateZ(-26).translateX(8)); break; }
     case 'ruins': for (let i = 0; i < 6; i++) g.add(box(5, 6 + rnd() * 16, 5, mat(STONE), (rnd() - 0.5) * 60, 4, (rnd() - 0.5) * 60)); break;
@@ -383,7 +372,7 @@ function featureMesh(loc, f, ctx) {
  * Build a full island group in world coordinates.
  * @param {object} loc  worldMap location
  * @param {object} region worldMap region (palette)
- * @param {object} opts { hideout: {upgrades, pets[], flameColor} }
+ * @param {object} opts { hideout: {upgrades, pets[], flameColor}, washup: {kind,x,z}|null }
  */
 export function buildIsland(loc, region, opts = {}) {
   const root = new THREE.Group();
@@ -412,17 +401,13 @@ export function buildIsland(loc, region, opts = {}) {
     root.add(m);
   }
 
-  // scatter palms/rocks on non-volcanic islands
-  const rnd = mulberry32(hashString(loc.id) ^ 0x51);
+  // region flora, waterfalls, wildlife, totems, paintings, camps, wrecks and today's wash-up
+  const life = buildIslandLife(loc, region, { washup: opts.washup || null, maxH });
+  if (sunken) life.group.position.y = -sink;
+  root.add(life.finish());
+  root.userData.life = life;
   const R = loc.blueprint.radius || 300;
-  const count = sunken ? 0 : Math.round(R / 22);
-  for (let i = 0; i < count; i++) {
-    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * 0.9, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = heightAt(loc, x, z);
-    if (h < 6 || h > maxH * 0.7) continue;
-    if (loc.volcanic) { const rk = cone(4 + rnd() * 5, 6 + rnd() * 8, mat('#3a3230'), x, h + 2, z, 4); root.add(rk); continue; }
-    const p = palm(rnd, 0.8 + rnd() * 0.5); p.position.set(x, h - 1, z); root.add(p);
-  }
+  const camLocal = new THREE.Vector3();
 
   if (loc.type === 'guild_hideout') {
     const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor);
@@ -431,7 +416,10 @@ export function buildIsland(loc, region, opts = {}) {
     root.userData.wings = wings;
   }
 
-  root.userData.update = (t) => {
+  /** @param camWorld  camera world position: wildlife only animates when you're close */
+  root.userData.update = (t, camWorld = null) => {
+    if (camWorld) camLocal.copy(camWorld).sub(root.position);
+    life.update(t, camWorld ? camLocal : null, R + 900);
     for (const m of animated) {
       const u = m.userData;
       if (u.flame) u.flame.scale.set(1 + Math.sin(t * 5) * 0.08, 1 + Math.sin(t * 7) * 0.12, 1);

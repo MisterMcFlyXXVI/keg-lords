@@ -124,7 +124,7 @@
     "sun": "#fff3d0",
     "ambient": "#9fd6e0"
    },
-   "name": "The Jadewater Shallows",
+   "name": "The Shores of Bounty",
    "quadrant": "NW",
    "bounds": {
     "col": [
@@ -158,7 +158,7 @@
     "sun": "#ffeec0",
     "ambient": "#a9c79a"
    },
-   "name": "The Mossback Isles",
+   "name": "The Elder Isles",
    "quadrant": "SW",
    "bounds": {
     "col": [
@@ -192,7 +192,7 @@
     "sun": "#ffe2b0",
     "ambient": "#a8a08a"
    },
-   "name": "The Ochre Wilds",
+   "name": "The Howling Wilds",
    "quadrant": "NE",
    "bounds": {
     "col": [
@@ -226,7 +226,7 @@
     "sun": "#ffb070",
     "ambient": "#8a5a48"
    },
-   "name": "The Cinder Reach",
+   "name": "The Cinder Roar",
    "quadrant": "SE",
    "bounds": {
     "col": [
@@ -384,7 +384,7 @@
   },
   {
    "id": "gullwing_bay",
-   "name": "Gullwing Bay",
+   "name": "Smugglers' Haven",
    "type": "large_island",
    "grid": "F-3",
    "col": 5,
@@ -2889,7 +2889,7 @@
   },
   {
    "id": "tallow_harbor",
-   "name": "Tallow Harbor",
+   "name": "Plunderer's Outpost",
    "type": "outpost",
    "grid": "F-7",
    "col": 5,
@@ -3525,7 +3525,7 @@
   },
   {
    "id": "lanternmoor",
-   "name": "Lanternmoor",
+   "name": "Galleon's Rest",
    "type": "outpost",
    "grid": "M-8",
    "col": 12,
@@ -3666,7 +3666,7 @@
   },
   {
    "id": "grimtide_haven",
-   "name": "Grimtide Haven",
+   "name": "Daggerfang Outpost",
    "type": "outpost",
    "grid": "R-8",
    "col": 17,
@@ -3807,7 +3807,7 @@
   },
   {
    "id": "horseshoe_key",
-   "name": "Horseshoe Key",
+   "name": "Cannonball Cove",
    "type": "large_island",
    "grid": "B-9",
    "col": 1,
@@ -4448,7 +4448,7 @@
   },
   {
    "id": "port_halyard",
-   "name": "Port Halyard",
+   "name": "Sanctuary Cove",
    "type": "outpost",
    "grid": "D-10",
    "col": 3,
@@ -4816,7 +4816,7 @@
   },
   {
    "id": "wreckers_strand",
-   "name": "Wreckers' Strand",
+   "name": "Wreckage Bay",
    "type": "large_island",
    "grid": "M-10",
    "col": 12,
@@ -6248,7 +6248,7 @@
   },
   {
    "id": "blackchalice_keep",
-   "name": "Blackchalice Keep",
+   "name": "The Reaper's Chalice Hideout",
    "type": "landmark",
    "grid": "I-12",
    "col": 8,
@@ -6512,7 +6512,7 @@
   },
   {
    "id": "leviathans_rest",
-   "name": "Leviathan's Rest",
+   "name": "Kraken's Folly",
    "type": "large_island",
    "grid": "R-12",
    "col": 17,
@@ -7846,7 +7846,7 @@
   },
   {
    "id": "charwood_peninsula",
-   "name": "Charwood Peninsula",
+   "name": "Old Grumbler Isle",
    "type": "large_island",
    "grid": "W-14",
    "col": 22,
@@ -8591,7 +8591,7 @@
   },
   {
    "id": "old_tortoise",
-   "name": "Old Tortoise",
+   "name": "Drifters' Refuge",
    "type": "large_island",
    "grid": "K-16",
    "col": 10,
@@ -8746,7 +8746,7 @@
   },
   {
    "id": "archstone_hollow",
-   "name": "Archstone Hollow",
+   "name": "Crooked Hollow",
    "type": "large_island",
    "grid": "M-16",
    "col": 12,
@@ -9764,7 +9764,7 @@
   },
   {
    "id": "saltmarrow_port",
-   "name": "Saltmarrow Port",
+   "name": "Gilded Sands Outpost",
    "type": "outpost",
    "grid": "Q-17",
    "col": 16,
@@ -9905,7 +9905,7 @@
   },
   {
    "id": "ember_quay",
-   "name": "Ember Quay",
+   "name": "Morrow's Crest Outpost",
    "type": "outpost",
    "grid": "V-17",
    "col": 21,
@@ -10143,7 +10143,7 @@
   },
   {
    "id": "brasswick_landing",
-   "name": "Brasswick Landing",
+   "name": "Elder Spire Outpost",
    "type": "outpost",
    "grid": "J-18",
    "col": 9,
@@ -11058,7 +11058,7 @@
   },
   {
    "id": "sulfur_spine",
-   "name": "Sulfur Spine",
+   "name": "Devil's Spine",
    "type": "large_island",
    "grid": "P-19",
    "col": 15,
@@ -11327,7 +11327,7 @@
   },
   {
    "id": "ringwater_atoll",
-   "name": "Ringwater Atoll",
+   "name": "Crescent Lagoon",
    "type": "large_island",
    "grid": "L-20",
    "col": 11,

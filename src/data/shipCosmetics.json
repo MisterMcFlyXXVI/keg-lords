@@ -341,7 +341,7 @@
    "id": "ashbound_exile",
    "name": "Ashbound Exile",
    "tier": "volcanic",
-   "blurb": "Ash-grey sails of a crew who sailed into the Cinder Reach and stayed.",
+   "blurb": "Ash-grey sails of a crew who sailed into the Cinder Roar and stayed.",
    "palette": {
     "primaryHex": "#3a3634",
     "secondaryHex": "#8a8480",
@@ -666,7 +666,7 @@
   },
   {
    "id": "blackchalice_pact",
-   "name": "Blackchalice Pact",
+   "name": "Reaper's Chalice Pact",
    "tier": "guild",
    "blurb": "Sworn colours of the keep at I-12. Only flown by emissaries.",
    "palette": {

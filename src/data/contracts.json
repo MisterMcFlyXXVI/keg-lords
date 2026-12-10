@@ -1,5 +1,5 @@
 {
-  "notes": "Five trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file. Contracts with a landfall field open a shore mini-game (encounters.json -> shore.kinds) before the loot comes aboard.",
+  "notes": "Six trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file. Contracts with a landfall field open a shore mini-game (encounters.json -> shore.kinds) before the loot comes aboard.",
   "payout_split": {
     "personal": 0.7,
     "guild": 0.3
@@ -7,7 +7,7 @@
   "trading_companies": {
     "coinmongers": {
       "id": "coinmongers",
-      "name": "The Coinmongers' Guild",
+      "name": "The Gilded Hoarders",
       "buys": [
         "chest"
       ],
@@ -16,7 +16,7 @@
     },
     "lantern_brotherhood": {
       "id": "lantern_brotherhood",
-      "name": "Brotherhood of the Lantern",
+      "name": "The Order of Skulls",
       "buys": [
         "skull"
       ],
@@ -25,7 +25,7 @@
     },
     "chandlers_compact": {
       "id": "chandlers_compact",
-      "name": "The Chandlers' Compact",
+      "name": "The Merchant Guild",
       "buys": [
         "trade_good",
         "keg"
@@ -35,7 +35,7 @@
     },
     "anglers_lodge": {
       "id": "anglers_lodge",
-      "name": "The Anglers' Lodge",
+      "name": "The Hunter's Hook",
       "buys": [
         "fish",
         "trophy"
@@ -45,13 +45,22 @@
     },
     "barnacle_society": {
       "id": "barnacle_society",
-      "name": "The Barnacle Society",
+      "name": "The Reaper's Chalice",
       "buys": [
         "curio",
         "cursed"
       ],
       "color": "#8e6bbf",
       "blurb": "Gossips and tale-chasers. They buy oddities, rumours and cursed things nobody else will touch."
+    },
+    "keg_legends_fortune": {
+      "id": "keg_legends_fortune",
+      "name": "Keg Legend's Fortune",
+      "buys": [
+        "legendary_loot"
+      ],
+      "color": "#7dffd8",
+      "blurb": "A ghostlit cabal of retired captains who only bother with the stuff of legend: albino trophies, molten hearts and crowns of fire."
     }
   },
   "port_rules": {
@@ -554,7 +563,7 @@
       "blurb": "Cold to the touch. The Compact pays well and asks nothing."
     },
     "gnawing_maw_fang": {
-      "name": "Gnawing Maw Fang",
+      "name": "Abyssal Maw Fang",
       "category": "trophy",
       "value": [
         1400,
@@ -601,7 +610,7 @@
         14000
       ],
       "slots": 2,
-      "company": "anglers_lodge",
+      "company": "keg_legends_fortune",
       "blurb": "The albino legend. Every lodge on the sea would sell its boats for it."
     },
     "cinder_heart": {
@@ -612,7 +621,7 @@
         3000
       ],
       "slots": 1,
-      "company": "barnacle_society",
+      "company": "keg_legends_fortune",
       "blurb": "Still glowing. The Colossus's molten core."
     },
     "crown_of_embers": {
@@ -623,7 +632,7 @@
         5200
       ],
       "slots": 2,
-      "company": "coinmongers",
+      "company": "keg_legends_fortune",
       "blurb": "The drowned garrison's war chest, pried from the Broken Crown."
     }
   },
@@ -741,6 +750,23 @@
       "cost_growth": 2.5,
       "blurb": "Phase 4: house the crew's ship pets."
     }
+  },
+  "washups": {
+    "notes": "A deterministic ~18% chance per island per visit window for a glinting find on the beach. Seen as a sun-glint from the Crow's Nest spyglass, and picked up on foot during a landfall.",
+    "chance": 0.18,
+    "window_hours": 4,
+    "island_types": [
+      "large_island",
+      "small_island",
+      "uncharted"
+    ],
+    "table": [
+      { "kind": "chest", "loot": "battered_coffer", "weight": 3, "name": "Half-buried Chest", "spy": "Something brass-bound glints in the surf line" },
+      { "kind": "skull", "loot": "deckhand_skull", "weight": 2, "name": "Sun-bleached Skull", "spy": "A pale skull grins up from the sand" },
+      { "kind": "bottle", "loot": "message_in_bottle", "weight": 3, "name": "Message in a Bottle", "spy": "Green glass winks on the tide line", "bonus_map": true, "bonus_text": "The note inside sketches a bonus map: another glint waits on {island} ({grid})." },
+      { "kind": "crate", "loot": "crate_of_tea", "weight": 2, "name": "Storm-tossed Storage Crate", "spy": "A crate lies wedged in the wrack" },
+      { "kind": "keg", "loot": "rum_cask", "weight": 2, "name": "Stray Keg", "spy": "A barrel has rolled up the beach" }
+    ]
   },
   "flotsam": {
     "notes": "Floating loot that drifts into each grid square. Rolled per square every 10 minutes from a hash, so every crewmate sees the same barrels.",

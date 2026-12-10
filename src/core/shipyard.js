@@ -12,7 +12,8 @@ import { getCaptain, getGuild, getActiveVoyage, update, insertLog } from './stat
 import {
   findPet, reputationLevel, maxHull, currentHull, patchHull, loadCargo, ITEM_DEFS, COMPANIES, petPerk, healHull,
 } from './voyageEngine.js';
-import { hashInts, hash01, CELL, GRID, dist, worldToGrid } from './mathUtil.js';
+import { hashInts, hash01, hashString, CELL, GRID, dist, worldToGrid } from './mathUtil.js';
+import { allCoastlines, heightAt } from './islandShape.js';
 
 export const COSMETIC_SLOTS = cosmeticsData.slots;
 export const SETS = Object.fromEntries(cosmeticsData.sets.map((s) => [s.id, s]));
@@ -301,6 +302,51 @@ export function harpoonFlotsam(f) {
   collected.add(f.key);
   sessionStorage.setItem('keglords.flotsam', JSON.stringify([...collected].slice(-200)));
   return { ok: true, message: `Harpooned: ${e.name}${e.n > 1 ? ` ×${e.n}` : ''}` };
+}
+
+// ───────────────────────────── Shoreline wash-ups ─────────────────────────────
+
+const WASH = contractsData.washups;
+const WASH_WEIGHT = WASH.table.reduce((n, e) => n + e.weight, 0);
+const washTaken = new Set(JSON.parse(localStorage.getItem('keglords.washups') || '[]'));
+
+/**
+ * Today's glinting find on an island's beach (deterministic per island per visit window), or null.
+ * x/z are island-local offsets on the sand just above the surf line.
+ */
+export function washupAt(loc, t = Date.now()) {
+  if (!loc || !WASH.island_types.includes(loc.type)) return null;
+  const slot = Math.floor(t / (WASH.window_hours * 3_600_000));
+  const h = hashString(loc.id);
+  if (hash01(h, slot, 0x3a5) > WASH.chance) return null;
+  const key = `${loc.id}:${slot}`;
+  if (washTaken.has(key)) return null;
+  let roll = hash01(h, slot, 1) * WASH_WEIGHT;
+  const entry = WASH.table.find((e) => (roll -= e.weight) < 0) || WASH.table[0];
+  const coast = allCoastlines(loc)[0];
+  const [cx, cz] = coast[Math.floor(hash01(h, slot, 2) * coast.length) % coast.length];
+  const len = Math.hypot(cx, cz) || 1;
+  let x = cx, z = cz;
+  for (let k = 4; k < 60; k += 2) { x = cx - (cx / len) * k; z = cz - (cz / len) * k; if (heightAt(loc, x, z) >= 6) break; }
+  return { key, entry, kind: entry.kind, x, z, loc };
+}
+
+/** Pick up a wash-up on foot: loot to the deck, and a bottle's bonus map points at the next glint. */
+export function collectWashup(w, t = Date.now()) {
+  if (!w || washTaken.has(w.key)) return { ok: false, reason: 'Already picked up' };
+  const left = loadCargo([w.entry.loot]);
+  if (left.length) return { ok: false, reason: 'Deck is full' };
+  washTaken.add(w.key);
+  localStorage.setItem('keglords.washups', JSON.stringify([...washTaken].slice(-300)));
+  let message = `Picked up: ${w.entry.name}`;
+  if (w.entry.bonus_map) {
+    const other = worldMap.locations
+      .filter((l) => l.id !== w.loc.id && washupAt(l, t))
+      .sort((a, b) => dist(a.x, a.z, w.loc.x, w.loc.z) - dist(b.x, b.z, w.loc.x, w.loc.z))[0];
+    if (other) message += `. ${w.entry.bonus_text.replace('{island}', other.name).replace('{grid}', other.grid)}`;
+  }
+  insertLog({ kind: 'washup', message: `${capt().name} found a ${w.entry.name} washed up on ${w.loc.name}.` });
+  return { ok: true, message };
 }
 
 // ───────────────────────────── Crew flare ─────────────────────────────

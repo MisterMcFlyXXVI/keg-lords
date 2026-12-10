@@ -264,7 +264,7 @@
     "variants": [
       {
         "id": "gnawing_maw",
-        "name": "The Gnawing Maw",
+        "name": "The Abyssal Maw",
         "fin_color": "#5b6b4a",
         "body_color": "#3e4a36",
         "belly_color": "#a7a98a",
@@ -695,14 +695,26 @@
       "peak": "the summit",
       "palm": "the lone palm",
       "boulder": "the split boulder",
-      "wreck_mast": "the broken mast"
+      "wreck_mast": "the broken mast",
+      "painting": "the painted rock"
     },
     "decor": [
       "palm",
       "boulder",
-      "wreck_mast"
+      "wreck_mast",
+      "painting"
     ],
+    "paintings": {
+      "sea_monster": "the ochre sea-serpent painting",
+      "constellation": "the chalk constellation",
+      "pointing_hand": "the painted pointing hand",
+      "ship_hunt": "the cave-art ship hunt"
+    },
     "riddles": {
+      "stage1_painting": [
+        "Old hands daubed {a} on the rock in ochre and chalk. Set your back to the stone and begin.",
+        "Find {a}, painted by the first castaways, and start your count there."
+      ],
       "stage1": [
         "Where {a} keeps its watch, begin your count.",
         "Seek first {a}, where gulls and sailors rest.",

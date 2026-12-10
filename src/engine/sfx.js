@@ -126,3 +126,13 @@ export const bubble = () => tone(400 + Math.random() * 300, 0.12, { type: 'sine'
 export const rattle = () => { for (let i = 0; i < 5; i++) tone(300 + Math.random() * 500, 0.05, { type: 'square', gain: 0.05, delay: i * 0.06 }); };
 /** Coins / success jingle. */
 export const coins = () => [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.25, { type: 'square', gain: 0.05, delay: i * 0.07 }));
+
+/** Crisp brass ship's bell: a struck fundamental with inharmonic partials ringing out. */
+export const bell = () => {
+  tone(1046, 1.6, { type: 'sine', gain: 0.16 });
+  tone(2093 * 1.012, 1.1, { type: 'sine', gain: 0.07 });
+  tone(2793, 0.8, { type: 'sine', gain: 0.05 });
+  tone(3520 * 0.994, 0.45, { type: 'triangle', gain: 0.035 });
+  tone(523, 2.2, { type: 'sine', gain: 0.06, attack: 0.02 });
+  tone(4200, 0.05, { type: 'square', gain: 0.03 });
+};
