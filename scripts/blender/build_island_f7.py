@@ -16,4 +16,4 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import island_utils as iu  # noqa: E402
 
 if __name__ == '__main__':
-    iu.IslandBuild('f7', style='granite').run()
+    iu.IslandBuild('f7', style='granite', unified=True).run()

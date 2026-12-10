@@ -18,5 +18,4 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import island_utils as iu  # noqa: E402
 
 if __name__ == '__main__':
-    iu.IslandBuild('j18', style='granite', palms=True, decor=True,
-                   rock='sandstone', stack_strata=lambda h: max(2, min(5, round(h / 70)))).run()
+    iu.IslandBuild('j18', style='granite', palms=True, decor=True, unified=True, rock='sandstone', rock_step=11).run()

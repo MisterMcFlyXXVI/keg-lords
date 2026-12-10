@@ -228,6 +228,7 @@ function blueprintFor(loc, rnd) {
   let coastline;
   let extraIslets = null;
   let reefFlats = null;
+  let ridges = null;
   let profile = null;
   let rough = 1;
   const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
@@ -341,7 +342,7 @@ function blueprintFor(loc, rnd) {
         const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
         return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), from: [ax, az], to: [bx, bz], ...extra });
       };
-      const rock = (x, z, rPx, hPx, extra = {}) => feature('boulder', ...P([x, z]), 0, { radius: r1(rPx * k * 0.72), height: r1(hPx * k * 0.62), ...extra });
+      const rock = (x, z, rPx, hPx, extra = {}) => feature('boulder', ...P([x, z]), 0, { radius: r1(rPx * k * 0.55), height: r1(hPx * k * 0.85), ...extra });
       coastline = tr([[560, 430], [590, 400], [640, 375], [680, 365], [715, 350], [722, 300], [735, 262], [765, 262], [770, 300], [790, 330],
         [825, 322], [855, 335], [880, 360], [900, 395], [905, 440], [912, 470], [895, 480], [870, 470], [850, 490], [870, 510], [900, 540],
         [915, 580], [912, 620], [890, 650], [860, 670], [840, 690], [800, 700], [770, 715], [740, 715], [715, 722], [690, 735], [670, 750],
@@ -355,28 +356,38 @@ function blueprintFor(loc, rnd) {
         tr([[915, 335], [945, 320], [990, 322], [985, 355], [950, 378], [920, 365]]),
         tr([[925, 660], [960, 650], [1000, 660], [995, 700], [965, 720], [930, 695]]),
       ];
-      peaks.push(peak(...P([700, 450]), 190, 120), peak(...P([790, 400]), 170, 100), peak(...P([740, 330]), 230, 50),
-        peak(...P([610, 470]), 150, 85), peak(...P([800, 540]), 120, 65), peak(...P([790, 650]), 110, 55),
-        peak(...P([510, 605]), 90, 45), peak(...P([650, 760]), 90, 35));
+      // one unified massif sculpted into the terrain from directional ridge splines (chart px -> units, heights in units):
+      // a spine sweeping from the south-west up to the north-central summit, an eastern lobe, a southern spur and the northern finger
+      const ridge = (pts, h, w) => ({ pts: tr(pts), h, w: w.map((v) => r1(v * k)) });
+      ridges = [
+        ridge([[585, 485], [630, 455], [690, 435], [735, 420], [775, 405]], [70, 135, 190, 205, 185], [55, 72, 88, 90, 85]),
+        ridge([[775, 405], [830, 395], [880, 425]], [170, 130, 95], [85, 75, 50]),
+        ridge([[725, 435], [745, 505], [790, 565], [830, 605]], [170, 140, 105, 60], [70, 65, 55, 40]),
+        ridge([[738, 372], [742, 300]], [150, 215], [40, 30]),
+      ];
+      peaks.push(peak(...P([735, 425]), 185, 90), peak(...P([742, 300]), 215, 30), peak(...P([880, 425]), 95, 50), peak(...P([790, 565]), 105, 55));
       features.push(
         // outpost on the sand north of the bay: tavern under the cliff, shops and shipwright round it
-        feature('tavern', ...P([650, 525]), -0.3), feature('shipwright', ...P([575, 520]), 0.5),
-        feature('trading_post', ...P([700, 600]), 0.4, { small: true }), feature('trading_post', ...P([600, 560]), 0.2, { small: true }),
-        feature('merchant_stall', ...P([690, 565]), 0.1), feature('lookout', ...P([760, 600]), 0),
-        feature('lantern_post', ...P([508, 622]), 0), feature('lantern_post', ...P([642, 748]), 0),
-        // dark crags: the tower spire, the ridge, shoulder rocks and the three detached stacks
-        rock(700, 450, 120, 260, { crag: true }), rock(790, 400, 100, 200, { crag: true }), rock(740, 330, 40, 310, { crag: true }),
-        rock(610, 470, 85, 170, { crag: true }), rock(800, 540, 65, 150, { crag: true }), rock(790, 650, 55, 120, { crag: true }),
-        rock(510, 605, 40, 90), rock(650, 760, 30, 80), rock(605, 245, 36, 170, { crag: true }), rock(955, 350, 38, 80),
-        rock(960, 690, 38, 70), rock(880, 325, 8, 8), rock(925, 410, 8, 8), rock(620, 815, 8, 8),
-        // south pier with its cross jetty, and the west pier running out from the ridge foot
-        span('pier', 722, 722, 872, 892, { side: 40, sideAt: 0.55 }), span('pier', 538, 548, 452, 498),
+        feature('tavern', ...P([655, 560]), -0.3), feature('shipwright', ...P([580, 540]), 0.5),
+        feature('trading_post', ...P([705, 605]), 0.4, { small: true }), feature('trading_post', ...P([603, 568]), 0.2, { small: true }),
+        feature('merchant_stall', ...P([690, 572]), 0.1), feature('lookout', ...P([765, 612]), 0),
+        // arched cavern portal in the south face of the ridge, above the bay
+        feature('cave', ...P([728, 478]), 0),
+        // the two fire-brazier beacons flanking the bay mouth, and the broken wreck ribs standing between them
+        feature('lantern_post', ...P([530, 658]), 0, { beacon: true }), feature('lantern_post', ...P([595, 727]), 0, { beacon: true }),
+        span('wreck_ribs', 543, 671, 584, 716),
+        // detached sea-stack islets (NW, NE, SE) and the rocky tip of the south-west spit, plus shoulder crags
+        rock(605, 245, 36, 130, { crag: true }), rock(955, 350, 38, 85), rock(960, 690, 38, 75), rock(640, 768, 32, 95, { crag: true }),
+        rock(508, 606, 34, 62), rock(790, 650, 42, 85, { crag: true }),
+        rock(880, 325, 8, 8), rock(925, 410, 8, 8), rock(620, 815, 8, 8), rock(1000, 255, 8, 8),
+        // south-east pier with its perpendicular T-dock, and the west pier running out from the ridge foot
+        span('pier', 722, 722, 872, 892, { branch: { at: 0.45, len: 62 } }), span('pier', 538, 548, 452, 498),
         // winding trails up the ridge face
-        span('cliff_path', 650, 520, 720, 590), span('cliff_path', 720, 590, 755, 612), span('cliff_path', 820, 470, 838, 520),
+        span('cliff_path', 640, 545, 700, 585), span('cliff_path', 700, 585, 745, 615), span('cliff_path', 820, 470, 838, 520),
         feature('tree_grove', ...P([570, 470]), 0, { count: 5, radius: 20 }), feature('tree_grove', ...P([890, 420]), 0, { count: 5, radius: 20 }),
         feature('tree_grove', ...P([840, 640]), 0, { count: 5, radius: 20 }), feature('tree_grove', ...P([740, 690]), 0, { count: 4, radius: 18 }),
-        feature('palm_grove', ...P([600, 545]), 0), feature('palm_grove', ...P([690, 610]), 0), feature('palm_grove', ...P([760, 625]), 0),
-        feature('palm_grove', ...P([870, 600]), 0),
+        feature('palm_grove', ...P([600, 548]), 0), feature('palm_grove', ...P([690, 615]), 0), feature('palm_grove', ...P([760, 635]), 0),
+        feature('palm_grove', ...P([870, 600]), 0), feature('palm_grove', ...P([700, 700]), 0),
       );
       profile = 'tiered'; rough = 0.2;
       break;
@@ -891,6 +902,7 @@ function blueprintFor(loc, rnd) {
   const bp = { radius: r1(R), coastline, peaks, features };
   if (extraIslets) bp.islets = extraIslets;
   if (reefFlats) bp.reef_flats = reefFlats;
+  if (ridges) bp.ridges = ridges;
   if (profile) bp.profile = profile;
   if (rough !== 1) bp.rough = rough;
   return bp;

@@ -123,6 +123,22 @@ def darkrock_shader(layer, nz, y01, rnd):
     return band
 
 
+def massif_shader(h, nz, x, z, rnd, warm=False):
+    """Unified-terrain rock colour by slope and height: banded slate risers with rust streaks, mossy low ledges that
+    fade to bare grey rock higher up. No snow caps."""
+    band = [PAL['cliff_grey'], mix(PAL['cliff_grey'], PAL['ochre_dark'], 0.35), mix(PAL['cliff_grey'], (0.08, 0.07, 0.08), 0.4)][int(h // 7) % 3]
+    if warm:   # tan / honey sandstone massif
+        band = mix([PAL['sandstone'], PAL['sandstone_dark'], PAL['sandstone_pale']][int(h // 7) % 3], PAL['cliff_grey'], 0.25)
+    if nz < 0.62:
+        c = shade(band, 0.5 + 0.22 * rnd + min(h, 220) / 220 * 0.2)
+        c = mix(c, PAL['ochre_dark'], max(0.0, noise2(x, z, 5, 0.14) - 0.62) * 1.3)
+        return mix(c, PAL['moss'], 0.2) if h < 55 else c
+    n = noise2(x, z, 7, 0.08)
+    moss = mix(PAL['moss'], PAL['grass'], n)
+    t = max(0.0, min(1.0, (h - 35) / 100))
+    return shade(mix(moss, shade(band, 0.95), t * 0.85), 0.9 + 0.2 * rnd)
+
+
 def timber_shader(rnd, aged=0.3):
     base = mix(PAL['timber'], PAL['plank_light'], rnd)
     return mix(base, PAL['weathered'], aged * rnd)
@@ -214,11 +230,61 @@ class Frame:
 
 # ------------------------------------------------------------------ landmass model (mirrors core/islandShape.js heightAt)
 class Landmass:
-    def __init__(self, data):
+    def __init__(self, data, unified=False):
         self.polys = data['coastlines']
         self.peaks = data['peaks']
+        self.ridges = self._ridges(data, unified)
         self.nets = [(p, [(p[i], p[(i + 1) % len(p)]) for i in range(len(p))]) for p in self.polys]
         self.profile = data.get('profile')
+
+    @staticmethod
+    def _ridges(data, unified):
+        """Directional ridge splines {pts, h, w}: explicit data['ridges'], else (unified=True) one short ridge per
+        tall boulder, so every mountain is part of the single displaced terrain mesh and never a stack of cones."""
+        if data.get('ridges'):
+            return data['ridges']
+        if not unified:
+            return []
+        return [dict(pts=[[f['dx'], f['dz']]], h=[f['height'] * 0.85], w=[f['radius'] * 1.3])
+                for f in data['features'] if f['type'] == 'boulder' and f['height'] >= 80]
+
+    TERRACE_STEP = 30.0
+
+    def rock(self, x, z):
+        """Height of the ridge massif at (x, z): max over ridge splines of a steep-flanked crest, ridged-noise jag,
+        then quantised into stratified terraces (flat ledges joined by steep risers)."""
+        best = 0.0
+        for r in self.ridges:
+            pts, hs, ws = r['pts'], r['h'], r['w']
+            bd, bt = 1e9, 0.0
+            if len(pts) == 1:
+                bd = math.hypot(x - pts[0][0], z - pts[0][1])
+            else:
+                for i in range(len(pts) - 1):
+                    ax, az = pts[i]
+                    dx, dz = pts[i + 1][0] - ax, pts[i + 1][1] - az
+                    t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz or 1)))
+                    d = math.hypot(x - ax - dx * t, z - az - dz * t)
+                    if d < bd:
+                        bd, bt = d, i + t
+            i0 = min(int(bt), len(pts) - 1)
+            i1 = min(i0 + 1, len(pts) - 1)
+            f = bt - i0
+            hh, ww = hs[i0] + (hs[i1] - hs[i0]) * f, ws[i0] + (ws[i1] - ws[i0]) * f
+            u = bd / ww
+            if u >= 1.0:
+                continue
+            best = max(best, hh * (1.0 - u * u))
+        if best < 5.0:
+            return 0.0
+        rn = 1.0 - abs(2.0 * noise2(x, z, 3, 0.035) - 1.0)           # ridged noise: sharp crests and gullies
+        best *= 0.9 + 0.2 * rn
+        S = self.TERRACE_STEP
+        q = math.floor(best / S)
+        fr = best / S - q
+        sm = max(0.0, min(1.0, (fr - 0.55) / 0.45))
+        terr = (q + sm * sm * (3 - 2 * sm)) * S
+        return best * 0.15 + terr * 0.85
 
     @staticmethod
     def _pip(x, z, poly):
@@ -259,6 +325,8 @@ class Landmass:
         """heightAt() without the shoreline: 6-unit berm plus gaussian peaks (matches islandShape.js, default profile)."""
         h = 6.0
         for p in self.peaks:
+            if self.ridges and p['height'] >= 60:   # the ridge splines own the mountains
+                continue
             d = math.hypot(x - p['dx'], z - p['dz']) / p['radius']
             if d < 1.6:
                 h = max(h, p['height'] * math.exp(-d * d * 1.4))
@@ -274,6 +342,9 @@ class Landmass:
             return -1.0
         d = self.dist(x, z, idx)
         h0 = self.base_height(x, z)
+        if self.ridges:   # rock rises from the waterline over ~5 units: sea cliffs, not a beach apron
+            k = max(0.0, min(1.0, (d - 0.5) / 5.0))
+            return max(self.terrace(d, h0), self.rock(x, z) * k * k * (3 - 2 * k))
         return self.terrace(d, h0)
 
     @classmethod
@@ -413,6 +484,124 @@ def monolith(bd, x, z, base, radius, height, seed, strata=None, sides=9, shader=
     for j in range(sides):
         k = (j + 1) % sides
         bd.face([prev[j], prev[k], top], shade(PAL['cliff_grey'] if shader is cliff_shader else PAL['sandstone_pale'], 1.05 + rnd.random() * 0.12), up=True)
+
+
+def crag(bd, x, z, base, radius, height, seed, shader=None, sides=9, rings=5):
+    """One faceted rock: a single lofted, jittered, slightly leaning slab with a slanted flat-ish top. For detached
+    sea-stack islets and distinct boulders only; mountains are sculpted into the terrain mesh instead."""
+    rnd = random.Random(seed)
+    shader = shader or darkrock_shader
+    rot, asp, tilt, cut = rnd.random() * math.tau, 1.0 + rnd.random() * 0.7, (rnd.random() - 0.5) * 0.7, rnd.random() * math.tau
+    jit = [[0.8 + rnd.random() * 0.4 for _ in range(sides)] for _ in range(rings + 1)]
+
+    def vert(i, j):
+        t = i / rings
+        a = rot + j / sides * math.tau
+        r = radius * (1.05 - 0.5 * t ** 1.4) * jit[i][j]
+        hy = base + height * t ** 0.85 + (math.cos(a - cut) * 0.1 * height if i == rings else 0.0)
+        return (x + math.cos(a) * r * asp + tilt * radius * t * 1.3, -(z + math.sin(a) * r), hy)
+
+    P = [[vert(i, j) for j in range(sides)] for i in range(rings + 1)]
+    for i in range(rings):
+        for j in range(sides):
+            k = (j + 1) % sides
+            bd.face([P[i][j], P[i][k], P[i + 1][k], P[i + 1][j]], shader(i, 0.2, (i + 1) / rings, rnd.random()),
+                    away=(x, -z, base + height * (i + 0.5) / rings))
+    bd.face(P[rings], shade(darkrock_shader(rings, 0.9, 0.6, rnd.random()), 1.15), up=True)
+
+
+def lathe(bd, x, z, profile, sides, color, lean=(0.0, 0.0)):
+    """Surface of revolution: profile = [(y, r), ...] bottom to top; color(i, rnd) per band. lean shifts the top ring."""
+    rnd = bd.rnd
+    top = profile[-1][0] - profile[0][0] or 1.0
+    rings = [[(x + math.cos(j / sides * math.tau + 0.4) * r + lean[0] * (y - profile[0][0]) / top,
+               -(z + math.sin(j / sides * math.tau + 0.4) * r + lean[1] * (y - profile[0][0]) / top), y) for j in range(sides)]
+             for y, r in profile]
+    for i in range(len(rings) - 1):
+        for j in range(sides):
+            k = (j + 1) % sides
+            bd.face([rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]], bd.vary(color(i, rnd.random()), 0.05),
+                    away=(x + lean[0] * 0.5, -(z + lean[1] * 0.5), (profile[i][0] + profile[i + 1][0]) / 2))
+    if profile[-1][1] > 0.01:
+        bd.face(rings[-1], bd.vary(color(len(rings) - 1, rnd.random()), 0.05), up=True)
+
+
+def beacon(bd, x, z, base):
+    """Tall timber fire-brazier tower on a stone base, topped with a glowing amber fire basket."""
+    stone = lambda i, r: shade(mix(PAL['cliff_grey'], PAL['cliff_dark'], 0.4), 0.8 + 0.25 * r)  # noqa: E731
+    y0 = base
+    lathe(bd, x, z, [(y0, 8.6), (y0 + 5.0, 7.4), (y0 + 9.0, 6.0)], 8, stone)
+    fr = Frame(x, z, 0.0, 0.0, 1.0)
+    pole = y0 + 9.0
+    bd.box(fr, (0, pole + 20, 0), (3.2, 40, 3.2), PAL['timber'], 0.06)
+    for dy in (4, 14, 24, 33, 39):
+        bd.box(fr, (0, pole + dy, 0), (4.0, 1.2, 4.0), PAL['timber_dark'], 0.05)
+    for sx in (-1, 1):
+        bd.box(fr, (sx * 3.6, pole + 8, 0), (1.1, 16, 1.1), PAL['timber_dark'], 0.05)
+    top = pole + 40
+    bd.box(fr, (0, top + 0.6, 0), (7.6, 1.2, 7.6), PAL['timber_dark'], 0.05)
+    lathe(bd, x, z, [(top + 1.2, 3.0), (top + 4.5, 5.2), (top + 8.0, 5.8)], 6, lambda i, r: PAL['iron'])
+    ember, flame, core = hexc('#ff7a1c'), hexc('#ffb02e'), hexc('#fff0a0')
+    lathe(bd, x, z, [(top + 4.5, 5.4), (top + 10.0, 5.2), (top + 18.0, 2.4), (top + 26.0, 0.0)], 6,
+          lambda i, r: (ember, flame, core)[min(i, 2)], lean=(0.8, 0.0))
+
+
+def wreck_ribs(bd, a, b, seabed, seed):
+    """Row of broken shipwreck ribs, leaning posts and cross planks standing in the shallows from a to b."""
+    rnd = random.Random(seed)
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dz)
+    ux, uz = dx / ln, dz / ln
+    nx, nz = -uz, ux
+    wood = lambda r: mix(hexc('#b8996a'), hexc('#8a6c45'), r)  # noqa: E731
+    n = max(8, round(ln / 4.6))
+    for i in range(n + 1):
+        t = 0.06 + 0.88 * i / n
+        off = (rnd.random() - 0.5) * 6
+        px, pz = a[0] + dx * t + nx * off, a[1] + dz * t + nz * off
+        h = 7 + rnd.random() * 12
+        if i % 3 == 1:   # a curved rib: planks arcing up out of the water
+            arc, prev = 4, None
+            for sgm in range(arc + 1):
+                ph = sgm / arc * 1.25
+                u = (1 - math.cos(ph)) * 7.0 * (1 if rnd.random() > -1 else -1)
+                q = (px + nx * u, pz + nz * u, seabed + math.sin(ph) * (h + 3) * 1.1)
+                if prev:
+                    cx, cy, cz = (q[0] + prev[0]) / 2, (q[2] + prev[2]) / 2, (q[1] + prev[1]) / 2
+                    seg = Frame(cx, cz, 0.0, math.atan2(nx, nz), 1.0)
+                    bd.box(seg, (0, cy, 0), (1.5, abs(q[2] - prev[2]) + 0.6, 2.2 + abs(u) * 0.0), wood(rnd.random()), 0.06)
+                prev = q
+        else:            # a broken post, leaning
+            lean = ((rnd.random() - 0.5) * 2.5, (rnd.random() - 0.5) * 2.5)
+            lathe(bd, px, pz, [(seabed, 1.0), (seabed + h * 0.5 + 1.5, 0.95), (seabed + h + 1.5, 0.7)], 4, lambda i, r: wood(r), lean=lean)
+        if i % 2 == 0 and i < n:   # low cross plank to the next post
+            fr = Frame(px + ux * 3.5, pz + uz * 3.5, 0.0, math.atan2(ux, uz), 1.0)
+            bd.box(fr, (0, seabed + 4 + rnd.random() * 3, 0), (1.0, 1.2, 8.0), wood(rnd.random()), 0.06)
+
+
+def cave_arch(bd, x, z, ground, theta):
+    """Arched cavern portal cut into a cliff: stone frame, dark tunnel and a black back wall. Faces local -lz (south on the chart)."""
+    fr = Frame(x, z, ground, theta, 1.0)
+    W, H, SH, D = 17.0, 26.0, 9.0, -16.0   # D < 0: the tunnel runs into the cliff (north)
+    inner, outer = [], []
+    for i in range(13):
+        ph = math.pi * i / 12
+        inner.append((-W * math.cos(ph), SH + math.sin(ph) * H))
+        outer.append((-(W + 8) * math.cos(ph), SH + math.sin(ph) * (H + 8)))
+    inner = [(-W, -1.0)] + inner + [(W, -1.0)]
+    outer = [(-W - 8, -1.0)] + outer + [(W + 8, -1.0)]
+    rockc = lambda r: shade(mix(PAL['cliff_dark'], PAL['cliff_grey'], r), 0.85)  # noqa: E731
+    black = (0.008, 0.007, 0.007)
+    cen = fr.p(0, 12, -D / 2)
+    for i in range(len(inner) - 1):
+        r0 = bd.rnd.random()
+        bd.face([fr.p(outer[i][0], outer[i][1], 0), fr.p(outer[i + 1][0], outer[i + 1][1], 0), fr.p(inner[i + 1][0], inner[i + 1][1], 0),
+                 fr.p(inner[i][0], inner[i][1], 0)], rockc(r0), away=fr.p(0, 12, D))
+        bd.face([fr.p(inner[i][0], inner[i][1], 0), fr.p(inner[i + 1][0], inner[i + 1][1], 0), fr.p(inner[i + 1][0], inner[i + 1][1], D),
+                 fr.p(inner[i][0], inner[i][1], D)], shade(black, 1.0 + r0), away=fr.p(outer[i][0], outer[i][1], D / 2))
+        bd.face([fr.p(outer[i][0], outer[i][1], 0), fr.p(outer[i + 1][0], outer[i + 1][1], 0), fr.p(outer[i + 1][0], outer[i + 1][1], D),
+                 fr.p(outer[i][0], outer[i][1], D)], rockc(r0 * 0.8), away=cen)
+    bd.face([fr.p(px, py, D) for px, py in inner], black, away=fr.p(0, 12, D * 2))
 
 
 # ------------------------------------------------------------------ materials
@@ -704,13 +893,15 @@ class IslandBuild:
     procedural palm_grove flora for this island)."""
 
     def __init__(self, slug, style='granite', tri_budget=15000, plank_step=3.4, piling_step=17.0, palms=False,
-                 decor=False, palms_per_grove=3, stack_strata=None, ao_samples=10, rock=None):
+                 decor=False, palms_per_grove=3, stack_strata=None, ao_samples=10, rock=None, unified=False, arch=False, rock_step=7):
         self.slug, self.style, self.budget = slug, style, tri_budget
         self.plank_step, self.piling_step, self.palms, self.decor = plank_step, piling_step, palms, decor
         self.palms_per_grove, self.stack_strata, self.ao_samples = palms_per_grove, stack_strata, ao_samples
-        self.rock = rock
+        self.rock, self.unified, self.arch = rock, unified, arch
+        self.rock_step = rock_step
         self.data = json.loads((DATA / f'island_{slug}.json').read_text())
-        self.lm = Landmass(self.data)
+        self.lm = Landmass(self.data, unified)
+        self.rock_bd = None
         self.deck_top, self.deck_w = 3.4, 10.4
         self.slips, self.deco = [], []
         self.tag = f'[island_{slug}]'
@@ -732,6 +923,7 @@ class IslandBuild:
         from mathutils import geometry
         lm, data = self.lm, self.data
         bd = Builder('Terrain_Ground', seed=11)
+        self.rock_bd = Builder('Cliffs_Obstacle', seed=21)   # steep faces of the unified massif join the obstacle mesh
         rings = (4, 11, 14, 27, 30, 38, 46)
         for idx, poly in enumerate(lm.polys):
             pts, seen = [], set()
@@ -757,8 +949,16 @@ class IslandBuild:
                     x, z = gx + (gz % 44) * 0.25, gz
                     if lm._pip(x, z, lm.polys[idx]) and lm.dist(x, z, idx) > 52:
                         add(x, z)
+            if lm.ridges:   # dense, jittered grid over the massif so terraces and risers resolve into faceted rock
+                rj = random.Random(5 + idx)
+                xs0, xs1, zs0, zs1 = min(xs), max(xs), min(zs), max(zs)
+                for gx in range(int(xs0), int(xs1), self.rock_step):
+                    for gz in range(int(zs0), int(zs1), self.rock_step):
+                        x, z = gx + rj.uniform(-0.35, 0.35) * self.rock_step, gz + rj.uniform(-0.35, 0.35) * self.rock_step
+                        if lm._pip(x, z, lm.polys[idx]) and lm.dist(x, z, idx) > 5 and lm.rock(x, z) > 6:
+                            add(x, z)
             for p in data['peaks']:
-                if not lm._pip(p['dx'], p['dz'], lm.polys[idx]):
+                if not lm._pip(p['dx'], p['dz'], lm.polys[idx]) or (lm.ridges and p['height'] >= 60):
                     continue
                 for a in range(0, 360, 45):
                     for rr in (0.35 * p['radius'], 0.8 * p['radius']):
@@ -779,7 +979,12 @@ class IslandBuild:
                     continue
                 nrm.normalize()
                 cx, cz = sum(p[0] for p in P) / 3, -sum(p[1] for p in P) / 3
-                col = ground_shader(sum(p[2] for p in P) / 3, lm.dist(cx, cz, idx), abs(nrm.z), cx, cz, gstyle)
+                hm = sum(p[2] for p in P) / 3
+                if lm.ridges and hm > 9.0:
+                    col = massif_shader(hm, abs(nrm.z), cx, cz, bd.rnd.random(), warm=(self.rock == 'sandstone' or self.style == 'sandstone'))
+                    (self.rock_bd if abs(nrm.z) < 0.62 else bd).face(P, col, up=True)
+                    continue
+                col = ground_shader(hm, lm.dist(cx, cz, idx), abs(nrm.z), cx, cz, gstyle)
                 bd.face(P, bd.vary(col, 0.05), up=True)
         return bd
 
@@ -806,7 +1011,7 @@ class IslandBuild:
     # ---- cliffs / sea stacks
     def build_cliffs(self):
         lm = self.lm
-        bd = Builder('Cliffs_Obstacle', seed=21)
+        bd = self.rock_bd or Builder('Cliffs_Obstacle', seed=21)
         sand = self.style == 'sandstone'
         shader = sandstone_shader if (sand or self.rock == 'sandstone') else (darkrock_shader if self.rock == 'dark' else None)
         for k, f in enumerate(self.data['features']):
@@ -815,6 +1020,11 @@ class IslandBuild:
             x, z, r, h = f['dx'], f['dz'], f['radius'], f['height']
             g = lm.height(x, z)
             base = (g if g > 0 else 0) - 3.5
+            if self.unified:   # mountains live in the terrain; boulders are single faceted crags
+                if h >= 80 and lm.ridges and not self.data.get('ridges'):
+                    continue  # auto-derived ridge source: already sculpted into the terrain
+                crag(bd, x, z, base, r, h + 3.5, 100 + k, shader=shader or darkrock_shader, sides=9 if r > 20 else 6, rings=5 if h > 40 else 3)
+                continue
             big = h >= 40
             strata = self.stack_strata(h) if (self.stack_strata and (sand or (self.rock and big))) else (None if big else 2)
             monolith(bd, x, z, base, r * (1.0 if big else 1.15), h + 3.5, seed=100 + k, strata=strata, sides=9 if big else 7, shader=shader)
@@ -900,6 +1110,20 @@ class IslandBuild:
                         bd.box(fr, (sx, (T - 1.6 - 5.5) / 2, at + sz), (1.6, T + 3.9, 1.6), PAL['timber_dark'], 0.05)
                 f2 = Frame(*fr.xz(-hw - pw * 0.55, at), T, theta, 1.5)
                 timber_building(bd, f2, 16, 13, 8, 6, PAL['timber'], PAL['roof'])
+            br = f.get('branch')
+            if br:   # perpendicular T-dock branch out to the west side of the pier
+                at, Lb, bw = -L / 2 + L * br.get('at', 0.5), br['len'], 7.0
+                nseg = max(3, round(Lb / (self.plank_step * 1.3)))
+                for k in range(nseg):
+                    x0, x1 = -hw - Lb * k / nseg, -hw - Lb * (k + 1) / nseg
+                    col = timber_shader(rnd.random(), 0.5)
+                    bd.face([fr.p(x0, T, at - bw / 2), fr.p(x0, T, at + bw / 2), fr.p(x1, T, at + bw / 2), fr.p(x1, T, at - bw / 2)], col, up=True)
+                    for sz in (-bw / 2, bw / 2):
+                        bd.face([fr.p(x0, T - 1.4, at + sz), fr.p(x0, T, at + sz), fr.p(x1, T, at + sz), fr.p(x1, T - 1.4, at + sz)],
+                                shade(PAL['timber_dark'], 0.9 + 0.2 * rnd.random()), away=fr.p((x0 + x1) / 2, T - 3, at))
+                for k in range(0, nseg + 1, 2):
+                    for sz in (-bw / 2 + 0.8, bw / 2 - 0.8):
+                        bd.box(fr, (-hw - Lb * k / nseg, (T - 1.4 - 5.5) / 2, at + sz), (1.5, T + 4.1, 1.5), PAL['timber_dark'], 0.06)
             if f['type'] == 'pier':
                 sea_is_b = not b_land
                 if not (a_land and b_land):
@@ -930,6 +1154,33 @@ class IslandBuild:
                     g = lm.height(px, pz)
                     if g > 1.5:
                         palm(bd, px, pz, g - 0.5, int(px * 31 + pz * 17), 22 + rnd.random() * 9)
+                continue
+            if t == 'wreck_ribs':
+                wreck_ribs(bd, f['from'], f['to'], -1.6, int(abs(f['dx']) * 3 + abs(f['dz'])))
+                continue
+            if t == 'cave' and self.arch:
+                ax, az = f['dx'], f['dz']
+                while lm.height(ax, az) > 18.0 and az < f['dz'] + 160:   # walk south down the face to the foot of the cliff
+                    az += 2.0
+                cave_arch(bd, ax, az - 2.0, max(lm.height(ax, az - 2.0), 0.0), -f.get('heading', 0))
+                continue
+            if t == 'cliff_path' and 'from' in f:   # worn dirt trail with plank treads, hugging the terraces
+                a, b = f['from'], f['to']
+                n = max(3, round(math.hypot(b[0] - a[0], b[1] - a[1]) / 4.0))
+                ux, uz = b[0] - a[0], b[1] - a[1]
+                ln = math.hypot(ux, uz) or 1
+                nx, nz = -uz / ln * 2.6, ux / ln * 2.6
+                prev = None
+                for i in range(n + 1):
+                    x, z = a[0] + ux * i / n, a[1] + uz * i / n
+                    y = max(lm.height(x, z), 0.2) + 0.6
+                    cur = [(x + nx, -(z + nz), y), (x - nx, -(z - nz), y)]
+                    if prev:
+                        bd.face([prev[0], prev[1], cur[1], cur[0]], bd.vary(mix(hexc('#a88c62'), hexc('#7d6a48'), i % 2 * 0.5), 0.05), up=True)
+                    prev = cur
+                continue
+            if t == 'lantern_post' and f.get('beacon'):
+                beacon(bd, f['dx'], f['dz'], min(max(lm.height(f['dx'], f['dz']), -1.6), 0.5) - 1.0)
                 continue
             if t not in ('tavern', 'shipwright', 'trading_post', 'lookout', 'merchant_stall', 'lantern_post'):
                 continue
