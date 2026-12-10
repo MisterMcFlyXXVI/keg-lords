@@ -366,8 +366,8 @@ function blueprintFor(loc, rnd) {
         [485, 600], [470, 545], [420, 510], [370, 470], [365, 400], [345, 330], [320, 270], [315, 200], [335, 120]])];
       // sheltered rock stack off the south-east and a dark platform at the end of the north-east pier
       extraIslets = [tr([[868, 855], [895, 843], [925, 855], [930, 890], [905, 912], [875, 905]])];
-      peaks.push(peak(...P([900, 560]), 340, 150), peak(...P([865, 410]), 250, 100), peak(...P([1000, 480]), 200, 92),
-        peak(...P([880, 240]), 150, 90), peak(...P([700, 740]), 130, 90), peak(...P([800, 650]), 220, 100),
+      peaks.push(peak(...P([900, 560]), 150, 170), peak(...P([865, 410]), 120, 110), peak(...P([1000, 480]), 90, 90),
+        peak(...P([880, 240]), 80, 90), peak(...P([700, 740]), 70, 90), peak(...P([800, 650]), 100, 100),
         peak(...P([585, 365]), 70, 100), peak(...P([500, 200]), 34, 90), peak(...P([600, 700]), 40, 90));
       features.push(
         // buildings (drawn 2.5x for outposts): high tavern at the heart of the neck, beach shops round it
@@ -376,9 +376,9 @@ function blueprintFor(loc, rnd) {
         feature('trading_post', ...P([585, 265]), 0.1, { small: true }), feature('merchant_stall', ...P([450, 275]), 0.2),
         feature('lookout', ...P([640, 395]), 0), feature('lantern_post', ...P([420, 420]), 0),
         // craggy faces of the massif: tall spires down to shore rocks
-        feature('boulder', ...P([900, 560]), 0, { radius: 80, height: 240, spire: true }), feature('boulder', ...P([865, 410]), 0, { radius: 54, height: 180, spire: true }),
-        feature('boulder', ...P([1000, 480]), 0, { radius: 48, height: 150, spire: true }), feature('boulder', ...P([690, 735]), 0, { radius: 60, height: 130, spire: true }),
-        feature('boulder', ...P([880, 235]), 0, { radius: 42, height: 110, spire: true }), feature('boulder', ...P([1000, 700]), 0, { radius: 34, height: 70 }),
+        feature('boulder', ...P([900, 560]), 0, { radius: 150, height: 270, crag: true }), feature('boulder', ...P([870, 300]), 0, { radius: 92, height: 190, crag: true }),
+        feature('boulder', ...P([1020, 500]), 0, { radius: 66, height: 140, crag: true }), feature('boulder', ...P([690, 735]), 0, { radius: 88, height: 130, crag: true }),
+        feature('boulder', ...P([1000, 700]), 0, { radius: 34, height: 70 }),
         rock(1135, 610, 30, 36), rock(1070, 610, 22, 28), rock(895, 880, 24, 30), rock(905, 855, 14, 16),
         rock(350, 305, 8, 8), rock(440, 130, 8, 8), rock(425, 175, 6, 6), rock(1000, 255, 10, 12), rock(1100, 455, 12, 14),
         // piers: the long north-east pier to its dark platform, the south-west landing pier with its side shack

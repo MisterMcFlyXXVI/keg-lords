@@ -12818,37 +12818,37 @@
      {
       "dx": 136,
       "dz": 68,
-      "height": 340,
-      "radius": 150
+      "height": 150,
+      "radius": 170
      },
      {
       "dx": 100,
       "dz": -89,
-      "height": 250,
-      "radius": 100
+      "height": 120,
+      "radius": 110
      },
      {
       "dx": 241,
       "dz": -16,
-      "height": 200,
-      "radius": 92
+      "height": 90,
+      "radius": 90
      },
      {
       "dx": 115,
       "dz": -267,
-      "height": 150,
+      "height": 80,
       "radius": 90
      },
      {
       "dx": -73,
       "dz": 257,
-      "height": 130,
+      "height": 70,
       "radius": 90
      },
      {
       "dx": 31,
       "dz": 163,
-      "height": 220,
+      "height": 100,
       "radius": 100
      },
      {
@@ -12927,45 +12927,36 @@
       "dx": 136,
       "dz": 68,
       "heading": 0,
-      "radius": 80,
-      "height": 240,
-      "spire": true
+      "radius": 150,
+      "height": 270,
+      "crag": true
      },
      {
       "type": "boulder",
-      "dx": 100,
-      "dz": -89,
+      "dx": 105,
+      "dz": -205,
       "heading": 0,
-      "radius": 54,
-      "height": 180,
-      "spire": true
+      "radius": 92,
+      "height": 190,
+      "crag": true
      },
      {
       "type": "boulder",
-      "dx": 241,
-      "dz": -16,
+      "dx": 262,
+      "dz": 5,
       "heading": 0,
-      "radius": 48,
-      "height": 150,
-      "spire": true
+      "radius": 66,
+      "height": 140,
+      "crag": true
      },
      {
       "type": "boulder",
       "dx": -84,
       "dz": 252,
       "heading": 0,
-      "radius": 60,
+      "radius": 88,
       "height": 130,
-      "spire": true
-     },
-     {
-      "type": "boulder",
-      "dx": 115,
-      "dz": -273,
-      "heading": 0,
-      "radius": 42,
-      "height": 110,
-      "spire": true
+      "crag": true
      },
      {
       "type": "boulder",

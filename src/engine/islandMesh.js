@@ -405,6 +405,7 @@ function featureMesh(loc, f, ctx) {
     }
     case 'boulder': { // rounded granite mass; f.height lifts it into a tall vertical dome monolith
       const r = f.radius || 22, h = f.height || r * 1.35, col = f.color || '#b9b0a0';
+      if (f.crag) { g.add(cragMassif(r, h, f.color || "#dccca2", rnd)); break; }
       if (f.spire) { // jagged rock spire: tapered stacks leaning on each other
         g.add(cone(r, h * 0.56, mat(col), 0, h * 0.28, 0, 6));
         g.add(cone(r * 0.56, h * 0.46, mat(col), -r * 0.46, h * 0.17, r * 0.24, 5));
@@ -546,6 +547,47 @@ function featureMesh(loc, f, ctx) {
  * @param {object} region worldMap region (palette)
  * @param {object} opts { hideout: {upgrades, pets[], flameColor}, washup: {kind,x,z}|null }
  */
+// Faceted rock slab: base ring -> shoulder ring -> top ring (leaning, tapered) -> sloped cap. Flat-shaded, jittered.
+function rockSlab(rb, h, taper, lean, rnd, col, n = 7, aspect = 1) {
+  const rings = [[0, 1, 0], [h * 0.55, 1 - (1 - taper) * 0.45, 0.5], [h, taper, 1]];
+  const pos = [], ring = (y, rs, lf) => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.35, j = 0.82 + rnd() * 0.36;
+      out.push([Math.cos(a) * rb * rs * j * aspect + lean[0] * lf, y + (rnd() - 0.5) * h * 0.04, Math.sin(a) * rb * rs * j + lean[1] * lf]);
+    }
+    return out;
+  };
+  const R = rings.map(([y, rs, lf]) => ring(y, rs, lf));
+  const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = R[r][i], b = R[r][j], c = R[r + 1][j], d = R[r + 1][i];
+    tri(a, b, c); tri(a, c, d);
+  }
+  const top = R[2], apex = [lean[0] + (rnd() - 0.5) * rb * taper * 0.3, h * (1.03 + rnd() * 0.05), lean[1] + (rnd() - 0.5) * rb * taper * 0.3];
+  for (let i = 0; i < n; i++) tri(top[(i + 1) % n], top[i], apex);
+  const bot = R[0], cen = [0, 0, 0];
+  for (let i = 0; i < n; i++) tri(bot[(i + 1) % n], bot[i], cen);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat(col));
+}
+
+/** Tall crag massif: a leaning main spire, a slimmer twin, a blocky butte, shoulder slabs and a vine ledge. */
+function cragMassif(r, h, col, rnd) {
+  const g = new THREE.Group();
+  const shade = (k) => '#' + new THREE.Color(col).multiplyScalar(k).getHexString();
+  const add = (m, x, y, z, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
+  add(rockSlab(r * 0.62, h, 0.3, [r * 0.1, -r * 0.06], rnd, shade(1.0), 7), r * 0.05, -h * 0.04, -r * 0.05);
+  add(rockSlab(r * 0.4, h * 0.7, 0.34, [-r * 0.14, r * 0.04], rnd, shade(1.08), 6), -r * 0.62, -h * 0.04, r * 0.08);
+  add(rockSlab(r * 0.42, h * 0.5, 0.72, [r * 0.05, 0], rnd, shade(0.95), 6), r * 0.72, -h * 0.04, -r * 0.08);
+  for (let i = 0; i < 5; i++) {
+    const a = 0.5 + i * 1.15 + rnd() * 0.3, d = r * (0.5 + rnd() * 0.18), hh = h * (0.28 + rnd() * 0.16);
+    add(rockSlab(r * (0.26 + rnd() * 0.12), hh, 0.6, [Math.cos(a) * r * 0.05, Math.sin(a) * r * 0.05], rnd, shade(0.92 + rnd() * 0.2), 6), Math.cos(a) * d, -h * 0.04, Math.sin(a) * d, rnd() * 3);
+  }
+  return g;
+}
+
 export function buildIsland(loc, region, opts = {}) {
   const root = new THREE.Group();
   root.name = `island:${loc.id}`;
