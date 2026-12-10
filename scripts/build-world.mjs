@@ -516,7 +516,8 @@ function blueprintFor(loc, rnd) {
         span('pier', 860, 404, 868, 466), span('pier', 232, 452, 152, 430),
         feature('palm_grove', ...P([360, 150]), 0), feature('palm_grove', ...P([560, 300]), 0),
         feature('palm_grove', ...P([820, 300]), 0), feature('palm_grove', ...P([290, 480]), 0),
-        feature('palm_grove', ...P([230, 200]), 0),
+        feature('palm_grove', ...P([230, 200]), 0), feature('palm_grove', ...P([500, 330]), 0),
+        feature('palm_grove', ...P([800, 370]), 0), feature('palm_grove', ...P([250, 130]), 0),
       );
       rough = 0.3;
       break;

@@ -502,7 +502,11 @@ function featureMesh(loc, f, ctx) {
     case 'merchant_stall': for (let i = 0; i < 3; i++) { const s = new THREE.Group(); s.add(box(10, 4, 6, mat(WOOD), 0, 2, 0)); for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) s.add(box(0.5, 9, 0.5, mat(DWOOD), x, 4.5, z)); s.add(box(12, 0.4, 8, mat(['#b3261e', '#2a6a9a', '#c9a227'][i]), 0, 9, 0)); s.position.x = i * 16 - 16; g.add(s); } break;
     case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
     case 'harbor': case 'bay': break;
-    case 'palm_grove': for (let i = 0; i < 10; i++) { const p = palm(rnd); p.position.set((rnd() - 0.5) * 80, 0, (rnd() - 0.5) * 80); p.userData.relGround = true; g.add(p); } break;
+    case 'palm_grove': for (let i = 0, tries = 0; i < 16 && tries < 120; tries++) { // only on dry land, never in the surf
+      const dx = (rnd() - 0.5) * 96, dz = (rnd() - 0.5) * 96;
+      if (heightAt(loc, f.dx + dx, f.dz + dz) < 2) continue;
+      const p = palm(rnd, 0.85 + rnd() * 0.4); p.position.set(dx, 0, dz); p.userData.relGround = true; g.add(p); i++;
+    } break;
     case 'cave': { g.add(ball(26, mat('#6a6052'), 0, 8, 0, 0)); g.add(box(14, 14, 4, mat('#120e0a'), 0, 6, -24)); break; }
     case 'smuggler_cave': { g.add(ball(22, mat('#5a5246'), 0, 6, 0, 0)); g.add(box(12, 12, 4, mat('#120e0a'), 0, 5, -20)); g.add(lanternPost('#ffb347', 6).translateZ(-26).translateX(8)); break; }
     case 'ruins': for (let i = 0; i < 6; i++) g.add(box(5, 6 + rnd() * 16, 5, mat(STONE), (rnd() - 0.5) * 60, 4, (rnd() - 0.5) * 60)); break;
@@ -547,17 +551,50 @@ export function buildIsland(loc, region, opts = {}) {
   for (const f of loc.blueprint.features) {
     let ground = heightAt(loc, f.dx, f.dz);
     ground = ground < 0 ? 0 : ground - sink;
-    const m = featureMesh(loc, f, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
-    m.position.x += f.dx; m.position.z += f.dz;
+    let build = f;
+    let span = null;
     if (f.from && f.to) {
-      // decks meet the higher bank, so no bridge or pier floats off a sloped beach
-      const ya = Math.max(0, heightAt(loc, f.from[0], f.from[1]));
-      const yb = Math.max(0, heightAt(loc, f.to[0], f.to[1]));
-      m.position.y = Math.max(ya, yb) - 1.4;
+      // walk each end outward until it meets land: the fractal shoreline pulls back from the
+      // traced pixel, so a deck that stops at the pixel floats over open water
+      const dx = f.to[0] - f.from[0], dz = f.to[1] - f.from[1];
+      const raw = Math.hypot(dx, dz) || 1, ux = dx / raw, uz = dz / raw;
+      const reach = (p, sign) => {
+        for (let k = 0; k <= 110; k += 4) {
+          const x = p[0] + ux * sign * k, z = p[1] + uz * sign * k;
+          if (heightAt(loc, x, z) >= 1.5) return [x + ux * sign * 4, z + uz * sign * 4];
+        }
+        return [p[0], p[1]];
+      };
+      const from = reach(f.from, -1), to = reach(f.to, 1);
+      span = { length: Math.hypot(to[0] - from[0], to[1] - from[1]) + 2, from, to, ha: Math.max(0, heightAt(loc, from[0], from[1])), hb: Math.max(0, heightAt(loc, to[0], to[1])) };
+      build = { ...f, length: Math.round(span.length), from, to };
+    }
+    const m = featureMesh(loc, build, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
+    m.position.x += f.dx; m.position.z += f.dz;
+    if (span) {
+      // a deck between two banks follows the higher one; a deck that runs out to open water
+      // stays low (a trestle, not a bridge on stilts), so it never rides up a dune
+      const bothLand = span.ha > 1 && span.hb > 1;
+      const deckTop = (bothLand ? Math.max(span.ha, span.hb) : Math.min(Math.max(span.ha, span.hb), 6)) + 0.8;
+      m.position.y = deckTop - 2; // the deck surface is built at local y = 2
+      // local +Z must point at `to`, so the deck ends land on the traced endpoints
+      m.rotation.y = Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]);
+      // sloped landing at every bank end that does not meet the deck surface
+      for (const [side, hgt] of [[-1, span.ha], [1, span.hb]]) {
+        if (hgt < 0.5) continue; // open water: the pilings carry the deck
+        const drop = deckTop - hgt;
+        if (Math.abs(drop) < 1.2) continue;
+        const run = Math.min(span.length * 0.45, Math.max(12, Math.min(40, Math.abs(drop) * 2.4)));
+        const ground = 2 - drop; // bank height in group space
+        const ramp = box(9.8, 1.1, Math.hypot(run, drop) + 3, mat(WOOD), 0, (2 + ground) / 2 - 0.5, side * (span.length / 2 - run / 2 + 1));
+        ramp.rotation.x = Math.atan2(drop, run) * side;
+        m.add(ramp);
+        for (const x of [-4.2, 4.2]) m.add(box(0.9, 6, 0.9, mat(DWOOD), x, ground - 1.5, side * (span.length / 2 + 1)));
+      }
     } else {
       m.position.y += Math.max(0, ground);
+      m.rotation.y = -(f.heading || 0);
     }
-    m.rotation.y = -(f.heading || 0);
     // palms sit on the terrain individually
     m.children.forEach((c) => { if (c.userData.relGround) c.position.y = Math.max(0, heightAt(loc, f.dx + c.position.x, f.dz + c.position.z)) - Math.max(0, ground); });
     if (m.userData.flame || m.userData.lava || m.userData.water || m.userData.geyser || m.userData.statue) animated.push(m);
@@ -567,7 +604,7 @@ export function buildIsland(loc, region, opts = {}) {
   // scatter palms/rocks on non-volcanic islands
   const rnd = mulberry32(hashString(loc.id) ^ 0x51);
   const R = loc.blueprint.radius || 300;
-  const count = sunken ? 0 : Math.round(R / 16);
+  const count = sunken ? 0 : Math.round(R / 12);
   for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * 0.9, x = Math.cos(a) * r, z = Math.sin(a) * r;
     const h = heightAt(loc, x, z);
@@ -579,12 +616,14 @@ export function buildIsland(loc, region, opts = {}) {
   const wet = Math.round(R / 40);
   const coast = allCoastlines(loc);
   for (let i = 0; i < wet; i++) {
-    const a = rnd() * Math.PI * 2, rr = R * (1.02 + rnd() * 0.45);
+    const a = rnd() * Math.PI * 2, rr = R * (1.02 + rnd() * 0.18); // reef heads hug the shore
     const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     if (coast.some((c) => pointInPolygon(x, z, c))) continue;
     const s2 = 4 + rnd() * 8;
-    const rk = mesh(new THREE.IcosahedronGeometry(s2, 0), mat(pal.rock || '#8a867a'), x, -1.6 + s2 * 0.25, z);
-    rk.rotation.set(rnd(), rnd(), rnd());
+    // tops break the surface by about a unit: no boulder floating free of the seabed
+    const rk = mesh(new THREE.IcosahedronGeometry(s2, 0), mat(pal.rock || '#8a867a'), x, 0.9 - s2 * 0.72, z);
+    rk.scale.set(1, 0.72, 1);
+    rk.rotation.set(rnd() * 0.4, rnd() * 6.28, rnd() * 0.4);
     root.add(rk);
   }
 

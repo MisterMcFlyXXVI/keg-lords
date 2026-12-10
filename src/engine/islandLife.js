@@ -78,7 +78,7 @@ export function islandFlora(o) {
   let update = () => {};
 
   if (key === 'bounty') {
-    const palms = spend(n(10), 3, 200, (x, y, z) => ({ x, y: y - 0.4, z, s: scale * (0.75 + o.rnd() * 0.4), sy: 12 + o.rnd() * 6, ry: o.rnd() * 6.28, rz: (o.rnd() - 0.5) * 0.18 }));
+    const palms = spend(n(14), 3, 200, (x, y, z) => ({ x, y: y - 0.4, z, s: scale * (0.75 + o.rnd() * 0.4), sy: 12 + o.rnd() * 6, ry: o.rnd() * 6.28, rz: (o.rnd() - 0.5) * 0.18 }));
     instanced(g, G.trunk, mat('#7a5a3a'), palms);
     instanced(g, G.crown, mat('#3e8a3e'), palms.map((p) => ({ ...p, y: p.y + p.sy * p.s, sy: 0.55, sx: 1.05, sz: 1.05 })));
     const ferns = spend(n(20), 6, 120, (x, y, z) => ({ x, y, z, s: scale * (0.6 + o.rnd() * 0.4), ry: o.rnd() * 6.28 }));

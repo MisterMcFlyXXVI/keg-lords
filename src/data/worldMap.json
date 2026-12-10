@@ -5363,6 +5363,24 @@
       "dx": -370,
       "dz": -107,
       "heading": 0
+     },
+     {
+      "type": "palm_grove",
+      "dx": -48,
+      "dz": 48,
+      "heading": 0
+     },
+     {
+      "type": "palm_grove",
+      "dx": 311,
+      "dz": 96,
+      "heading": 0
+     },
+     {
+      "type": "palm_grove",
+      "dx": -346,
+      "dz": -191,
+      "heading": 0
      }
     ],
     "islets": [
