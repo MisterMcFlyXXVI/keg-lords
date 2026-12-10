@@ -29,6 +29,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json,woff2}'],
+        globIgnores: ['assets/generated/**'], // generated previews/models are fetched on demand, not precached
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),

@@ -1,0 +1,63 @@
+name: Render Blender assets
+
+# Runs every generator in scripts/blender/ in headless Blender and commits whatever lands in
+# public/assets/generated/ (.glb models + preview PNGs) back to the branch that triggered it.
+on:
+  push:
+    paths:
+      - 'scripts/blender/**/*.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blender-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install headless Blender
+        run: |
+          sudo apt-get update
+          # xvfb + mesa give Blender a software OpenGL context for Workbench renders
+          sudo apt-get install -y --no-install-recommends blender xvfb libgl1-mesa-dri libegl1 libxi6 libxrender1 libxkbcommon0
+          blender --version | head -1
+
+      - name: Run every generator in scripts/blender/
+        run: |
+          mkdir -p public/assets/generated
+          shopt -s globstar nullglob
+          status=0
+          for script in scripts/blender/**/*.py; do
+            case "$(basename "$script")" in _*) continue ;; esac   # _helper.py files are not generators
+            echo "::group::$script"
+            # Workbench preview first; if the GL context crashes Blender, retry with the CPU path tracer
+            if ! xvfb-run -a blender --background --factory-startup --python "$script"; then
+              echo "Workbench run failed, retrying $script with Cycles"
+              PREVIEW_ENGINE=CYCLES blender --background --factory-startup --python "$script" || status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Commit generated assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/generated
+          if git diff --cached --quiet; then
+            echo "No new or changed assets."
+            exit 0
+          fi
+          git commit -m "chore: regenerate Blender assets [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
