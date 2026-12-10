@@ -67,6 +67,27 @@
         "DockSlip_1"
       ],
       "triangles": 11448
+    },
+    "m8": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_m8.glb",
+      "grid": "M-8",
+      "id": "lanternmoor",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Daggerfang Outpost",
+      "slips": [
+        "DockSlip_0",
+        "DockSlip_1"
+      ],
+      "triangles": 7493
     }
   }
 }

@@ -127,7 +127,7 @@ const TABLE = [
   ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'gilded_sands'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'sanctuary_cove'],
   ['J-18', 'brasswick_landing', 'Plunderer\'s Outpost', 'outpost', 'plunderers_peak'],
   ['Q-17', 'saltmarrow_port', 'Elder Spire Outpost', 'outpost', 'twin_spires_outpost'], ['R-8', 'grimtide_haven', 'Galleon\'s Rest', 'outpost', 'galleon_perch'],
-  ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost', 'l_headland'],
+  ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost', 'daggerfang_ridge'],
   ['V-17', 'ember_quay', 'Morrow\'s Crest Outpost', 'outpost', 'basalt_island'],
   // Seaposts
   ['B-7', null, 'The Barrel & Bell', 'seapost'], ['H-10', null, 'Gully\'s Goods', 'seapost'], ['F-17', null, 'Fathom Supply', 'seapost'],
@@ -329,6 +329,56 @@ function blueprintFor(loc, rnd) {
         feature('dock', 0, R * 0.88, Math.PI), feature('palm_grove', -R * 0.34, R * 0.58, 0),
         feature('merchant_stall', R * 0.3, R * 0.3, 0), feature('cave', R * 0.5, -R * 0.2, 0));
       profile = 'terrace'; rough = 0.7;
+      break;
+    }
+    case 'daggerfang_ridge': { // hand-traced from the Daggerfang Outpost top-down chart + aerial: dark ridge, tower spire, south-west bay, long south pier
+      // P() maps chart pixels (1455x1060 reference, north up) to island units
+      R = 420;
+      const k = R / 400, cx = 700, cz = 540;
+      const P = ([x, z]) => [r1((x - cx) * k), r1((z - cz) * k)];
+      const tr = (pts) => pts.map(P);
+      const span = (type, x1, z1, x2, z2, extra = {}) => {
+        const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
+        return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), from: [ax, az], to: [bx, bz], ...extra });
+      };
+      const rock = (x, z, rPx, hPx, extra = {}) => feature('boulder', ...P([x, z]), 0, { radius: r1(rPx * k * 0.72), height: r1(hPx * k * 0.62), ...extra });
+      coastline = tr([[560, 430], [590, 400], [640, 375], [680, 365], [715, 350], [722, 300], [735, 262], [765, 262], [770, 300], [790, 330],
+        [825, 322], [855, 335], [880, 360], [900, 395], [905, 440], [912, 470], [895, 480], [870, 470], [850, 490], [870, 510], [900, 540],
+        [915, 580], [912, 620], [890, 650], [860, 670], [840, 690], [800, 700], [770, 715], [740, 715], [715, 722], [690, 735], [670, 750],
+        [650, 785], [625, 790], [615, 760], [630, 735], [660, 715], [685, 690], [700, 660], [695, 630], [670, 600], [640, 585], [600, 580],
+        [570, 595], [550, 620], [520, 635], [490, 640], [482, 610], [490, 580], [515, 555], [535, 530], [550, 490], [552, 450]]);
+      reefFlats = [tr([[535, 410], [580, 365], [650, 335], [700, 320], [710, 250], [770, 240], [800, 300], [860, 300], [915, 350], [945, 430],
+        [945, 500], [975, 580], [960, 650], [905, 700], [840, 735], [770, 760], [715, 790], [680, 820], [640, 830], [590, 800], [590, 760],
+        [630, 720], [650, 690], [600, 655], [540, 670], [470, 665], [440, 610], [455, 540], [500, 480]])];
+      extraIslets = [
+        tr([[580, 225], [600, 198], [630, 215], [640, 262], [625, 295], [595, 265]]),
+        tr([[915, 335], [945, 320], [990, 322], [985, 355], [950, 378], [920, 365]]),
+        tr([[925, 660], [960, 650], [1000, 660], [995, 700], [965, 720], [930, 695]]),
+      ];
+      peaks.push(peak(...P([700, 450]), 190, 120), peak(...P([790, 400]), 170, 100), peak(...P([740, 330]), 230, 50),
+        peak(...P([610, 470]), 150, 85), peak(...P([800, 540]), 120, 65), peak(...P([790, 650]), 110, 55),
+        peak(...P([510, 605]), 90, 45), peak(...P([650, 760]), 90, 35));
+      features.push(
+        // outpost on the sand north of the bay: tavern under the cliff, shops and shipwright round it
+        feature('tavern', ...P([650, 525]), -0.3), feature('shipwright', ...P([575, 520]), 0.5),
+        feature('trading_post', ...P([700, 600]), 0.4, { small: true }), feature('trading_post', ...P([600, 560]), 0.2, { small: true }),
+        feature('merchant_stall', ...P([690, 565]), 0.1), feature('lookout', ...P([760, 600]), 0),
+        feature('lantern_post', ...P([508, 622]), 0), feature('lantern_post', ...P([642, 748]), 0),
+        // dark crags: the tower spire, the ridge, shoulder rocks and the three detached stacks
+        rock(700, 450, 120, 260, { crag: true }), rock(790, 400, 100, 200, { crag: true }), rock(740, 330, 40, 310, { crag: true }),
+        rock(610, 470, 85, 170, { crag: true }), rock(800, 540, 65, 150, { crag: true }), rock(790, 650, 55, 120, { crag: true }),
+        rock(510, 605, 40, 90), rock(650, 760, 30, 80), rock(605, 245, 36, 170, { crag: true }), rock(955, 350, 38, 80),
+        rock(960, 690, 38, 70), rock(880, 325, 8, 8), rock(925, 410, 8, 8), rock(620, 815, 8, 8),
+        // south pier with its cross jetty, and the west pier running out from the ridge foot
+        span('pier', 722, 722, 872, 892, { side: 40, sideAt: 0.55 }), span('pier', 538, 548, 452, 498),
+        // winding trails up the ridge face
+        span('cliff_path', 650, 520, 720, 590), span('cliff_path', 720, 590, 755, 612), span('cliff_path', 820, 470, 838, 520),
+        feature('tree_grove', ...P([570, 470]), 0, { count: 5, radius: 20 }), feature('tree_grove', ...P([890, 420]), 0, { count: 5, radius: 20 }),
+        feature('tree_grove', ...P([840, 640]), 0, { count: 5, radius: 20 }), feature('tree_grove', ...P([740, 690]), 0, { count: 4, radius: 18 }),
+        feature('palm_grove', ...P([600, 545]), 0), feature('palm_grove', ...P([690, 610]), 0), feature('palm_grove', ...P([760, 625]), 0),
+        feature('palm_grove', ...P([870, 600]), 0),
+      );
+      profile = 'tiered'; rough = 0.2;
       break;
     }
     case 'l_headland': { // L-shaped rocky headland and spit enclosing an eastern harbor

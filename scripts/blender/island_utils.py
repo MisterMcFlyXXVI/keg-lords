@@ -114,6 +114,15 @@ def sandstone_shader(layer, nz, y01, rnd):
     return shade(band, 0.82 + 0.3 * y01 + (rnd - 0.5) * 0.1)
 
 
+def darkrock_shader(layer, nz, y01, rnd):
+    """Dark brown-grey ridge rock: cool slate bands with rust streaks, sparse moss only on low ledges."""
+    band = [PAL['cliff_grey'], mix(PAL['cliff_grey'], PAL['ochre_dark'], 0.35), mix(PAL['cliff_grey'], (0.1, 0.09, 0.1), 0.35)][layer % 3]
+    band = shade(band, 0.55 + 0.25 * y01 + (rnd - 0.5) * 0.12)
+    if nz > 0.55:
+        return mix(band, PAL['scrub'], 0.35) if y01 < 0.3 else shade(band, 1.1)
+    return band
+
+
 def timber_shader(rnd, aged=0.3):
     base = mix(PAL['timber'], PAL['plank_light'], rnd)
     return mix(base, PAL['weathered'], aged * rnd)
@@ -574,7 +583,7 @@ def _engine(scene, which):
         scene.cycles.max_bounces = 3
 
 
-def render_contact_sheet(out_png, centre=(0, 0, 15), extent=560, backdrop=None):
+def render_contact_sheet(out_png, centre=(0, 0, 15), extent=560, backdrop=None, tall=0.0):
     """front (from the south), side (from the east), top (north-up), 3/4 isometric (south-east) -> 2x2 PNG."""
     scene = bpy.context.scene
     backdrop = backdrop or PAL['sea']
@@ -586,7 +595,8 @@ def render_contact_sheet(out_png, centre=(0, 0, 15), extent=560, backdrop=None):
     scene.collection.objects.link(cam)
     scene.camera = cam
     target = Vector(centre)
-    views = [('front', (0, -1400, 220), extent * 0.9), ('side', (1400, 0, 220), extent * 0.9),
+    side_ext = max(extent * 0.9, tall * 1.45)  # tall crags must fit the front/side frames
+    views = [('front', (0, -1400, 220), side_ext), ('side', (1400, 0, 220), side_ext),
              ('top', (0, 0, 1400), extent * 1.0), ('iso', (900, -900, 820), extent * 1.12)]
     views = [(n, tuple(target + Vector(o)), e) for n, o, e in views]  # offsets are relative to the island centre
     tmp = OUT / '_tmp_views'
@@ -798,7 +808,7 @@ class IslandBuild:
         lm = self.lm
         bd = Builder('Cliffs_Obstacle', seed=21)
         sand = self.style == 'sandstone'
-        shader = sandstone_shader if (sand or self.rock == 'sandstone') else None
+        shader = sandstone_shader if (sand or self.rock == 'sandstone') else (darkrock_shader if self.rock == 'dark' else None)
         for k, f in enumerate(self.data['features']):
             if f['type'] != 'boulder':
                 continue
@@ -986,6 +996,7 @@ class IslandBuild:
         # preview framing: bounding box of the coastlines and every pier / bridge end, centred on the island
         xs = [p[0] for c in data['coastlines'] for p in c] + [e[0] for f in data['features'] if 'from' in f for e in (f['from'], f['to'])]
         zs = [p[1] for c in data['coastlines'] for p in c] + [e[1] for f in data['features'] if 'from' in f for e in (f['from'], f['to'])]
-        centre = ((min(xs) + max(xs)) / 2, -(min(zs) + max(zs)) / 2, 20)
-        render_contact_sheet(OUT / f'island_{self.slug}_preview.png', centre=centre, extent=max(max(xs) - min(xs), max(zs) - min(zs)) * 1.12)
+        tall = max([f['height'] for f in data['features'] if f['type'] == 'boulder'] or [0])
+        centre = ((min(xs) + max(xs)) / 2, -(min(zs) + max(zs)) / 2, 20 + (tall * 0.3 if tall > 200 else 0))
+        render_contact_sheet(OUT / f'island_{self.slug}_preview.png', centre=centre, extent=max(max(xs) - min(xs), max(zs) - min(zs)) * 1.12, tall=tall if tall > 200 else 0)
         print(self.tag, 'wrote', OUT / f'island_{self.slug}_preview.png')
