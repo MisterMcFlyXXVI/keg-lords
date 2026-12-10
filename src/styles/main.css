@@ -229,7 +229,12 @@ svg { display: block; }
 .cargo-strip { margin: 12px 0; font-size: 13px; }
 .cargo-strip small { opacity: .65; }
 .slots { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-.slot { width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,.35); box-shadow: inset 0 1px 3px #000; }
+.slot { width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,.35); box-shadow: inset 0 1px 3px #000; display: inline-flex; align-items: center; justify-content: center; }
+.slot .ico { width: 15px; height: 15px; }
+.item-icon { display: inline-flex; align-items: center; flex: none; }
+.item-icon .ico { width: 21px; height: 21px; }
+.pet-icon { display: inline-flex; align-items: center; flex: none; }
+.pet-icon .ico { width: 26px; height: 26px; }
 .slot--chest, .dot--chest { background: #c9a227; }
 .slot--skull, .dot--skull { background: #e8e0c8; }
 .slot--trade_good, .dot--trade_good { background: #4f8fc0; }

@@ -8,54 +8,84 @@ import * as THREE from 'three';
 import earcut from 'three/src/extras/lib/earcut.js';
 import { allCoastlines, heightAt, offsetPolygon, outwardNormals, pointInPolygon } from '../core/islandShape.js';
 import { hashString, mulberry32 } from '../core/mathUtil.js';
-import { mat, glow, ghost, box, cyl, cone, ball, mesh, colorFaces } from './lowpoly.js';
+import { mat, glow, ghost, box, cyl, cone, ball, mesh, colorFaces, canvasTexture } from './lowpoly.js';
 import { buildPet } from './petMesh.js';
 import { buildIslandLife } from './islandLife.js';
 
 const SUNKEN = new Set(['sunken_shrine', 'sunken_treasury']);
 const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-function terrainColor(pal, y, maxH, volcanic, rnd) {
+function terrainColor(pal, y, maxH, volcanic, x, z) {
   if (y < 3) return pal.shallows;
   if (y < 11) return pal.sand;
+  // patchy 60-unit colour cells (flat, blocky PS1 look) instead of long random slivers
+  const cell = Math.sin(Math.floor(x / 60) * 12.9898 + Math.floor(z / 60) * 78.233) * 43758.5453;
+  const n = cell - Math.floor(cell);
   const t = y / Math.max(40, maxH);
-  if (volcanic) return t > 0.75 ? '#3a2a26' : t > 0.4 ? pal.rock : rnd() < 0.5 ? '#4a3a32' : pal.grass;
+  if (volcanic) return t > 0.75 ? '#3a2a26' : t > 0.4 ? pal.rock : n < 0.5 ? '#4a3a32' : pal.grass;
   if (t > 0.78) return pal.rock;
-  if (t > 0.42) return rnd() < 0.6 ? pal.foliage : pal.grass;
-  return rnd() < 0.15 ? pal.foliage : pal.grass;
+  if (t > 0.42) return n < 0.6 ? pal.foliage : pal.grass;
+  return n < 0.15 ? pal.foliage : pal.grass;
 }
 
 /** Build the terrain mesh for one coastline polygon (dx/dz relative to island centre). */
 function terrainFor(loc, poly, pal, maxH, sink) {
-  const rnd = mulberry32(hashString(loc.id + poly.length));
-  const data = [];
-  for (const [x, z] of poly) data.push(x, z);
-  const holes = [];
-  // interior Steiner points on a jittered grid, kept clear of the shore
+  // Bowyer–Watson Delaunay over the boundary plus interior samples: well-shaped triangles,
+  // no fan slivers, no cracks, and real interior vertices for the peaks.
+  const pts = poly.map(([x, z]) => [x, z]);
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const [x, z] of poly) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const span = Math.max(maxX - minX, maxZ - minZ);
-  const step = Math.max(26, span / 18);
-  for (let x = minX + step / 2; x < maxX; x += step) for (let z = minZ + step / 2; z < maxZ; z += step) {
-    const px = x + (rnd() - 0.5) * step * 0.6, pz = z + (rnd() - 0.5) * step * 0.6;
-    if (!pointInPolygon(px, pz, poly)) continue;
-    let near = Infinity;
-    for (let i = 0; i < poly.length; i += 2) near = Math.min(near, Math.hypot(poly[i][0] - px, poly[i][1] - pz));
-    if (near < step * 0.45) continue;
-    holes.push(data.length / 2); data.push(px, pz);
+  const step = Math.max(30, Math.max(maxX - minX, maxZ - minZ) / 18);
+  const jr = mulberry32(hashString(loc.id + poly.length));
+  for (let x = minX + step * 0.5; x < maxX; x += step) for (let z = minZ + step * 0.5; z < maxZ; z += step) {
+    const px = x + (jr() - 0.5) * step * 0.5, pz = z + (jr() - 0.5) * step * 0.5;
+    if (pointInPolygon(px, pz, poly)) pts.push([px, pz]);
   }
-  const tris = earcut(data, holes, 2);
-  const n = data.length / 2;
-  const hs = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
+  const npts = pts.length;
+  const m = Math.max(maxX - minX, maxZ - minZ) * 4;
+  const scx = (minX + maxX) / 2, scz = (minZ + maxZ) / 2;
+  const P = [...pts, [scx - m, scz - m], [scx + m, scz - m], [scx, scz + m]];
+  let tlist = [[P.length - 3, P.length - 2, P.length - 1]];
+  const inCirc = (t, p) => {
+    const [ax, az] = P[t[0]], [bx, bz] = P[t[1]], [cx2, cz2] = P[t[2]];
+    const d = 2 * (ax * (bz - cz2) + bx * (cz2 - az) + cx2 * (az - bz));
+    if (Math.abs(d) < 1e-9) return false;
+    const ux = ((ax * ax + az * az) * (bz - cz2) + (bx * bx + bz * bz) * (cz2 - az) + (cx2 * cx2 + cz2 * cz2) * (az - bz)) / d;
+    const uz = ((ax * ax + az * az) * (cx2 - bx) + (bx * bx + bz * bz) * (ax - cx2) + (cx2 * cx2 + cz2 * cz2) * (bx - ax)) / d;
+    const r2 = (ax - ux) ** 2 + (az - uz) ** 2;
+    return (p[0] - ux) ** 2 + (p[1] - uz) ** 2 < r2 - 1e-6;
+  };
+  for (let i = 0; i < npts; i++) {
+    const edges = new Map();
+    for (let ti = tlist.length - 1; ti >= 0; ti--) {
+      const t = tlist[ti];
+      if (!inCirc(t, P[i])) continue;
+      for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) {
+        const k = a < b ? `${a},${b}` : `${b},${a}`;
+        if (edges.has(k)) edges.set(k, null); else edges.set(k, [a, b]);
+      }
+      tlist.splice(ti, 1);
+    }
+    for (const e of edges.values()) if (e) tlist.push([e[0], e[1], i]);
+  }
+  const tris = [];
+  for (const t of tlist) {
+    if (t.some((i) => i >= npts)) continue;
+    const cx3 = (P[t[0]][0] + P[t[1]][0] + P[t[2]][0]) / 3;
+    const cz3 = (P[t[0]][1] + P[t[1]][1] + P[t[2]][1]) / 3;
+    if (!pointInPolygon(cx3, cz3, poly)) continue;
+    tris.push(t[0], t[1], t[2]);
+  }
+  const hs = new Float32Array(npts);
+  for (let i = 0; i < npts; i++) {
     if (i < poly.length) { hs[i] = 1.5; continue; }
-    const h = heightAt(loc, data[i * 2], data[i * 2 + 1]);
-    hs[i] = h < 0 ? -6 : h + (rnd() - 0.5) * Math.min(8, h * 0.15);
+    const h = heightAt(loc, pts[i][0], pts[i][1]);
+    hs[i] = h < 0 ? -6 : h;
   }
   const pos = [];
   for (let i = 0; i < tris.length; i += 3) {
-    // earcut gives CCW in (x,z); for +y normals we need (x,z)->(x,y,z) winding reversed
-    for (const k of [tris[i], tris[i + 2], tris[i + 1]]) pos.push(data[k * 2], hs[k] - sink, data[k * 2 + 1]);
+    // CCW in (x,z); for +y normals the (x,z)->(x,y,z) winding must be reversed
+    for (const k of [tris[i], tris[i + 2], tris[i + 1]]) pos.push(pts[k][0], hs[k] - sink, pts[k][1]);
   }
   // skirt down to the seabed so the island never floats
   for (let i = 0; i < poly.length; i++) {
@@ -71,23 +101,42 @@ function terrainFor(loc, poly, pal, maxH, sink) {
     const ux = a[i + 3] - a[i], uz = a[i + 5] - a[i + 2], vx = a[i + 6] - a[i], vz = a[i + 8] - a[i + 2];
     if (ux * vz - uz * vx > 0) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; }
   }
-  const fr = mulberry32(hashString(loc.id) ^ 77);
-  return new THREE.Mesh(colorFaces(geo, (x, y) => terrainColor(pal, y + sink, maxH, loc.volcanic, fr)), vcol);
+  // Smooth per-vertex palette colours (flat-shaded normals): no hard bands or sliver stripes.
+  const pp = geo.attributes.position;
+  const cols = new Float32Array(pp.count * 3);
+  const tint = new THREE.Color();
+  for (let i = 0; i < pp.count; i++) {
+    tint.set(terrainColor(pal, pp.getY(i) + sink, maxH, loc.volcanic, pp.getX(i), pp.getZ(i)));
+    cols[i * 3] = tint.r; cols[i * 3 + 1] = tint.g; cols[i * 3 + 2] = tint.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, vcol);
 }
 
-/** Translucent shoal ring around the coastline, seen through the semi-transparent sea. */
+/** Two-tone reef apron: pale turquoise sandbar flat at y = -1.5, then a deeper shelf. */
 function shoalFor(poly, pal) {
-  const outer = offsetPolygon(poly, 70, outwardNormals(poly));
+  // radial scale about the centroid keeps the apron clean on concave shorelines
+  let sx = 0, sz = 0;
+  for (const [x, z] of poly) { sx += x; sz += z; }
+  const mx = sx / poly.length, mz = sz / poly.length;
+  const grow = (k) => poly.map(([x, z]) => [mx + (x - mx) * k, mz + (z - mz) * k]);
+  const flat = grow(1.2);
+  const outer = grow(1.44);
   const pos = [];
   for (let i = 0; i < poly.length; i++) {
     const j = (i + 1) % poly.length;
-    const a = [poly[i][0], -2, poly[i][1]], b = [poly[j][0], -2, poly[j][1]], c = [outer[j][0], -14, outer[j][1]], d = [outer[i][0], -14, outer[i][1]];
+    const a = [poly[i][0], -1.5, poly[i][1]], b = [poly[j][0], -1.5, poly[j][1]];
+    const c = [flat[j][0], -1.5, flat[j][1]], d = [flat[i][0], -1.5, flat[i][1]];
     pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const e = [flat[j][0], -1.5, flat[j][1]], f = [flat[i][0], -1.5, flat[i][1]];
+      const g1 = [outer[j][0], -13, outer[j][1]], h1 = [outer[i][0], -13, outer[i][1]];
+    pos.push(...f, ...e, ...g1, ...f, ...g1, ...h1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat(pal.shallows, { side: THREE.DoubleSide }));
+  return new THREE.Mesh(geo, mat('#bfeee0', { side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
 }
 
 // ───────────────────────────── Feature props ─────────────────────────────
@@ -260,8 +309,9 @@ function featureMesh(loc, f, ctx) {
     }
     case 'tavern': {
       if (loc.type === 'guild_hideout') {
-        const t = hut(40, 30, 14, '#9a7a56', ROOF); t.position.y = 205; g.add(t); // tavern atop the spire bridge
-        g.add(box(3, 3, 0.4, glow('#ffcf7a'), -8, 212, -15.4), box(3, 3, 0.4, glow('#ffcf7a'), 8, 212, -15.4));
+        const t = hut(40, 30, 14, '#9a7a56', ROOF); t.position.y = 228; g.add(t); // tavern atop the spire bridge
+        g.add(box(3, 3, 0.4, glow('#ffcf7a'), -8, 234, -15.4), box(3, 3, 0.4, glow('#ffcf7a'), 8, 234, -15.4));
+        for (const sx of [-26, 26]) { const b = lanternPost('#ffcf7a', 8); b.position.set(sx, 226, -4); g.add(b); }
         g.position.y = -ctx.ground;
       } else {
         g.add(hut(30, 22, 12, '#a6845e', ROOF), box(3, 3, 0.4, glow('#ffcf7a'), 0, 7, -11.3), lanternPost('#ffb347', 9).translateX(18));
@@ -274,7 +324,56 @@ function featureMesh(loc, f, ctx) {
       g.add(cyl(60, 62, 2, mat('#c9b48a'), 0, 1, 40, 10));
       break;
     }
-    case 'dock': g.add(dock(R > 400 ? 90 : 60)); g.position.y = -ctx.ground; break;
+    case 'dock': g.add(dock(f.length || (R > 400 ? 90 : 60))); g.position.y = -ctx.ground; break;
+    case 'pier': { // wide pier with driven pilings, handrails and an optional west side-platform shack
+      const len = f.length || 80;
+      g.add(box(11, 1.6, len, mat(WOOD), 0, 1.2, 0));
+      for (const x of [-5, 5]) g.add(box(1.4, 1.2, len, mat(DWOOD), x, 0.1, 0));
+      for (let z = -len / 2; z <= len / 2 + 1; z += 12) for (const x of [-5, 5]) g.add(box(1.6, 30, 1.6, mat(DWOOD), x, -14, z));
+      const posts = Math.max(1, Math.round(len / 22));
+      for (let i = 0; i <= posts; i++) {
+        const z = -len / 2 + (i / posts) * len;
+        for (const x of [-5.2, 5.2]) g.add(box(1.2, 7, 1.2, mat(DWOOD), x, 5.4, z));
+        g.add(box(10.8, 0.7, 0.8, mat('#c9b890'), 0, 9, z));
+      }
+      if (f.side) {
+        const sl = f.side;
+        g.add(box(sl, 1.6, 10, mat(WOOD), -sl / 2 - 5, 1.2, len * 0.16));
+        for (const dx of [-sl * 0.9, -sl * 0.45]) for (const dz of [-4, 4]) g.add(box(1.6, 30, 1.6, mat(DWOOD), dx - 5, -14, len * 0.16 + dz));
+        const shack = hut(16, 12, 9, '#9a7550', ROOF); shack.position.set(-sl - 11, 2.4, len * 0.16); g.add(shack);
+      }
+      g.add(lanternPost('#ffb347', 9).translateZ(-len / 2 + 4).translateX(3.6));
+      g.position.y = -ctx.ground + 1.4;
+      break;
+    }
+    case 'wood_bridge': { // chunky trestle walkway: wide deck, stringers, handrails, pilings to the seabed
+      const len = f.length || 120, n = Math.max(4, Math.round(len / 12));
+      for (let i = 0; i < n; i++) g.add(box(12, 1.6, len / n + 1.2, mat(i % 2 ? WOOD : '#8e6a44'), 0, 1.2, -len / 2 + (i + 0.5) * (len / n)));
+      for (const x of [-5.4, 5.4]) g.add(box(1.6, 1.4, len, mat(DWOOD), x, 0.1, 0));
+      const posts = Math.max(2, Math.round(len / 26));
+      for (let i = 0; i <= posts; i++) {
+        const z = -len / 2 + (i / posts) * len;
+        for (const x of [-5.4, 5.4]) {
+          g.add(box(1.5, 30, 1.5, mat(DWOOD), x, -14, z));
+          g.add(box(1.2, 9, 1.2, mat(DWOOD), x, 6.4, z));
+        }
+        g.add(box(11.6, 0.8, 0.9, mat('#c9b890'), 0, 10.4, z));
+      }
+      g.position.y = -ctx.ground + 1.4;
+      break;
+    }
+    case 'boulder': { // rounded granite mass; f.height lifts it into a tall vertical dome monolith
+      const r = f.radius || 22, h = f.height || r * 1.35, col = f.color || '#b9b0a0';
+      if (h > r * 2.2) {
+        g.add(cyl(r * 0.82, r, h * 0.6, mat(col), 0, h * 0.3, 0, 7));
+        g.add(cyl(r * 0.7, r * 0.82, h * 0.28, mat(col), 0, h * 0.74, 0, 7));
+        g.add(cone(r * 0.7, h * 0.16, mat(col), 0, h * 0.96, 0, 7));
+      } else {
+        const b = mesh(new THREE.IcosahedronGeometry(r, 1), mat(col), 0, h * 0.5, 0);
+        b.scale.set(1.05, h / (2 * r), 0.9); b.rotation.y = rnd() * 3; g.add(b);
+      }
+      break;
+    }
     case 'lantern_post': g.add(lanternPost(ctx.flameColor || '#ffb347', 14)); break;
     case 'memorial_statue': {
       g.add(box(18, 8, 18, mat(STONE), 0, 4, 0), box(14, 3, 14, mat('#a49a88'), 0, 9.5, 0));
@@ -328,11 +427,18 @@ function featureMesh(loc, f, ctx) {
     case 'rope_bridge': for (let i = 0; i < 14; i++) g.add(box(5, 0.8, 7, mat(WOOD), 0, 70 - Math.sin((i / 13) * Math.PI) * 8, -45 + i * 7)); break;
     case 'waterfall': break; // a full cliff cascade is built by islandLife.js
     case 'lagoon': break; // carved by heightAt
-    case 'sea_arch': case 'stone_arch': { const s = f.type === 'sea_arch' ? 90 : 70; const a = arch(s, s * 0.9, s * 0.12, '#a69a84'); a.position.y = f.type === 'sea_arch' ? -ctx.ground - 6 : 0; g.add(a); break; }
+    case 'sea_arch': case 'stone_arch': {
+      const k = f.scale || 1;
+      const s = (f.type === 'sea_arch' ? 90 : 70) * k;
+      const a = arch(s, s * 0.9, s * 0.12, '#a69a84');
+      a.position.y = f.type === 'sea_arch' ? -ctx.ground - 6 : 0;
+      g.add(a);
+      break;
+    }
     case 'hollow': g.add(mesh(new THREE.SphereGeometry(40, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat('#7a6a54', { side: THREE.DoubleSide }), 0, 0, 0)); break;
     case 'giant_ribcage': g.add(ribcage(140, 40)); g.position.y = -ctx.ground - 4; break;
     case 'giant_skull': { g.add(ball(34, mat(BONE), 0, 18, 0, 1)); g.add(ball(9, mat('#1a1610'), -12, 22, -28), ball(9, mat('#1a1610'), 12, 22, -28)); g.add(box(44, 10, 30, mat(BONE), 0, -2, -26)); break; }
-    case 'beached_galleon': g.add(galleonWreck(90)); break;
+    case 'beached_galleon': { const w = galleonWreck(f.length || 90); w.scale.setScalar(1 + (f.length || 90) / 400); g.add(w); break; }
     case 'shipwreck_debris': for (let i = 0; i < 6; i++) { const b = box(4 + rnd() * 8, 2, 16 + rnd() * 20, mat(i % 2 ? DWOOD : WOOD), (rnd() - 0.5) * 50, 1, (rnd() - 0.5) * 50); b.rotation.set(rnd() * 0.6, rnd() * 3, rnd() * 0.4); g.add(b); } g.position.y = -ctx.ground; break;
     case 'lookout': { for (const [x, z] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) g.add(box(1.2, 28, 1.2, mat(DWOOD), x, 14, z)); g.add(box(14, 1.2, 14, mat(WOOD), 0, 28, 0)); const r = cone(11, 8, mat(ROOF), 0, 36, 0, 4); r.rotation.y = Math.PI / 4; g.add(r); break; }
     case 'caldera': {
@@ -365,6 +471,8 @@ function featureMesh(loc, f, ctx) {
     case 'mer_statue': { g.add(cyl(3, 4, 16, mat('#6a9a9a'), 0, 8, 0, 6), ball(4, mat('#6a9a9a'), 0, 20, 0), cone(5, 10, mat('#5a8a8a'), 0, 2, 4, 4).rotateX(0.6)); g.add(cyl(0.4, 0.4, 24, mat('#c9a227'), 5, 12, 0, 4)); g.position.y = -ctx.ground; break; }
     default: g.add(box(6, 6, 6, mat(STONE), 0, 3, 0));
   }
+  // Outpost buildings read at island scale: tavern, shipwright, stalls and watchtowers x2.5
+  if (loc.type === 'outpost' && (f.type === 'tavern' || f.type === 'shipwright' || f.type === 'merchant_stall' || f.type === 'lookout')) g.scale.setScalar(2.5);
   return g;
 }
 
@@ -392,9 +500,50 @@ export function buildIsland(loc, region, opts = {}) {
   for (const f of loc.blueprint.features) {
     let ground = heightAt(loc, f.dx, f.dz);
     ground = ground < 0 ? 0 : ground - sink;
-    const m = featureMesh(loc, f, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
-    m.position.x += f.dx; m.position.z += f.dz; m.position.y += Math.max(0, ground);
-    m.rotation.y = -(f.heading || 0);
+    let build = f;
+    let span = null;
+    if (f.from && f.to) {
+      // walk each end outward until it meets land: the fractal shoreline pulls back from the
+      // traced pixel, so a deck that stops at the pixel floats over open water
+      const dx = f.to[0] - f.from[0], dz = f.to[1] - f.from[1];
+      const raw = Math.hypot(dx, dz) || 1, ux = dx / raw, uz = dz / raw;
+      const reach = (p, sign) => {
+        for (let k = 0; k <= 110; k += 4) {
+          const x = p[0] + ux * sign * k, z = p[1] + uz * sign * k;
+          if (heightAt(loc, x, z) >= 1.5) return [x + ux * sign * 4, z + uz * sign * 4];
+        }
+        return [p[0], p[1]];
+      };
+      const from = reach(f.from, -1), to = reach(f.to, 1);
+      span = { length: Math.hypot(to[0] - from[0], to[1] - from[1]) + 2, from, to, ha: Math.max(0, heightAt(loc, from[0], from[1])), hb: Math.max(0, heightAt(loc, to[0], to[1])) };
+      build = { ...f, length: Math.round(span.length), from, to };
+    }
+    const m = featureMesh(loc, build, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
+    m.position.x += f.dx; m.position.z += f.dz;
+    if (span) {
+      // a deck between two banks follows the higher one; a deck that runs out to open water
+      // stays low (a trestle, not a bridge on stilts), so it never rides up a dune
+      const bothLand = span.ha > 1 && span.hb > 1;
+      const deckTop = (bothLand ? Math.max(span.ha, span.hb) : Math.min(Math.max(span.ha, span.hb), 6)) + 0.8;
+      m.position.y = deckTop - 2; // the deck surface is built at local y = 2
+      // local +Z must point at `to`, so the deck ends land on the traced endpoints
+      m.rotation.y = Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]);
+      // sloped landing at every bank end that does not meet the deck surface
+      for (const [side, hgt] of [[-1, span.ha], [1, span.hb]]) {
+        if (hgt < 0.5) continue; // open water: the pilings carry the deck
+        const drop = deckTop - hgt;
+        if (Math.abs(drop) < 1.2) continue;
+        const run = Math.min(span.length * 0.45, Math.max(12, Math.min(40, Math.abs(drop) * 2.4)));
+        const ground = 2 - drop; // bank height in group space
+        const ramp = box(9.8, 1.1, Math.hypot(run, drop) + 3, mat(WOOD), 0, (2 + ground) / 2 - 0.5, side * (span.length / 2 - run / 2 + 1));
+        ramp.rotation.x = Math.atan2(drop, run) * side;
+        m.add(ramp);
+        for (const x of [-4.2, 4.2]) m.add(box(0.9, 6, 0.9, mat(DWOOD), x, ground - 1.5, side * (span.length / 2 + 1)));
+      }
+    } else {
+      m.position.y += Math.max(0, ground);
+      m.rotation.y = -(f.heading || 0);
+    }
     // palms sit on the terrain individually
     m.children.forEach((c) => { if (c.userData.relGround) c.position.y = Math.max(0, heightAt(loc, f.dx + c.position.x, f.dz + c.position.z)) - Math.max(0, ground); });
     if (m.userData.flame || m.userData.lava || m.userData.water || m.userData.geyser || m.userData.statue) animated.push(m);
@@ -408,6 +557,22 @@ export function buildIsland(loc, region, opts = {}) {
   root.userData.life = life;
   const R = loc.blueprint.radius || 300;
   const camLocal = new THREE.Vector3();
+  const rnd = mulberry32(hashString(loc.id) ^ 0x51);
+  // low boulders breaking the surface across the reef flats
+  const wet = Math.round(R / 40);
+  const coast = allCoastlines(loc);
+  for (let i = 0; i < wet; i++) {
+    const a = rnd() * Math.PI * 2, rr = R * (1.02 + rnd() * 0.18); // reef heads hug the shore
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if (coast.some((c) => pointInPolygon(x, z, c))) continue;
+    const s2 = 4 + rnd() * 8;
+    // tops break the surface by about a unit: no boulder floating free of the seabed
+    const rk = mesh(new THREE.IcosahedronGeometry(s2, 0), mat(pal.rock || '#8a867a'), x, 0.9 - s2 * 0.72, z);
+    rk.scale.set(1, 0.72, 1);
+    rk.rotation.set(rnd() * 0.4, rnd() * 6.28, rnd() * 0.4);
+    root.add(rk);
+  }
+
 
   if (loc.type === 'guild_hideout') {
     const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor);
@@ -426,6 +591,12 @@ export function buildIsland(loc, region, opts = {}) {
       if (u.lava) { u.lava.material.color.setHSL(0.04 + Math.sin(t) * 0.01, 1, 0.5 + Math.sin(t * 2) * 0.06); u.light.intensity = 2.5 + Math.sin(t * 3) * 0.8; }
       if (u.geyser) { const k = (Math.sin(t * 0.8) + 1) / 2; u.geyser.scale.y = 0.1 + k * k * 1.6; }
       if (u.statue) u.statue.userData.update?.(t * 0.25);
+      if (u.water) {
+        u.water.tex.offset.y = -((t * 0.5) % 1);
+        u.water.pool.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
+        u.water.pool.material.opacity = 0.45 + Math.sin(t * 4) * 0.12;
+        u.water.drops.children.forEach((d, i) => { d.position.y = 3 + ((t * 16 + i * 9) % 52); d.scale.y = 1 + Math.sin(t * 12 + i) * 0.35; });
+      }
     }
     const w = root.userData.wings;
     if (w) w.traverse((o) => { if (o.userData.fire) o.userData.fire.scale.y = 1 + Math.sin(t * 6) * 0.15; if (o.userData.pet) o.userData.pet.userData.update?.(t); });

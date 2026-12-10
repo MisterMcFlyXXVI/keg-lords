@@ -1,5 +1,9 @@
 {
   "notes": "Six trading companies, rotating Bilge Rat contracts, and every item that can sit on deck. Loot earns nothing until sold at a tradeable port (guild hideout, outpost or seapost). Payout split: 70% to the selling captain, 30% to the guild treasury. All display names live in this file. Contracts with a landfall field open a shore mini-game (encounters.json -> shore.kinds) before the loot comes aboard.",
+  "meta": {
+    "bilge_rat_label": "Bilge Rat Board",
+    "legend_title": "Keg Legend"
+  },
   "payout_split": {
     "personal": 0.7,
     "guild": 0.3
@@ -7,7 +11,7 @@
   "trading_companies": {
     "coinmongers": {
       "id": "coinmongers",
-      "name": "The Gilded Hoarders",
+      "name": "Gilded Hoarders",
       "buys": [
         "chest"
       ],
@@ -16,7 +20,7 @@
     },
     "lantern_brotherhood": {
       "id": "lantern_brotherhood",
-      "name": "The Order of Skulls",
+      "name": "Order of Skulls",
       "buys": [
         "skull"
       ],
@@ -25,7 +29,7 @@
     },
     "chandlers_compact": {
       "id": "chandlers_compact",
-      "name": "The Merchant Guild",
+      "name": "Merchant Guild",
       "buys": [
         "trade_good",
         "keg"
@@ -35,7 +39,7 @@
     },
     "anglers_lodge": {
       "id": "anglers_lodge",
-      "name": "The Hunter's Hook",
+      "name": "Hunter's Hook",
       "buys": [
         "fish",
         "trophy"
@@ -45,7 +49,7 @@
     },
     "barnacle_society": {
       "id": "barnacle_society",
-      "name": "The Reaper's Chalice",
+      "name": "Reaper's Chalice",
       "buys": [
         "curio",
         "cursed"

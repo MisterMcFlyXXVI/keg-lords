@@ -17,7 +17,7 @@ import worldMap from '../data/worldMap.json';
 import { buildIsland, featureProp } from '../engine/islandMesh.js';
 import { buildShip } from '../engine/shipMesh.js';
 import * as VM from './viewmodels.js';
-import { heightAt } from '../core/islandShape.js';
+import { allCoastlines, heightAt } from '../core/islandShape.js';
 import { mat, glow, box, cyl, cone, ball, mesh, colorFaces, disposeTree } from '../engine/lowpoly.js';
 import { mulberry32, hashString, clamp } from '../core/mathUtil.js';
 import { Life, biomeOf, tickLife, totemPole, stoneIdol, paintedBoulder, pirateCamp, washupMesh, glint } from '../engine/islandLife.js';
@@ -179,7 +179,10 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   function aerialPose() {
     const el = 1.08;
     const fovMin = Math.min(I.cam.fov, (2 * Math.atan(Math.tan((I.cam.fov * Math.PI) / 360) * I.cam.aspect) * 180) / Math.PI);
-    const d = (R * 1.12) / Math.sin((fovMin * Math.PI) / 360);
+    // Frame from the real layout extent (all coastlines), so ring islands sit tight and reefs stay in shot.
+    let extent = R * 0.9;
+    for (const poly of allCoastlines(loc)) for (const [x, z] of poly) extent = Math.max(extent, Math.hypot(x, z));
+    const d = (extent * 1.16) / Math.sin((fovMin * Math.PI) / 360);
     I.pose = { pos: new THREE.Vector3(Math.sin(I.rot) * d * Math.cos(el), d * Math.sin(el), Math.cos(I.rot) * d * Math.cos(el)), look: new THREE.Vector3(0, 0, 0) };
     if (!I.fly && !I.dig) { I.cam.position.copy(I.pose.pos); I.cam.lookAt(I.pose.look); }
   }
@@ -373,6 +376,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       for (let i = 0; i < 30; i++) { const tuft = cone(0.45, 1.3, mat(i % 2 ? pal.grass : pal.foliage), 0, 0.6, 0, 3); at(tuft, 6.5 + rnd() * 20, -4 - rnd() * 80); }
     }
     // region flora and wildlife (one merged, swaying mesh) — see engine/islandLife.js
+    A.waterfalls = [];
     const life = new Life({ scale: 0.45, ground: groundY, rnd, okGround: (h) => h > 0.6 });
     life.onRattle = () => api.onRattle?.();
     A.life = life;
@@ -421,6 +425,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       prop.scale.setScalar(inWater ? 0.9 : 0.6);
       prop.rotation.y = rnd() * Math.PI;
       props.add(prop);
+      if (prop.userData.water) A.waterfalls.push(prop);
     }
     // campfire
     A.fire = campfire(fort ? '#7dffd8' : '#ffd27a');
@@ -801,6 +806,13 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     A.life?.update(t, A.cam.position);
     const f = A.fire; f.userData.flame.scale.set(1 + Math.sin(t * 13) * 0.1, 1 + Math.sin(t * 17) * 0.18, 1); f.userData.light.intensity = 16 + Math.sin(t * 23) * 4 + Math.sin(t * 7) * 3;
     for (const a of A.anim) if (a.lava) a.lava.material.color.setHSL(0.05 + Math.sin(t * 2 + a.ph) * 0.02, 1, 0.5 + Math.sin(t * 3 + a.ph) * 0.08);
+    for (const wf of A.waterfalls) {
+      const u = wf.userData.water;
+      u.tex.offset.y = -((t * 0.5) % 1);
+      u.pool.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
+      u.pool.material.opacity = 0.45 + Math.sin(t * 4) * 0.12;
+      u.drops.children.forEach((d, i) => { d.position.y = 3 + ((t * 16 + i * 9) % 52); d.scale.y = 1 + Math.sin(t * 12 + i) * 0.35; });
+    }
     if (A.embers) for (const e of A.embers) { e.position.y += dt * 2.4; e.position.x += Math.sin(t + e.position.z) * dt; if (e.position.y > 30) e.position.y = 0; }
     A.hitStop = Math.max(0, A.hitStop - dt);
     syncFoes(st.foes, dt, performance.now(), phased);
@@ -996,6 +1008,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   const api = {
     renderer,
     get debugScene() { return scn; },
+    get debugCam() { return cam; },
     setMode(m) {
       mode = m;
       if (m === 'island' && !I.scene) buildIslandScene(api.rot || 0);
@@ -1099,6 +1112,9 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     render(t, dt, ctx) {
       if (!scn) return;
       tickLife(t);
+      // keep the camera aspect locked to the real canvas box (layout can settle after first resize)
+      const cv = renderer.domElement;
+      if (cv.clientWidth && cv.clientHeight && (cv.clientWidth !== W.w || cv.clientHeight !== W.h)) resize(cv.clientWidth, cv.clientHeight);
       if (mode === 'island') updateIsland(t, dt);
       else if (mode === 'arena') updateArena(t, dt, ctx.st, ctx.phased);
       else if (mode === 'shrine') updateShrine(t, dt, ctx.wet, ctx.solved);

@@ -124,15 +124,11 @@ export const dig = () => noise(0.22, { type: 'bandpass', freq: 600, q: 0.8, gain
 export const bubble = () => tone(400 + Math.random() * 300, 0.12, { type: 'sine', gain: 0.07, slide: 500 });
 /** Bone rattle of a skeleton rising. */
 export const rattle = () => { for (let i = 0; i < 5; i++) tone(300 + Math.random() * 500, 0.05, { type: 'square', gain: 0.05, delay: i * 0.06 }); };
+/** Ship's bell: a bright metallic clang with a long tail and a strike transient. */
+export const bell = () => {
+  [1, 2.01, 2.86, 3.94].forEach((m, i) => tone(870 * m, 1.7 - i * 0.28, { type: 'sine', gain: 0.16 / (i + 1), attack: 0.004 }));
+  noise(0.09, { type: 'bandpass', freq: 5200, q: 2.2, gain: 0.2, attack: 0.001 });
+};
 /** Coins / success jingle. */
 export const coins = () => [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.25, { type: 'square', gain: 0.05, delay: i * 0.07 }));
 
-/** Crisp brass ship's bell: a struck fundamental with inharmonic partials ringing out. */
-export const bell = () => {
-  tone(1046, 1.6, { type: 'sine', gain: 0.16 });
-  tone(2093 * 1.012, 1.1, { type: 'sine', gain: 0.07 });
-  tone(2793, 0.8, { type: 'sine', gain: 0.05 });
-  tone(3520 * 0.994, 0.45, { type: 'triangle', gain: 0.035 });
-  tone(523, 2.2, { type: 'sine', gain: 0.06, attack: 0.02 });
-  tone(4200, 0.05, { type: 'square', gain: 0.03 });
-};

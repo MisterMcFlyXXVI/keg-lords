@@ -45,7 +45,7 @@ export function meetsRequirement(req, c = capt(), g = getGuild()) {
   }
   if (req.hideout && (g.hideout_upgrades[req.hideout.wing] ?? 0) < req.hideout.level)
     return { ok: false, reason: `${contractsData.hideout_upgrades[req.hideout.wing]?.label} Lv ${req.hideout.level}` };
-  if (req.legend && !legendProgress(c).isLegend) return { ok: false, reason: 'Keg Legend' };
+  if (req.legend && !legendProgress(c).isLegend) return { ok: false, reason: contractsData.meta.legend_title };
   if (req.emissary_any && !c.emissary_flag) return { ok: false, reason: 'Fly an emissary flag' };
   return { ok: true };
 }

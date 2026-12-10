@@ -763,6 +763,19 @@ export function createSeaChart(canvas, opts = {}) {
     if (overlay.ship) { const sp = shipScreen(); placedBoxes.push({ x0: sp.x - 14, y0: sp.y - 18, x1: sp.x + 14, y1: sp.y + 18 }); }
     drawIcons(t, placedBoxes);
     drawEvents(events, placedBoxes);
+    // reserve the crew and wreck markers (icon + name plate) so island labels never sit on them
+    for (const c of listOf(overlay.crew)) {
+      const p = toScreen(c.x, c.z);
+      ctx.font = `700 11px ${SERIF}`;
+      let hw = ctx.measureText(c.name || 'Crewmate').width / 2;
+      if (c.ship_name) { ctx.font = `italic 10px ${SERIF}`; hw = Math.max(hw, ctx.measureText(c.ship_name).width / 2); }
+      hw = Math.max(14, hw + 6);
+      placedBoxes.push({ x0: p.x - hw, y0: p.y - 16, x1: p.x + hw, y1: p.y + 44 });
+    }
+    for (const wk of listOf(overlay.wrecks)) {
+      const p = toScreen(wk.x, wk.z);
+      placedBoxes.push({ x0: p.x - 32, y0: p.y - 16, x1: p.x + 32, y1: p.y + 30 });
+    }
     drawLabels(placedBoxes);
     drawWrecks(t);
     drawCrew(t);

@@ -462,10 +462,9 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const w = (v) => g.localToWorld(v.clone());
     switch (ui.station) {
       case 'cannons': {
-        const st = ui.side === 'port' ? s.cannons_port : s.cannons_starboard;
-        const pos = w(st.pos);
-        const base = h + (ui.side === 'port' ? -Math.PI / 2 : Math.PI / 2) + ui.aimYaw;
-        return { pos, look: pos.clone().add(dirVec(base, ui.aimPitch).multiplyScalar(100)) };
+        // sit behind the active broadside gun's breech and sight down its barrel
+        const aim = shipObj.cannonPose(ui.side, ui.aimYaw, ui.aimPitch);
+        return { pos: aim.pos, look: aim.look };
       }
       case 'bilge': return { pos: w(s.bilge.pos), look: w(s.bilge.look) };
       case 'crows_nest': {
@@ -519,7 +518,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     if (ui.station === 'bilge') {
       if (dy < -60 && dtm < 700) return bail();
       if (moved < 10) tapBilge(e);
-    }
+    } else if (moved < 10) tapDeck(e);
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
@@ -539,6 +538,18 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const res = inBattle() ? combat.plank() : plankBreach();
     if (res.ok) { sfx.thunk(); toast('Plank nailed over the breach.'); } else toast(res.reason || 'Can\'t patch that.', 'is-bad');
     renderPanels();
+  }
+  /** Tap the ship's bell on deck: ring it and play the metallic clang. */
+  function tapDeck(e) {
+    if (!shipObj?.bell) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(shipObj.bell, true)[0];
+    if (!hit) return;
+    shipObj.ring();
+    sfx.bell();
+    toast('The ship\'s bell rings out over the deck.');
   }
   function bail() {
     const crew = aboard();
@@ -657,16 +668,32 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const battle = inBattle();
     const r = battle ? combat.fire(ui.ammo) : fireCannon(ui.ammo);
     if (!r.ok) return toast(r.reason, 'is-bad');
-    const cannons = shipObj.cannons[ui.side];
-    const cg = cannons[Math.floor(Math.random() * cannons.length)];
-    const muzzle = cg.localToWorld(cg.userData.muzzle.clone());
+    // fire the gun the camera is sighted down: its live aim sets the shot
+    const gunIndex = Math.floor(shipObj.cannons[ui.side].length / 2);
+    const aim = shipObj.cannonPose(ui.side, ui.aimYaw, ui.aimPitch, gunIndex);
+    const muzzle = aim.muzzle.clone();
     const wob = (r.wobble || 0) * (Math.random() - 0.5) * 2; // grog curse: the deck sways under your aim
-    const base = lastPose.heading + (ui.side === 'port' ? -Math.PI / 2 : Math.PI / 2) + ui.aimYaw + wob;
-    const v = dirVec(base, ui.aimPitch + 0.06 + wob * 0.3).multiplyScalar(r.ammo.speed * 0.32);
+    const shotDir = aim.look.clone().sub(muzzle).normalize();
+    shotDir.y += 0.02 + wob * 0.2;
+    shotDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), wob * 0.5).normalize();
+    const v = shotDir.clone().multiplyScalar(r.ammo.speed * 0.32);
     const ballMesh = ball(0.7, r.ammo.trail ? glow(r.ammo.color) : mat(r.ammo.color), 0, 0, 0, 0);
     ballMesh.position.copy(muzzle);
     scene.add(ballMesh);
     projectiles.push({ mesh: ballMesh, vel: v, life: 0, trail: r.ammo.trail, color: r.ammo.color, battle, ammo: ui.ammo });
+    shipObj.kick(ui.side, gunIndex);
+    // muzzle flash and a puff of white powder smoke
+    const flash = ball(1.0, glow('#ffe3a0'), 0, 0, 0, 0);
+    flash.position.copy(muzzle); scene.add(flash);
+    fx.push({ mesh: flash, grow: 7, life: 0, max: 0.13 });
+    for (let i = 0; i < 8; i++) {
+      const puff = box(0.9, 0.9, 0.9, glow('#f4f2e8', 0.75), muzzle.x, muzzle.y, muzzle.z);
+      scene.add(puff);
+      fx.push({
+        mesh: puff, grow: 1.2, life: 0, max: 0.7 + Math.random() * 0.5,
+        vel: shotDir.clone().multiplyScalar(2 + i * 0.6).add(new THREE.Vector3((Math.random() - 0.5) * 2, 1.6 + Math.random() * 2, (Math.random() - 0.5) * 2)),
+      });
+    }
     if (aboard()) helpCrew('cannon', { ammo: ui.ammo }, 20_000);
     sfx.boom();
     spawnSplash(muzzle, '#d8d0c0', 10, 4);
@@ -963,8 +990,8 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
         br = Math.max(0, Math.min(5, Math.ceil(dmg * 5 - 0.15)));
         furl = isHost ? FURL[currentTrim()] ?? 1 : FURL[p.crew.voyage?.pace || p.crew.sail_pace] ?? 0.55;
       }
-      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl });
-      if (isHost) e.obj.wheel.rotation.z = ui.wheel;
+      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl, anchored: !p.sailing, hullFrac: clamp(1 - dmg, 0, 1) });
+      if (isHost) e.obj.wheel.rotation.z += wrapAngle(ui.wheel - e.obj.wheel.rotation.z) * Math.min(1, dt * 9);
     }
 
     // naval battle around your own ship
@@ -1075,7 +1102,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       camLook.lerpVectors(ui.glideFrom.look, target.look, k);
     } else { camera.position.copy(target.pos); camLook.copy(target.look); }
     camera.lookAt(camLook);
-    const fov = ui.station === 'crows_nest' ? 60 / ui.zoom : ui.station === 'bilge' ? 75 : 62;
+    const fov = ui.station === 'crows_nest' ? 60 / ui.zoom : ui.station === 'bilge' ? 75 : ui.station === 'cannons' ? 52 : 62;
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 10)); camera.updateProjectionMatrix(); }
     sky.position.copy(camera.position);
 

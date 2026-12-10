@@ -39,7 +39,7 @@ function seedState() {
     guilds: {
       [guildId]: {
         id: guildId,
-        name: 'Keg Lords',
+        name: worldMap.meta.guild_name,
         home_outpost_id: worldMap.home_outpost_id, // "guild_arena_k11"
         treasury_gold: 0,
         hideout_upgrades: { tavern: 1, drydock: 1, beacon: 1, armory: 1, menagerie: 0 },
@@ -85,6 +85,9 @@ function load() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.schema_version === SCHEMA_VERSION) return migrate(parsed);
+      // An older save can miss tables and fields the current code needs. Drop it and reseed.
+      console.warn(`[state] save schema ${parsed.schema_version} != ${SCHEMA_VERSION}, starting fresh`);
+      localStorage.removeItem(STORAGE_KEY);
     }
   } catch (e) {
     console.warn('[state] failed to load, starting fresh', e);

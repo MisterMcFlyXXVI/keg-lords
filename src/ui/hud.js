@@ -13,7 +13,7 @@ import { openLandfall } from './shoreRaidView.js';
 import * as combat from '../engine/combatEngine.js';
 import { SHANTIES, TAVERN_NAME, playShanty, stopShanty, nowPlaying, onShanty } from '../engine/shanty.js';
 import * as sfx from '../engine/sfx.js';
-import { icon, LOG_ICON } from './icons.js';
+import { icon, LOG_ICON, CATEGORY_ICON, PET_ICON } from './icons.js';
 import {
   getGuild, getCaptain, getActiveVoyage, subscribe, resetState,
 } from '../core/state.js';
@@ -66,10 +66,10 @@ const ICONS = {
 // ───────────────────────────── App shell ─────────────────────────────
 
 const TABS = [
-  { id: 'chart', label: 'Sea Chart', icon: ICONS.chart },
-  { id: 'deck', label: '3D Deck', icon: ICONS.deck },
-  { id: 'port', label: 'Port & Hideout', icon: ICONS.port },
-  { id: 'crew', label: 'Ship & Crew', icon: ICONS.crew },
+  { id: 'chart', label: 'Sea Chart', icon: icon('chart') },
+  { id: 'deck', label: '3D Deck', icon: icon('helm') },
+  { id: 'port', label: 'Port & Hideout', icon: icon('anchor') },
+  { id: 'crew', label: 'Ship & Crew', icon: icon('crew') },
 ];
 
 export function mountHud(root) {
@@ -466,7 +466,7 @@ export function mountHud(root) {
     return `<div class="cargo-strip"><span>Deck cargo ${used}/${cap}</span>
       <div class="slots">${Array.from({ length: cap }, (_, i) => {
         const it = c.deck_cargo[i];
-        return `<i class="slot${it ? ` slot--${it.category}` : ''}" title="${it ? esc(it.name) : 'empty'}"></i>`;
+        return `<i class="slot${it ? ` slot--${it.category}` : ''}" title="${it ? esc(it.name) : 'empty'}">${it ? icon(CATEGORY_ICON[it.category] || 'pointer') : ''}</i>`;
       }).join('')}</div><small>Loot is worth nothing until sold at port.</small></div>`;
   }
 
@@ -488,7 +488,7 @@ export function mountHud(root) {
     const tabs = [];
     if (rules) tabs.push(['sell', 'Sell Cargo'], ['contracts', 'Contracts']);
     if (docked && (contractsHere(c).length || eventBattlesAt(loc.id).length || SIEGE?.location_id === loc.id)) tabs.push(['search', 'Search Island']);
-    if (loc.type === 'guild_hideout') tabs.push(['board', 'Bilge Rat Board'], ['hideout', 'Hideout'], ['tavern', 'Tavern']);
+    if (loc.type === 'guild_hideout') tabs.push(['board', contractsData.meta.bilge_rat_label], ['hideout', 'Hideout'], ['tavern', 'Tavern']);
     if (!tabs.length) tabs.push(['search', 'Ashore']);
     if (!tabs.some(([id]) => id === tab)) tab = tabs[0][0];
     let body = '';
@@ -512,7 +512,7 @@ export function mountHud(root) {
     const split = contractsData.payout_split;
     return `
       <ul class="ledger">${q.map(({ item, accepted, price }) => `
-        <li class="${accepted ? '' : 'is-refused'}"><span class="dot dot--${item.category}"></span><span class="ledger__name">${esc(item.name)}<small>${esc(COMPANIES[item.company]?.name || '')}</small></span>
+        <li class="${accepted ? '' : 'is-refused'}"><span class="item-icon">${icon(CATEGORY_ICON[item.category] || 'pointer')}</span><span class="ledger__name">${esc(item.name)}<small>${esc(COMPANIES[item.company]?.name || '')}</small></span>
         <b>${accepted ? gold(price) : 'Not bought here'}</b></li>`).join('')}</ul>
       <div class="split">
         <div><span>Total</span><strong>${gold(total)}</strong></div>
@@ -585,7 +585,7 @@ export function mountHud(root) {
       for (const k of here) {
         const tpl = contractTemplate(k);
         const lf = tpl?.landfall;
-        const list = `<ul class="ledger">${k.remaining_rewards.map((id) => `<li><span class="dot dot--${ITEM(id).category}"></span><span class="ledger__name">${esc(itemName(id))}</span></li>`).join('')}</ul>`;
+        const list = `<ul class="ledger">${k.remaining_rewards.map((id) => `<li><span class="item-icon">${icon(CATEGORY_ICON[ITEM(id).category] || 'pointer')}</span><span class="ledger__name">${esc(itemName(id))}</span></li>`).join('')}</ul>`;
         let btn;
         if (lf === 'megalodon_hunt') btn = `<button class="btn-brass btn-brass--danger wide" data-hunt="${esc(k.id)}">Hunt the ${esc(encounters.megalodon.name)}</button>`;
         else if (lf && LANDFALL[lf]) btn = `<button class="btn-brass btn-brass--go wide" data-landfall="${esc(k.id)}">Make Landfall · ${esc(LANDFALL[lf].name)}</button>`;
@@ -846,7 +846,7 @@ export function mountHud(root) {
     el.innerHTML = `
       <div class="card-stack">
         <section class="parchment-card">
-          <div class="port-head__kicker">Captain${lp.isLegend ? ' · Keg Legend' : ''}</div>
+          <div class="port-head__kicker">Captain${lp.isLegend ? ` · ${contractsData.meta.legend_title}` : ''}</div>
           <label class="field"><span>Name</span><input data-text="name" value="${esc(c.name)}" maxlength="24" autocomplete="off"/></label>
           <label class="field"><span>Ship name (painted on the stern)</span><input data-text="ship_name" value="${esc(c.ship_name)}" maxlength="22" autocomplete="off"/></label>
           <div class="split">
@@ -895,7 +895,7 @@ export function mountHud(root) {
             return `<h4 class="subhead">${esc(list[0].speciesName)} <small class="muted">· ${esc(list[0].perk.message)}</small></h4>
             <ul class="cos-list">${list.map((p) => {
               const owned = c.unlocked_pets.includes(p.id), aboard = c.pet === p.id;
-              return `<li class="cos${owned ? ' is-owned' : ''}"><span class="swatch">${['primary', 'secondary', 'accent'].map((k) => `<i style="background:${p.colors[k]}"></i>`).join('')}</span>
+              return `<li class="cos${owned ? ' is-owned' : ''}"><span class="pet-icon">${icon(PET_ICON[p.species] || 'petDog')}</span><span class="swatch">${['primary', 'secondary', 'accent'].map((k) => `<i style="background:${p.colors[k]}"></i>`).join('')}</span>
                 <div class="cos__txt"><strong>${esc(p.name)}${p.special ? ` <em class="tag tag--${p.special}">${p.special}</em>` : ''}</strong><small>${esc(p.breedName)}</small>${owned ? '' : lockTxt(p.requires)}</div>
                 <div class="cos__btns">${owned ? `<button class="btn-brass" data-pet="${aboard ? '' : p.id}">${aboard ? 'Send ashore' : 'Bring aboard'}</button>` : `<button class="btn-brass" data-buy-pet="${p.id}" ${c.gold >= p.price_gold && meetsRequirement(p.requires).ok ? '' : 'disabled'}>${gold(p.price_gold)}</button>`}</div></li>`;
             }).join('')}</ul>`;
@@ -907,11 +907,11 @@ export function mountHud(root) {
         </section>
         <section class="parchment-card">
           <div class="port-head__kicker">Deck cargo · ${cargoSlotsUsed(c.deck_cargo)}/${spec.cargo_slots} slots</div>
-          <ul class="ledger">${c.deck_cargo.map((i) => `<li><span class="dot dot--${i.category}"></span><span class="ledger__name">${esc(i.name)}<small>${i.curse ? `Cursed (${esc(i.curse)})` : i.explosive ? 'Explosive. Keep out of storms!' : esc(COMPANIES[i.company]?.name || '')}</small></span><button class="btn-link" data-jettison="${esc(i.uid)}">Jettison</button></li>`).join('') || '<li class="muted">Empty deck.</li>'}</ul>
+          <ul class="ledger">${c.deck_cargo.map((i) => `<li><span class="item-icon">${icon(CATEGORY_ICON[i.category] || 'pointer')}</span><span class="ledger__name">${esc(i.name)}<small>${i.curse ? `Cursed (${esc(i.curse)})` : i.explosive ? 'Explosive. Keep out of storms!' : esc(COMPANIES[i.company]?.name || '')}</small></span><button class="btn-link" data-jettison="${esc(i.uid)}">Jettison</button></li>`).join('') || '<li class="muted">Empty deck.</li>'}</ul>
           <button class="btn-brass" data-act="beach">Comb the beach (test loot)</button>
         </section>
         <section class="parchment-card">
-          <div class="port-head__kicker">Reputation · Keg Legend needs Lv ${lp.required} with ${lp.rows.length} companies</div>
+          <div class="port-head__kicker">Reputation · ${contractsData.meta.legend_title} needs Lv ${lp.required} with ${lp.rows.length} companies</div>
           <ul class="ledger">${Object.values(COMPANIES).map((co) => `<li><span class="dot" style="background:${co.color}"></span><span class="ledger__name">${esc(co.name)}<small>${esc(co.blurb)}</small></span><b>Lv ${reputationLevel(c.reputation[co.id])}${lp.rows.some((r) => r.id === co.id) ? ` / ${lp.required}` : ''}</b></li>`).join('')}</ul>
         </section>
         <button class="btn-link danger" data-act="reset">Reset local save</button>
