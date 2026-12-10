@@ -405,7 +405,7 @@ function featureMesh(loc, f, ctx) {
     }
     case 'boulder': { // rounded granite mass; f.height lifts it into a tall vertical dome monolith
       const r = f.radius || 22, h = f.height || r * 1.35, col = f.color || '#b9b0a0';
-      if (f.crag) { g.add(cragMassif(r, h, f.color || "#dccca2", rnd)); break; }
+      if (f.crag) { g.add(cragMassif(r, h, f.color || "#cfbf98", rnd)); break; }
       if (f.spire) { // jagged rock spire: tapered stacks leaning on each other
         g.add(cone(r, h * 0.56, mat(col), 0, h * 0.28, 0, 6));
         g.add(cone(r * 0.56, h * 0.46, mat(col), -r * 0.46, h * 0.17, r * 0.24, 5));
@@ -583,7 +583,7 @@ function cragMassif(r, h, col, rnd) {
   add(rockSlab(r * 0.42, h * 0.5, 0.72, [r * 0.05, 0], rnd, shade(0.95), 6), r * 0.72, -h * 0.04, -r * 0.08);
   for (let i = 0; i < 5; i++) {
     const a = 0.5 + i * 1.15 + rnd() * 0.3, d = r * (0.5 + rnd() * 0.18), hh = h * (0.28 + rnd() * 0.16);
-    add(rockSlab(r * (0.26 + rnd() * 0.12), hh, 0.6, [Math.cos(a) * r * 0.05, Math.sin(a) * r * 0.05], rnd, shade(0.92 + rnd() * 0.2), 6), Math.cos(a) * d, -h * 0.04, Math.sin(a) * d, rnd() * 3);
+    add(rockSlab(r * (0.26 + rnd() * 0.12), hh, 0.32, [Math.cos(a) * r * 0.05, Math.sin(a) * r * 0.05], rnd, shade(0.92 + rnd() * 0.2), 6), Math.cos(a) * d, -h * 0.04, Math.sin(a) * d, rnd() * 3);
   }
   return g;
 }
