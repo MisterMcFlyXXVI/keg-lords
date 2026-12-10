@@ -172,6 +172,16 @@ const PLANTS = {
     L.B.add(GEO.disc7, '#49e0d6', xf(x, y + 0.15 * s, z, 0, r(), 0, 3.4 * s, 0.2 * s, 3.4 * s), 0, 0, 1, 0.02);
     for (let i = 0; i < 2; i++) L.B.add(GEO.cone5, '#ff7a3a', xf(x + (r() - 0.5) * 3 * s, y + 0.3 * s, z + (r() - 0.5) * 3 * s, 0, r(), 0, 0.6 * s, 0.1 * s, 0.6 * s));
   },
+  broadleaf(L, x, y, z, s, r) { // round-crowned shade tree: short trunk under two or three dark green blobs
+    const h = (7 + r() * 4) * s, sw = 0.35 * s;
+    L.B.add(GEO.taper5, '#5a4632', xf(x, y + h / 2, z, 0, r(), 0, 1.1 * s, h, 1.1 * s));
+    const cols = ['#24502a', '#2f6233', '#3a7040'];
+    const n = 2 + Math.floor(r() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + r(), d = (i ? 3.2 : 0.6) * s, k = (i ? 5.2 : 6.6) * s;
+      L.B.add(GEO.ico, cols[i % 3], xf(x + Math.cos(a) * d, y + h + (i ? -1.2 : 1.6) * s, z + Math.sin(a) * d, 0, r(), 0, k, k * 0.82, k), sw, y, h);
+    }
+  },
   canopy(L, x, y, z, s, r) {
     const h = (20 + r() * 10) * s, sw = 0.5 * s;
     L.B.add(GEO.taper5, '#5a4632', xf(x, y + h / 2, z, 0, r(), 0, 1.3 * s, h, 1.3 * s));
@@ -777,7 +787,7 @@ export class Life {
 
 // ───────────────────────────── whole-island dressing ─────────────────────────────
 
-const KEEP_CLEAR = { dock: 70, tavern: 55, merchant_stall: 55, shipwright: 55, fort_battlement: 95, dark_fortress: 140, arena_arch: 100, sea_spire: 60, sky_bridge: 0, skull_tower: 30, lantern_tower: 30, memorial_statue: 40, chalice_beacon: 40, caldera: 80, lava_flow: 40, giant_skull: 45, giant_ribcage: 80, beached_galleon: 60, cave: 40, smuggler_cave: 40, ruins: 40, lookout: 25, canyon: 90, hollow: 50, stone_arch: 45, sea_arch: 0, collapsed_tower: 40, ruined_battlement: 70, fallen_lantern: 40, geyser: 20, waterfall: 30 };
+const KEEP_CLEAR = { dock: 70, tavern: 55, merchant_stall: 55, shipwright: 55, trading_post: 50, fort_battlement: 95, dark_fortress: 140, arena_arch: 100, sea_spire: 60, sky_bridge: 0, skull_tower: 30, lantern_tower: 30, memorial_statue: 40, chalice_beacon: 40, caldera: 80, lava_flow: 40, giant_skull: 45, giant_ribcage: 80, beached_galleon: 60, cave: 40, smuggler_cave: 40, ruins: 40, lookout: 25, canyon: 90, hollow: 50, stone_arch: 45, sea_arch: 0, collapsed_tower: 40, ruined_battlement: 70, fallen_lantern: 40, geyser: 20, waterfall: 30 };
 const TOWNISH = new Set(['outpost', 'seapost', 'fort', 'sea_fort', 'guild_hideout', 'landmark']);
 
 /**
@@ -816,6 +826,14 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60 } = {}) 
     const kind = weighted(rnd, FLORA[biome][zone]);
     if (kind === 'palm') PLANTS.palm(life, p.x, p.h, p.z, 0.8 + rnd() * 0.5, rnd, fronds);
     else life.plant(kind, p.x, p.z, 0.8 + rnd() * 0.5);
+  }
+  for (const f of feats) if (f.type === 'tree_grove') { // a clump of round shade trees (and the odd flowering shrub)
+    const n = f.count || 7, spread = f.radius || 34;
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * TAU, d = Math.sqrt(rnd()) * spread, x = f.dx + Math.cos(a) * d, z = f.dz + Math.sin(a) * d, h = heightAt(loc, x, z);
+      if (h < 3) continue;
+      if (rnd() < 0.18) life.plant('hibiscus', x, z, 0.9 + rnd() * 0.4); else PLANTS.broadleaf(life, x, h - 0.4, z, 1 + rnd() * 0.5, rnd);
+    }
   }
   for (const f of feats) if (f.type === 'palm_grove') {
     for (let i = 0; i < 8; i++) { const x = f.dx + (rnd() - 0.5) * 80, z = f.dz + (rnd() - 0.5) * 80, h = heightAt(loc, x, z); if (h > 3) PLANTS.palm(life, x, h - 0.5, z, 0.8 + rnd() * 0.5, rnd, fronds); }

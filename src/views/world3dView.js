@@ -83,7 +83,8 @@ function buildOcean() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
-  const m = new THREE.MeshLambertMaterial({ color: '#13708a', flatShading: true, transparent: true, opacity: 0.84 });
+  // no depth write: reef aprons and sandbar flats (renderOrder 2) are tinted over the water from below
+  const m = new THREE.MeshLambertMaterial({ color: '#13708a', flatShading: true, transparent: true, opacity: 0.84, depthWrite: false });
   const ocean = new THREE.Mesh(geo, m);
   ocean.userData.base = Float32Array.from(pos);
   ocean.frustumCulled = false;

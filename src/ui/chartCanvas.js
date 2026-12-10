@@ -163,7 +163,9 @@ function buildIsland(loc) {
   const g = {
     coast: new Path2D(), outerInk: new Path2D(), shoal: new Path2D(), shoalDeep: new Path2D(), reef: new Path2D(),
     hachure: new Path2D(), inner: new Path2D(), contours: new Path2D(), lagoons: new Path2D(), lagoonsInk: new Path2D(),
+    reefFlats: new Path2D(),
   };
+  for (const flat of loc.blueprint.reef_flats || []) polyPath(g.reefFlats, flat);
   for (const poly of coasts) {
     const normals = outwardNormals(poly);
     polyPath(g.coast, poly);
@@ -304,6 +306,19 @@ function drawLocationIcon(ctx, loc, s, t) {
 }
 
 /** Small feature glyphs drawn in world space (local to island centre), only when zoomed in. */
+/** A plank bridge or pier traced endpoint to endpoint: a planked deck between two ink rails. */
+function drawSpan(ctx, f, px) {
+  const [ax, az] = f.from, [bx, bz] = f.to;
+  const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len, nz = (bx - ax) / len, w = 5.5;
+  ctx.save();
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#7a5634'; ctx.lineWidth = w * 2;
+  ctx.beginPath(); ctx.moveTo(ax, az); ctx.lineTo(bx, bz); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = px * 0.9;
+  for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(ax + nx * w * sgn, az + nz * w * sgn); ctx.lineTo(bx + nx * w * sgn, bz + nz * w * sgn); ctx.stroke(); }
+  ctx.restore();
+}
+
 function drawFeature(ctx, f, px, loc, volcano) {
   const s = (k) => k * px; // px -> world units at current zoom
   ctx.save();
@@ -381,6 +396,16 @@ function drawFeature(ctx, f, px, loc, volcano) {
     }
     case 'dock': {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -70); ctx.moveTo(-14, -70); ctx.lineTo(14, -70); ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = s(2.6); ctx.stroke();
+      break;
+    }
+    case 'tavern':
+    case 'shipwright':
+    case 'trading_post': { // red-roofed building footprint, drawn at its built size
+      const k = (loc.type === 'outpost' ? 2.5 : 1) * (f.small ? 0.8 : 1);
+      const w = (f.type === 'tavern' ? 30 : f.type === 'shipwright' ? 28 : 24) * k / 2, d = (f.type === 'tavern' ? 22 : 20) * k / 2;
+      ctx.fillStyle = '#8a3a2a'; ctx.fillRect(-w, -d, w * 2, d * 2);
+      ctx.lineWidth = s(1); ctx.strokeRect(-w, -d, w * 2, d * 2);
+      ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.stroke();
       break;
     }
     case 'rope_bridge': {
@@ -673,6 +698,7 @@ export function createSeaChart(canvas, opts = {}) {
       // shoal wash
       ctx.fillStyle = 'rgba(95, 214, 200, 0.16)'; ctx.fill(g.shoalDeep);
       ctx.fillStyle = 'rgba(95, 214, 200, 0.28)'; ctx.fill(g.shoal);
+      ctx.fillStyle = 'rgba(120, 222, 205, 0.42)'; ctx.fill(g.reefFlats);
       if (detail) {
         ctx.setLineDash([px * 1.2, px * 4]); ctx.lineCap = 'round';
         ctx.strokeStyle = 'rgba(43, 29, 18, 0.45)'; ctx.lineWidth = px * 1.3; ctx.stroke(g.reef);
@@ -695,6 +721,7 @@ export function createSeaChart(canvas, opts = {}) {
       ctx.lineWidth = px * (detail ? 2 : 1.3); ctx.stroke(g.coast); ctx.stroke(g.lagoonsInk);
       if (detail) { ctx.lineWidth = px * 0.7; ctx.stroke(g.outerInk); }
       // features
+      if (detail) for (const f of loc.blueprint.features) if (f.from && f.to) drawSpan(ctx, f, px);
       if (fine) for (const f of loc.blueprint.features) drawFeature(ctx, f, px, loc, volcanoes.get(loc.id));
       else for (const f of loc.blueprint.features) if (f.type === 'caldera') drawFeature(ctx, f, px, loc, volcanoes.get(loc.id));
       ctx.restore();

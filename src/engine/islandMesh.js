@@ -127,13 +127,15 @@ function terrainFor(loc, poly, pal, maxH, sink) {
 
 /** Two-tone reef apron: pale turquoise sandbar flat at y = -1.5, then a deeper shelf. */
 function shoalFor(poly, pal) {
-  // radial scale about the centroid keeps the apron clean on concave shorelines
-  let sx = 0, sz = 0;
-  for (const [x, z] of poly) { sx += x; sz += z; }
-  const mx = sx / poly.length, mz = sz / poly.length;
-  const grow = (k) => poly.map(([x, z]) => [mx + (x - mx) * k, mz + (z - mz) * k]);
-  const flat = grow(1.2);
-  const outer = grow(1.44);
+  // a fixed-width band along smoothed shore normals: hugs coves and bays instead of flooding them
+  const raw = outwardNormals(poly), n = poly.length;
+  const nrm = raw.map((_, i) => {
+    let x = 0, z = 0;
+    for (let k = -3; k <= 3; k++) { const v = raw[(i + k + n) % n]; x += v[0]; z += v[1]; }
+    const l = Math.hypot(x, z) || 1; return [x / l, z / l];
+  });
+  const flat = offsetPolygon(poly, 26, nrm);
+  const outer = offsetPolygon(poly, 64, nrm);
   const pos = [];
   for (let i = 0; i < poly.length; i++) {
     const j = (i + 1) % poly.length;
@@ -147,7 +149,35 @@ function shoalFor(poly, pal) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat('#bfeee0', { side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
+  // drawn after the sea (renderOrder 2) so the pale sandbar reads through the water
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#bff2e4', flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: 0.36, depthWrite: false }));
+  m.renderOrder = 2;
+  return m;
+}
+
+/**
+ * A traced sheltered lagoon: one pale turquoise sandbar sheet just under the islet aprons,
+ * skirted by a sloped rim down to the deep water so the flat reads as a raised reef.
+ */
+function reefFlat(poly) {
+  const tri = earcut(poly.flat());
+  const pos = [];
+  for (const i of tri) pos.push(poly[i][0], -1.7, poly[i][1]);
+  let sx = 0, sz = 0;
+  for (const [x, z] of poly) { sx += x; sz += z; }
+  const mx = sx / poly.length, mz = sz / poly.length;
+  const rim = poly.map(([x, z]) => { const d = Math.hypot(x - mx, z - mz) || 1; return [x + ((x - mx) / d) * 34, z + ((z - mz) / d) * 34]; });
+  for (let i = 0; i < poly.length; i++) {
+    const j = (i + 1) % poly.length;
+    pos.push(poly[i][0], -1.7, poly[i][1], poly[j][0], -1.7, poly[j][1], rim[j][0], -12, rim[j][1]);
+    pos.push(poly[i][0], -1.7, poly[i][1], rim[j][0], -12, rim[j][1], rim[i][0], -12, rim[i][1]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#9fe8d8', flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: 0.3, depthWrite: false }));
+  m.renderOrder = 2;
+  return m;
 }
 
 // ───────────────────────────── Feature props ─────────────────────────────
@@ -348,10 +378,10 @@ function featureMesh(loc, f, ctx) {
         g.add(box(10.8, 0.7, 0.8, mat('#c9b890'), 0, 9, z));
       }
       if (f.side) {
-        const sl = f.side;
-        g.add(box(sl, 1.6, 10, mat(WOOD), -sl / 2 - 5, 1.2, len * 0.16));
-        for (const dx of [-sl * 0.9, -sl * 0.45]) for (const dz of [-4, 4]) g.add(box(1.6, 30, 1.6, mat(DWOOD), dx - 5, -14, len * 0.16 + dz));
-        const shack = hut(16, 12, 9, '#9a7550', ROOF); shack.position.set(-sl - 11, 2.4, len * 0.16); g.add(shack);
+        const sl = f.side, at = len * (f.sideAt ?? 0.16);
+        g.add(box(sl + 12, 1.6, 22, mat(WOOD), -sl / 2 - 11, 1.2, at));
+        for (const dx of [-sl - 14, -sl * 0.5 - 8]) for (const dz of [-9, 9]) g.add(box(1.6, 30, 1.6, mat(DWOOD), dx, -14, at + dz));
+        const shack = hut(18, 16, 10, '#9a7550', ROOF); shack.position.set(-sl - 6, 2.4, at); g.add(shack);
       }
       g.add(lanternPost('#ffb347', 9).translateZ(-len / 2 + 4).translateX(3.6));
       g.position.y = -ctx.ground + 1.4;
@@ -477,7 +507,17 @@ function featureMesh(loc, f, ctx) {
     case 'geyser': { g.add(cyl(6, 8, 2, mat('#6a6058'), 0, 1, 0, 6)); const p = cone(4, 30, mat('#e8f4ff', { opacity: 0.6 }), 0, 16, 0, 5); g.add(p); g.userData.geyser = p; break; }
     case 'ash_field': for (let i = 0; i < 10; i++) g.add(cone(6 + rnd() * 6, 4 + rnd() * 6, mat('#5a524a'), (rnd() - 0.5) * 80, 2, (rnd() - 0.5) * 80, 5)); break;
     case 'merchant_stall': for (let i = 0; i < 3; i++) { const s = new THREE.Group(); s.add(box(10, 4, 6, mat(WOOD), 0, 2, 0)); for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) s.add(box(0.5, 9, 0.5, mat(DWOOD), x, 4.5, z)); s.add(box(12, 0.4, 8, mat(['#b3261e', '#2a6a9a', '#c9a227'][i]), 0, 9, 0)); s.position.x = i * 16 - 16; g.add(s); } break;
-    case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
+    case 'trading_post': { // timber store with a porch, red roof, crates and barrels out front
+      const k = f.small ? 0.8 : 1;
+      const t = hut(24 * k, 18 * k, 10 * k, '#a07850', ROOF); g.add(t);
+      g.add(box(24 * k, 0.8, 7 * k, mat(WOOD), 0, 0.4, -12.5 * k));
+      for (const x of [-11 * k, 11 * k]) g.add(box(0.9, 7 * k, 0.9, mat(DWOOD), x, 3.5 * k, -15.5 * k));
+      g.add(box(26 * k, 0.6, 8 * k, mat('#8a3a2a'), 0, 7.2 * k, -13 * k));
+      for (let i = 0; i < 3; i++) g.add(box(3.4, 3.4, 3.4, mat(i % 2 ? '#8a6a3a' : '#a07a44'), -8 + i * 4.2, 1.7, -19 * k));
+      g.add(cyl(1.8, 1.8, 4, mat('#6a4a2a'), 9 * k, 2, -19 * k, 7));
+      break;
+    }
+    case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', loc.type === 'outpost' ? '#6e3420' : '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
     case 'harbor': case 'bay': break;
     case 'palm_grove': break; // merged into the island's flora batch (islandLife.js)
     case 'cave': { g.add(ball(26, mat('#6a6052'), 0, 8, 0, 0)); g.add(box(14, 14, 4, mat('#120e0a'), 0, 6, -24)); break; }
@@ -496,7 +536,7 @@ function featureMesh(loc, f, ctx) {
     default: g.add(box(6, 6, 6, mat(STONE), 0, 3, 0));
   }
   // Outpost buildings read at island scale: tavern, shipwright, stalls and watchtowers x2.5
-  if (loc.type === 'outpost' && (f.type === 'tavern' || f.type === 'shipwright' || f.type === 'merchant_stall' || f.type === 'lookout')) g.scale.setScalar(2.5);
+  if (loc.type === 'outpost' && (f.type === 'tavern' || f.type === 'shipwright' || f.type === 'merchant_stall' || f.type === 'lookout' || f.type === 'trading_post')) g.scale.setScalar(2.5);
   return g;
 }
 
@@ -520,6 +560,7 @@ export function buildIsland(loc, region, opts = {}) {
     root.add(terrainFor(loc, poly, pal, maxH, sink));
     root.add(shoalFor(poly, pal));
   }
+  for (const flat of loc.blueprint.reef_flats || []) root.add(reefFlat(flat));
 
   for (const f of loc.blueprint.features) {
     let ground = heightAt(loc, f.dx, f.dz);
@@ -543,7 +584,9 @@ export function buildIsland(loc, region, opts = {}) {
       build = { ...f, length: Math.round(span.length), from, to };
     }
     const m = featureMesh(loc, build, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
-    m.position.x += f.dx; m.position.z += f.dz;
+    // a span sits midway between its walked-out ends (they can move by different amounts)
+    if (span) { m.position.x += (span.from[0] + span.to[0]) / 2; m.position.z += (span.from[1] + span.to[1]) / 2; }
+    else { m.position.x += f.dx; m.position.z += f.dz; }
     if (span) {
       // local +Z must point at `to`, so the span ends land on the traced endpoints
       m.rotation.y = Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]);
