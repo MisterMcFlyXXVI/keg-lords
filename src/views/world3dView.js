@@ -918,7 +918,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   }
 
   // ───────── main loop ─────────
-  let raf = 0, lastT = performance.now(), slowAt = 0, paintAt = 0, regionTarget = null;
+  let raf = 0, lastT = performance.now(), slowAt = 0, paintAt = 0, regionTarget = null, nightK = 0;
 
   function frame() {
     raf = requestAnimationFrame(frame);
@@ -931,6 +931,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     lastPose = pose;
     const w = getWeatherSnapshot(pose.x, pose.z, now);
     const rough = w.stormHere;
+    const darkK = Math.max(rough * 0.9, nightK);
 
     // slow work (≈ 2 Hz)
     if (nowP > slowAt) {
@@ -941,6 +942,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       petHazards(now);
       regionTarget = regionAt(pose.x, pose.z).sky;
       renderLive(now, w, pose);
+      { const dh = new Date(now), hr = dh.getHours() + dh.getMinutes() / 60, ss = (a, b, x) => clamp((x - a) / (b - a), 0, 1); nightK = Math.max(ss(17.5, 20.5, hr), 1 - ss(4.5, 7.5, hr)); } // dusk/night factor for glowing livery runes
       if (ui.station === 'crows_nest') identify(pose);
     }
     pumpBuilds();
@@ -991,7 +993,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
         br = Math.max(0, Math.min(5, Math.ceil(dmg * 5 - 0.15)));
         furl = isHost ? FURL[currentTrim()] ?? 1 : FURL[p.crew.voyage?.pace || p.crew.sail_pace] ?? 0.55;
       }
-      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl, anchored: !p.sailing, hullFrac: clamp(1 - dmg, 0, 1) });
+      e.obj.update(t, { windStrength: p.sailing ? w.wind.strength : 0.15, bilgeLevel: clamp(dmg, 0, 1), breachCount: br, furl, anchored: !p.sailing, hullFrac: clamp(1 - dmg, 0, 1), dark: darkK, lod: clamp(1 - (camera.position.distanceTo(g.position) - 140) / 260, 0, 1) });
       if (isHost) e.obj.wheel.rotation.z += wrapAngle(ui.wheel - e.obj.wheel.rotation.z) * Math.min(1, dt * 9);
     }
 

@@ -67,6 +67,9 @@ export function canvasTexture(w, h, draw) {
 export function disposeTree(obj) {
   obj.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
-    if (o.material?.map) o.material.map.dispose();
+    const m = o.material;
+    if (m?.map && !m.map.userData.keep) m.map.dispose();
+    // ship-owned PBR/FX materials: free their maps and the material itself (cached livery textures are kept)
+    if (m?.userData?.own || m?.isShaderMaterial) { m.dispose(); }
   });
 }

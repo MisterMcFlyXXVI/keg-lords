@@ -1,5 +1,5 @@
 {
- "notes": "Mix-and-match ship cosmetics. Each set can be equipped independently in any of the four slots: hull, deck_fittings, sails, figurehead. Buying a set unlocks it for all four slots. requires: rep {company, level} | hideout {wing, level} | legend | emissary_any.",
+ "notes": "Mix-and-match ship cosmetics. Each set can be equipped independently in any of the four slots: hull, deck_fittings, sails, figurehead. Buying a set unlocks it for all four slots. requires: rep {company, level} | hideout {wing, level} | legend | emissary_any. Every set owns a unique sail_emblem and figurehead id; fx names the particle family (fire, soul, water, frost, storm, petals, motes) and veins marks pulsing emissive hull fissures.",
  "slots": [
   "hull",
   "deck_fittings",
@@ -22,15 +22,40 @@
   "guild": "Guild"
  },
  "figurehead_types": [
-  "lion",
-  "kraken",
-  "siren",
-  "skeleton_king",
-  "shrouded_shark",
-  "ashen_dragon",
-  "chalice",
-  "barnacle_anchor",
-  "rose"
+  "rope_wrapped_bollard",
+  "scrap_rat_totem",
+  "gilt_admiral_bust",
+  "crowned_roaring_lion",
+  "salt_hound_bust",
+  "twin_spire_laurel_arch",
+  "winged_victory",
+  "lunar_wake_siren",
+  "spectral_lantern_wraith",
+  "hushed_shell_monk",
+  "spiked_limpet_horn",
+  "kraken_pearl_clutch",
+  "bone_grinder_ogre",
+  "serrated_shark_jaws",
+  "magma_dragon_skull",
+  "wick_soul_pyre",
+  "shackled_ash_exile",
+  "briar_rose_maiden",
+  "pearl_crown_naiad",
+  "blazing_phoenix",
+  "antlered_pine_stag",
+  "coral_seahorse",
+  "tricorn_skull_corsair",
+  "brass_ram_head",
+  "hooded_keeper_lantern",
+  "thunder_eagle",
+  "rotating_astrolabe_rings",
+  "oyster_pearl_cradle",
+  "conch_trident_triton",
+  "gallows_axeman_bust",
+  "emerald_hooded_cobra",
+  "rime_wolf_howl",
+  "banded_keg_burning_fuse",
+  "hooded_reaper_chalice"
  ],
  "sets": [
   {
@@ -44,8 +69,8 @@
     "trimHex": "#8a6a3a",
     "glowHex": "#ffcf6a"
    },
-   "sail_emblem": "plain",
-   "figurehead": "barnacle_anchor",
+   "sail_emblem": "darned_patch_tally",
+   "figurehead": "rope_wrapped_bollard",
    "price_gold": 0,
    "starter": true
   },
@@ -60,8 +85,8 @@
     "trimHex": "#5b4b2b",
     "glowHex": "#d8c060"
    },
-   "sail_emblem": "stripes",
-   "figurehead": "barnacle_anchor",
+   "sail_emblem": "patchwork_bilge_pump",
+   "figurehead": "scrap_rat_totem",
    "price_gold": 400
   },
   {
@@ -75,8 +100,8 @@
     "trimHex": "#c9a227",
     "glowHex": "#ffe27a"
    },
-   "sail_emblem": "compass_star",
-   "figurehead": "lion",
+   "sail_emblem": "sixteen_point_compass",
+   "figurehead": "gilt_admiral_bust",
    "price_gold": 1200
   },
   {
@@ -90,8 +115,8 @@
     "trimHex": "#d4af37",
     "glowHex": "#ffd86b"
    },
-   "sail_emblem": "crown",
-   "figurehead": "lion",
+   "sail_emblem": "jewelled_state_crown",
+   "figurehead": "crowned_roaring_lion",
    "price_gold": 2500
   },
   {
@@ -105,8 +130,8 @@
     "trimHex": "#6e4b2a",
     "glowHex": "#ffb46a"
    },
-   "sail_emblem": "anchor",
-   "figurehead": "lion",
+   "sail_emblem": "hawser_wound_anchor",
+   "figurehead": "salt_hound_bust",
    "price_gold": 1800
   },
   {
@@ -120,8 +145,8 @@
     "trimHex": "#d9b44a",
     "glowHex": "#fff0a0"
    },
-   "sail_emblem": "laurel",
-   "figurehead": "lion",
+   "sail_emblem": "twin_spires_laurel",
+   "figurehead": "twin_spire_laurel_arch",
    "price_gold": 8000,
    "requires": {
     "hideout": {
@@ -141,8 +166,8 @@
     "trimHex": "#e6c24a",
     "glowHex": "#ffe17a"
    },
-   "sail_emblem": "laurel",
-   "figurehead": "skeleton_king",
+   "sail_emblem": "radiant_victory_spire",
+   "figurehead": "winged_victory",
    "price_gold": 16000,
    "requires": {
     "hideout": {
@@ -162,15 +187,17 @@
     "trimHex": "#8a6fd0",
     "glowHex": "#b58cff"
    },
-   "sail_emblem": "storm",
-   "figurehead": "siren",
+   "sail_emblem": "crescent_moon_wake",
+   "figurehead": "lunar_wake_siren",
    "price_gold": 12000,
    "requires": {
     "rep": {
      "company": "barnacle_society",
      "level": 8
     }
-   }
+   },
+   "fx": "soul",
+   "veins": true
   },
   {
    "id": "keg_legend",
@@ -183,12 +210,14 @@
     "trimHex": "#e8f4f4",
     "glowHex": "#9ffff0"
    },
-   "sail_emblem": "ghost_skull",
-   "figurehead": "skeleton_king",
+   "sail_emblem": "spectral_keg_skull",
+   "figurehead": "spectral_lantern_wraith",
    "price_gold": 25000,
    "requires": {
     "legend": true
-   }
+   },
+   "fx": "soul",
+   "veins": true
   },
   {
    "id": "hushed_limpet",
@@ -201,8 +230,8 @@
     "trimHex": "#6d7c6a",
     "glowHex": "#a8e0c8"
    },
-   "sail_emblem": "barnacles",
-   "figurehead": "barnacle_anchor",
+   "sail_emblem": "ribbed_limpet_shell",
+   "figurehead": "hushed_shell_monk",
    "price_gold": 5000,
    "requires": {
     "rep": {
@@ -222,8 +251,8 @@
     "trimHex": "#7a8a5a",
     "glowHex": "#c8f0a0"
    },
-   "sail_emblem": "barnacles",
-   "figurehead": "barnacle_anchor",
+   "sail_emblem": "barbed_spine_shell",
+   "figurehead": "spiked_limpet_horn",
    "price_gold": 9000,
    "requires": {
     "rep": {
@@ -243,15 +272,16 @@
     "trimHex": "#6a2a6a",
     "glowHex": "#d070ff"
    },
-   "sail_emblem": "kraken",
-   "figurehead": "kraken",
+   "sail_emblem": "inkwell_tentacles",
+   "figurehead": "kraken_pearl_clutch",
    "price_gold": 11000,
    "requires": {
     "rep": {
      "company": "anglers_lodge",
      "level": 8
     }
-   }
+   },
+   "fx": "water"
   },
   {
    "id": "marrowgrinder",
@@ -264,8 +294,8 @@
     "trimHex": "#bba98a",
     "glowHex": "#ffe8b0"
    },
-   "sail_emblem": "bones",
-   "figurehead": "skeleton_king",
+   "sail_emblem": "bone_millstone",
+   "figurehead": "bone_grinder_ogre",
    "price_gold": 13000,
    "requires": {
     "rep": {
@@ -285,8 +315,8 @@
     "trimHex": "#2a3038",
     "glowHex": "#9fd8ff"
    },
-   "sail_emblem": "shark",
-   "figurehead": "shrouded_shark",
+   "sail_emblem": "veiled_dorsal_fin",
+   "figurehead": "serrated_shark_jaws",
    "price_gold": 10000,
    "requires": {
     "rep": {
@@ -306,15 +336,17 @@
     "trimHex": "#c4521e",
     "glowHex": "#ff7a2a"
    },
-   "sail_emblem": "dragon",
-   "figurehead": "ashen_dragon",
+   "sail_emblem": "coiled_magma_wyrm",
+   "figurehead": "magma_dragon_skull",
    "price_gold": 15000,
    "requires": {
     "rep": {
      "company": "coinmongers",
      "level": 8
     }
-   }
+   },
+   "fx": "fire",
+   "veins": true
   },
   {
    "id": "wickfire_soul",
@@ -327,15 +359,17 @@
     "trimHex": "#5bd17a",
     "glowHex": "#7dff9a"
    },
-   "sail_emblem": "flame",
-   "figurehead": "chalice",
+   "sail_emblem": "soul_flame_candle",
+   "figurehead": "wick_soul_pyre",
    "price_gold": 14000,
    "requires": {
     "rep": {
      "company": "lantern_brotherhood",
      "level": 10
     }
-   }
+   },
+   "fx": "soul",
+   "veins": true
   },
   {
    "id": "ashbound_exile",
@@ -348,15 +382,17 @@
     "trimHex": "#6a3a2a",
     "glowHex": "#ff9a5a"
    },
-   "sail_emblem": "flame",
-   "figurehead": "ashen_dragon",
+   "sail_emblem": "broken_chain_ember",
+   "figurehead": "shackled_ash_exile",
    "price_gold": 9500,
    "requires": {
     "rep": {
      "company": "coinmongers",
      "level": 5
     }
-   }
+   },
+   "fx": "fire",
+   "veins": true
   },
   {
    "id": "briar_bloom",
@@ -369,15 +405,16 @@
     "trimHex": "#2f5e34",
     "glowHex": "#ff8aa0"
    },
-   "sail_emblem": "rose",
-   "figurehead": "rose",
+   "sail_emblem": "thorned_rose_bloom",
+   "figurehead": "briar_rose_maiden",
    "price_gold": 7000,
    "requires": {
     "rep": {
      "company": "chandlers_compact",
      "level": 4
     }
-   }
+   },
+   "fx": "petals"
   },
   {
    "id": "regal_tide",
@@ -390,15 +427,16 @@
     "trimHex": "#d4af37",
     "glowHex": "#ffe27a"
    },
-   "sail_emblem": "crown",
-   "figurehead": "siren",
+   "sail_emblem": "crown_on_breaker",
+   "figurehead": "pearl_crown_naiad",
    "price_gold": 18000,
    "requires": {
     "rep": {
      "company": "chandlers_compact",
      "level": 9
     }
-   }
+   },
+   "fx": "water"
   },
   {
    "id": "aurum_firebird",
@@ -411,15 +449,16 @@
     "trimHex": "#e8a030",
     "glowHex": "#ffd060"
    },
-   "sail_emblem": "phoenix",
-   "figurehead": "ashen_dragon",
+   "sail_emblem": "golden_phoenix_sun",
+   "figurehead": "blazing_phoenix",
    "price_gold": 20000,
    "requires": {
     "rep": {
      "company": "coinmongers",
      "level": 10
     }
-   }
+   },
+   "fx": "fire"
   },
   {
    "id": "saltpine_ranger",
@@ -432,8 +471,8 @@
     "trimHex": "#8a6a3a",
     "glowHex": "#c8e080"
    },
-   "sail_emblem": "wave",
-   "figurehead": "siren",
+   "sail_emblem": "salt_pine_blaze",
+   "figurehead": "antlered_pine_stag",
    "price_gold": 3000
   },
   {
@@ -447,9 +486,10 @@
     "trimHex": "#f08060",
     "glowHex": "#80fff0"
    },
-   "sail_emblem": "pearl",
-   "figurehead": "siren",
-   "price_gold": 3500
+   "sail_emblem": "staghorn_coral_fish",
+   "figurehead": "coral_seahorse",
+   "price_gold": 3500,
+   "fx": "water"
   },
   {
    "id": "midnight_corsair",
@@ -462,8 +502,8 @@
     "trimHex": "#8a8a90",
     "glowHex": "#c0d0ff"
    },
-   "sail_emblem": "skull",
-   "figurehead": "skeleton_king",
+   "sail_emblem": "silver_skull_scimitars",
+   "figurehead": "tricorn_skull_corsair",
    "price_gold": 6000
   },
   {
@@ -477,8 +517,8 @@
     "trimHex": "#5a3a1a",
     "glowHex": "#ffd890"
    },
-   "sail_emblem": "stripes",
-   "figurehead": "barnacle_anchor",
+   "sail_emblem": "trade_balance_scales",
+   "figurehead": "brass_ram_head",
    "price_gold": 2200
   },
   {
@@ -492,15 +532,16 @@
     "trimHex": "#b08d3c",
     "glowHex": "#ffd060"
    },
-   "sail_emblem": "lantern",
-   "figurehead": "chalice",
+   "sail_emblem": "horn_glass_lantern",
+   "figurehead": "hooded_keeper_lantern",
    "price_gold": 4500,
    "requires": {
     "rep": {
      "company": "lantern_brotherhood",
      "level": 3
     }
-   }
+   },
+   "fx": "motes"
   },
   {
    "id": "stormcaller",
@@ -513,15 +554,16 @@
     "trimHex": "#e8e060",
     "glowHex": "#fff8a0"
    },
-   "sail_emblem": "storm",
-   "figurehead": "shrouded_shark",
+   "sail_emblem": "forked_bolt_eye",
+   "figurehead": "thunder_eagle",
    "price_gold": 8000,
    "requires": {
     "rep": {
      "company": "barnacle_society",
      "level": 5
     }
-   }
+   },
+   "fx": "storm"
   },
   {
    "id": "brass_clockwork",
@@ -534,8 +576,8 @@
     "trimHex": "#c9a227",
     "glowHex": "#ffe8a0"
    },
-   "sail_emblem": "compass_star",
-   "figurehead": "lion",
+   "sail_emblem": "astrolabe_gear_train",
+   "figurehead": "rotating_astrolabe_rings",
    "price_gold": 9000,
    "requires": {
     "rep": {
@@ -555,15 +597,16 @@
     "trimHex": "#f0e8f8",
     "glowHex": "#c0f0ff"
    },
-   "sail_emblem": "pearl",
-   "figurehead": "siren",
+   "sail_emblem": "oyster_pearl_shaft",
+   "figurehead": "oyster_pearl_cradle",
    "price_gold": 11000,
    "requires": {
     "rep": {
      "company": "barnacle_society",
      "level": 7
     }
-   }
+   },
+   "fx": "water"
   },
   {
    "id": "tidecaller",
@@ -576,15 +619,16 @@
     "trimHex": "#e0e8f0",
     "glowHex": "#80e8ff"
    },
-   "sail_emblem": "wave",
-   "figurehead": "kraken",
+   "sail_emblem": "trident_conch_ripples",
+   "figurehead": "conch_trident_triton",
    "price_gold": 6500,
    "requires": {
     "rep": {
      "company": "anglers_lodge",
      "level": 4
     }
-   }
+   },
+   "fx": "water"
   },
   {
    "id": "gallowglass",
@@ -597,8 +641,8 @@
     "trimHex": "#a0281e",
     "glowHex": "#ff6a4a"
    },
-   "sail_emblem": "bones",
-   "figurehead": "skeleton_king",
+   "sail_emblem": "gallows_hourglass",
+   "figurehead": "gallows_axeman_bust",
    "price_gold": 7500,
    "requires": {
     "rep": {
@@ -618,8 +662,8 @@
     "trimHex": "#d4af37",
     "glowHex": "#9aff9a"
    },
-   "sail_emblem": "chalice",
-   "figurehead": "chalice",
+   "sail_emblem": "faceted_emerald_crate",
+   "figurehead": "emerald_hooded_cobra",
    "price_gold": 6800,
    "requires": {
     "rep": {
@@ -639,9 +683,10 @@
     "trimHex": "#6a8aa0",
     "glowHex": "#c8f4ff"
    },
-   "sail_emblem": "sun",
-   "figurehead": "shrouded_shark",
-   "price_gold": 8500
+   "sail_emblem": "hoarfrost_snowflake",
+   "figurehead": "rime_wolf_howl",
+   "price_gold": 8500,
+   "fx": "frost"
   },
   {
    "id": "keg_lords_colours",
@@ -654,15 +699,16 @@
     "trimHex": "#b08d3c",
     "glowHex": "#ffcf6a"
    },
-   "sail_emblem": "keg_crown",
-   "figurehead": "barnacle_anchor",
+   "sail_emblem": "crowned_keg_arms",
+   "figurehead": "banded_keg_burning_fuse",
    "price_gold": 5000,
    "requires": {
     "hideout": {
      "wing": "tavern",
      "level": 2
     }
-   }
+   },
+   "fx": "fire"
   },
   {
    "id": "blackchalice_pact",
@@ -675,12 +721,14 @@
     "trimHex": "#c41a22",
     "glowHex": "#ff3a3a"
    },
-   "sail_emblem": "chalice",
-   "figurehead": "chalice",
+   "sail_emblem": "blood_chalice_pact",
+   "figurehead": "hooded_reaper_chalice",
    "price_gold": 12000,
    "requires": {
     "emissary_any": true
-   }
+   },
+   "fx": "fire",
+   "veins": true
   }
  ],
  "lantern_flames": [

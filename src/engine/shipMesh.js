@@ -13,6 +13,20 @@ import {
   mat, glow, box, cyl, cone, ball, mesh, colorFaces, canvasTexture,
 } from './lowpoly.js';
 import { buildPet } from './petMesh.js';
+import { paintSail, paintCrestDisc, BESPOKE_IDS } from './shipCrests.js';
+import { paintHull, HULL_SPEC } from './shipHull.js';
+import { FIGUREHEADS } from './shipFigureheads.js';
+import { buildShipFx } from './shipFx.js';
+
+const HULL_METAL = { gold: 0.9, brass: 0.8, iron: 0.7, obsidian: 0.9, silver: 0.95, bone: 0.0, wood: 0.05 };
+let softGlowTex = null;
+const SOFT_GLOW = () => {
+  if (!softGlowTex) {
+    softGlowTex = canvasTexture(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+    softGlowTex.magFilter = THREE.LinearFilter; softGlowTex.userData.keep = true;
+  }
+  return softGlowTex;
+};
 
 export const SHIP_DIMS = {
   sloop: { L: 34, W: 10, deck: 3, depth: 5, masts: [{ z: -3, h: 30 }], nest: 0 },
@@ -302,13 +316,14 @@ function hullGeometry(d, pal) {
     const t = i / N, z = -L / 2 + t * L, w = half(t), top = sheer(t), keel = -depth * (t < 0.1 ? 0.5 + t * 5 : 1);
     sections.push([[-w, top], [-w * 1.02, deck * 0.35], [-w * 0.78, -depth * 0.55], [0, keel], [w * 0.78, -depth * 0.55], [w * 1.02, deck * 0.35], [w, top]].map(([x, y]) => new THREE.Vector3(x, y, z)));
   }
-  const pos = [];
-  const quad = (a, b, c, e) => pos.push(a, b, c, a, c, e);
-  for (let i = 0; i < N; i++) for (let j = 0; j < 6; j++) quad(sections[i][j], sections[i + 1][j], sections[i + 1][j + 1], sections[i][j + 1]);
+  const pos = [], uvs = [];
+  const quad = (a, b, c, e, i, j) => { pos.push(a, b, c, a, c, e); const u0 = i / N, u1 = (i + 1) / N, v0 = j / 6, v1 = (j + 1) / 6; uvs.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); };
+  for (let i = 0; i < N; i++) for (let j = 0; j < 6; j++) quad(sections[i][j], sections[i + 1][j], sections[i + 1][j + 1], sections[i][j + 1], i, j);
   // transom
   const st = sections[N], ctr = new THREE.Vector3(0, deck * 0.5, L / 2);
-  for (let j = 0; j < 6; j++) pos.push(ctr, st[j], st[j + 1]);
+  for (let j = 0; j < 6; j++) { pos.push(ctr, st[j], st[j + 1]); uvs.push(0.985, 0.14, 0.985, 0.14, 0.985, 0.14); }
   const geo = new THREE.BufferGeometry().setFromPoints(pos);
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   const below = new THREE.Color(pal.primaryHex).multiplyScalar(0.55).getStyle();
   return colorFaces(geo, (x, y) => (y > deck + 0.6 ? pal.trimHex : y > -0.2 ? pal.primaryHex : below));
 }
@@ -426,7 +441,14 @@ export function buildShip(o) {
   const animated = [];
 
   // hull (double-sided so the bilge view sees the inside planking)
-  const hullMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  const hullSpec = look.hull.id ? HULL_SPEC[look.hull.id] : null;
+  let hullMat;
+  if (hullSpec) {
+    const hp = paintHull(look.hull.id, look.hull.palette);
+    const base = { map: hp.map, bumpMap: hp.bump, bumpScale: 2.2, roughnessMap: hp.rough, roughness: 1, metalnessMap: hp.rough, metalness: 1, emissiveMap: hp.emissive, emissive: new THREE.Color(0xffffff), emissiveIntensity: hp.veins ? 0.9 : 0.5, flatShading: true, side: THREE.DoubleSide };
+    hullMat = look.hull.fx === 'water' ? new THREE.MeshPhysicalMaterial({ ...base, iridescence: 0.85, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 620], clearcoat: 0.55, clearcoatRoughness: 0.28 }) : new THREE.MeshStandardMaterial(base);
+    hullMat.userData.own = true;
+  } else hullMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   const hull = new THREE.Mesh(hullGeometry(d, look.hull.palette), hullMat);
   ship.add(hull);
 
@@ -558,13 +580,42 @@ export function buildShip(o) {
     const lamp = ball(0.45, glow(o.flameColor), W * 0.25, deck + (z > 0 ? castleH : 0) + 3.4, z, 0);
     lanterns.push(lamp); ship.add(lamp);
   }
+  // bespoke hull dressing: gilded/iron lantern cages and a carved stern-transom crest medallion
+  if (hullSpec) {
+    const hp2 = look.hull.palette, ironish = ['iron', 'obsidian'].includes(hullSpec.metal), cageMat = new THREE.MeshStandardMaterial({ color: ironish ? '#2a2826' : hp2.trimHex, metalness: ironish ? 0.7 : HULL_METAL[hullSpec.metal], roughness: 0.34, flatShading: true });
+    cageMat.userData.own = true;
+    for (const lp of lanterns) {
+      const { x, y, z } = lp.position;
+      ship.add(cyl(0.62, 0.5, 0.16, cageMat, x, y - 0.62, z, 8), cyl(0.2, 0.62, 0.34, cageMat, x, y + 0.7, z, 8), ball(0.13, cageMat, x, y + 0.98, z, 0));
+      for (let a = 0; a < 6; a++) { const an = (a / 6) * Math.PI * 2; ship.add(cyl(0.035, 0.035, 1.3, cageMat, x + Math.cos(an) * 0.52, y, z + Math.sin(an) * 0.52, 3)); }
+      ship.add(new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.04, 4, 10), cageMat).translateX(x).translateY(y).translateZ(z).rotateX(Math.PI / 2));
+    }
+    const disc = paintCrestDisc(look.hull.id, hp2, 256);
+    const crestMat = new THREE.MeshStandardMaterial({ map: disc.map, emissiveMap: disc.emissive, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.5, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide });
+    crestMat.userData.own = true;
+    const crest = new THREE.Mesh(new THREE.CircleGeometry(W * 0.2, 28), crestMat); crest.position.set(0, deck + castleH * 0.6, cabinZ + L * 0.081 + 0.04); ship.add(crest);
+    for (const sg of [-1, 1]) { const qg = new THREE.Group(); qg.position.set(sg * (W * 0.5 + 0.2), deck + 0.6, L * 0.4); ship.add(qg); qg.add(box(1.4, 2.0, L * 0.12, cageMat, 0, 0, 0)); qg.add(box(1.7, 0.3, L * 0.13, cageMat, 0, 1.15, 0)); for (const zz of [-1, 1]) qg.add(box(0.06, 0.9, 0.7, glow(o.flameColor, 0.85), sg * 0.72, 0.1, zz * L * 0.03)); }
+  }
   const lampLight = new THREE.PointLight(o.flameColor, 3, 70, 1.2);
   lampLight.position.copy(lanterns[1].position);
   ship.add(lampLight);
 
   // masts, yards, sails, crow's nest, emissary flag
-  const sailTex = makeSailTexture(look.sails.palette, look.sails.sail_emblem);
-  const sailMat = new THREE.MeshLambertMaterial({ map: sailTex, side: THREE.DoubleSide, flatShading: true });
+  const bespokeSails = !!look.sails.id && BESPOKE_IDS.includes(look.sails.id);
+  const legacyTex = bespokeSails ? null : makeSailTexture(look.sails.palette, look.sails.sail_emblem);
+  const legacyMat = bespokeSails ? null : new THREE.MeshLambertMaterial({ map: legacyTex, side: THREE.DoubleSide, flatShading: true });
+  const sailMats = {}, sailGlow = [];
+  const sailMatFor = (role) => {
+    if (!bespokeSails) return legacyMat;
+    if (!sailMats[role]) {
+      const t = paintSail(look.sails.id, role, look.sails.palette);
+      const m = new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissive, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.45, bumpMap: t.bump, bumpScale: 2.4, roughness: 0.92, metalness: 0, alphaTest: 0.45, side: THREE.DoubleSide, flatShading: true });
+      if (t.ghostly) { m.transparent = true; m.opacity = 0.82; }
+      m.userData.own = true; sailMats[role] = m; sailGlow.push(m);
+    }
+    return sailMats[role];
+  };
+  const heroIdx = d.masts.reduce((bi, m, i, a) => (m.h > a[bi].h ? i : bi), 0);
   const sails = [];
   let nestPos = null;
   d.masts.forEach((m, mi) => {
@@ -575,7 +626,8 @@ export function buildShip(o) {
       ship.add(cyl(0.18, 0.18, sw * 1.05, mat(DARK_WOOD), 0, y + sh / 2, m.z, 5).rotateZ(Math.PI / 2));
       const sg = new THREE.PlaneGeometry(sw, sh, 4, 4);
       const base = sg.attributes.position.array.slice();
-      const sail = mesh(sg, sailMat, 0, y, m.z + 0.5);
+      const role = mi === heroIdx ? (k ? 'fore' : 'hero') : m.z < d.masts[heroIdx].z ? 'fore' : 'mizzen';
+      const sail = mesh(sg, sailMatFor(role), 0, y, m.z + 0.5);
       sail.userData = { base, sw, sh, top: y + sh / 2 };
       sails.push(sail); ship.add(sail);
     }
@@ -596,9 +648,31 @@ export function buildShip(o) {
 
   // bowsprit & figurehead
   const bs = cyl(0.25, 0.35, L * 0.3, mat(DARK_WOOD), 0, deck + 2, -L / 2 - L * 0.08, 5); bs.rotation.x = -Math.PI / 2 + 0.35; ship.add(bs);
-  const fh = buildFigurehead(look.figurehead.figurehead, look.figurehead.palette, 0.7 + L / 80);
-  fh.position.set(0, deck + 0.8, -L / 2 - 0.5);
+  const customFh = FIGUREHEADS[look.figurehead.figurehead];
+  const fh = customFh ? customFh(look.figurehead.palette) : buildFigurehead(look.figurehead.figurehead, look.figurehead.palette, 0.7 + L / 80);
+  if (customFh) { const fs = (0.7 + L / 80) * 2.4; fh.scale.setScalar(fs); fh.position.set(0, deck * 0.55, -L / 2 + 0.6); fh.rotation.x = -0.1; }
+  else fh.position.set(0, deck + 0.8, -L / 2 - 0.5);
   ship.add(fh);
+  fh.updateMatrix(); fh.updateMatrixWorld(true);
+  const toShip = (list) => (list || []).map((p) => { const v = new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(fh.matrix); return [v.x, v.y, v.z]; });
+  const fhAnchors = {}; if (customFh && fh.userData.anchors) for (const kk of Object.keys(fh.userData.anchors)) fhAnchors[kk] = toShip(fh.userData.anchors[kk]);
+
+  // per-slot particle/arc FX: figurehead owns bow emitters, hull owns stern-lantern emitters, sails own yard arcs
+  const lampPos = lanterns.map((l) => [l.position.x, l.position.y + 0.1, l.position.z]);
+  const arcPts = [...(fhAnchors.arc || []), [0, deck + 2 + 0.051 * L, -0.721 * L], ...d.masts.map((m) => [0, deck + m.h, m.z]), ...d.masts.flatMap((m) => [[-W * 0.75, deck + m.h * 0.55, m.z], [W * 0.75, deck + m.h * 0.55, m.z]])];
+  const fxParts = {};
+  const fxPart = (family, pal, extra) => { if (!family) return; const e = fxParts[family] || (fxParts[family] = { pal, anchors: {}, lamps: [] }); if (extra.anchors) Object.assign(e.anchors, extra.anchors); if (extra.lamps) e.lamps.push(...extra.lamps); };
+  if (customFh || look.figurehead.fx) fxPart(look.figurehead.fx, look.figurehead.palette, { anchors: fhAnchors });
+  fxPart(look.hull.fx, look.hull.palette, { lamps: lampPos });
+  fxPart(look.sails.fx, look.sails.palette, {});
+  const fxs = [];
+  for (const [family, e] of Object.entries(fxParts)) { const f = buildShipFx({ family, pal: e.pal, anchors: e.anchors, lanterns: e.lamps, L, W, deck, arcPts, hasLight: false }); if (f) { ship.add(f.group); fxs.push(f); } }
+  const bounce = [];
+  if (['fire', 'soul', 'storm'].includes(look.figurehead.fx)) {
+    const bm = new THREE.MeshBasicMaterial({ map: SOFT_GLOW(), color: look.figurehead.palette.glowHex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }); bm.userData.own = true;
+    for (const sg of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.3, deck * 1.6), bm); pl.position.set(sg * W * 0.36, deck * 0.7, -L * 0.34); pl.rotation.y = (sg * Math.PI) / 2; pl.renderOrder = 5; ship.add(pl); }
+    bounce.push(bm);
+  }
 
   // ── standing & running rigging: forestays, backstays, shrouds and ratline rungs ──
   const rigPts = [];
@@ -837,7 +911,7 @@ export function buildShip(o) {
 
   // animation
   let furlNow = 1, lastAnimT = 0, capstanSpin = 0, anchoredNow = true, capstanDir = 1;
-  const update = (t, { windStrength = 0.6, bilgeLevel = 0, breachCount = 0, furl = 1, anchored = true, hullFrac = 1 } = {}) => {
+  const update = (t, { windStrength = 0.6, bilgeLevel = 0, breachCount = 0, furl = 1, anchored = true, hullFrac = 1, dark = 0, lod = 1 } = {}) => {
     const dtU = Math.min(0.05, Math.max(0.001, t - lastAnimT || 0.016));
     lastAnimT = t;
     // cannon recoil kickback
@@ -868,6 +942,15 @@ export function buildShip(o) {
     for (let i = 0; i < fa.count; i++) { const x = fb[i * 3]; fa.array[i * 3 + 2] = Math.sin(t * 6 + x * 1.4) * 0.35 * (x + 2) / 4; }
     fa.needsUpdate = true;
     lampLight.intensity = 2.6 + Math.sin(t * 13) * 0.3 + Math.sin(t * 7.3) * 0.3;
+    // liveries: sail runes brighten at dusk/night/storm; hull veins pulse; figurehead animates; FX run
+    for (const m of sailGlow) m.emissiveIntensity = 0.28 + dark * 1.0 + Math.sin(t * 1.7) * 0.06;
+    if (hullSpec) {
+      hullMat.emissiveIntensity = hullSpec.veins ? (0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2.1 + Math.sin(t * 0.7) * 2))) * (0.85 + dark * 1.1) : 0.35 + dark * 0.55;
+      if (hullMat.iridescence !== undefined) hullMat.iridescence = 0.75 + 0.15 * Math.sin(t * 0.9);
+    }
+    if (customFh) fh.userData.tick?.(t, dark);
+    for (const f of fxs) f.update(t, dtU, { lod, dark });
+    for (const bm of bounce) bm.opacity = (0.22 + 0.12 * Math.sin(t * 9) + 0.06 * Math.sin(t * 5.3)) * lod * (0.7 + dark * 0.8);
     grate.material.opacity = 0.75 + Math.sin(t * 9) * 0.15;
     if (pet) pet.userData.update?.(t);
     for (const p of particles) {

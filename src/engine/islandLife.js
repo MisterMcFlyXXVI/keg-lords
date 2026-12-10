@@ -113,7 +113,7 @@ export function merged(parts) {
   return b.build(LIFE_MAT);
 }
 
-// ───────────────────────────── plants (island scale: s = 1 → a 15–24u palm) ─────────────────────────────
+// ───────────────────────────── plants (island scale: s = 1 -> a 15–24u palm) ─────────────────────────────
 
 const pick = (r, arr) => arr[Math.floor(r() * arr.length) % arr.length];
 
