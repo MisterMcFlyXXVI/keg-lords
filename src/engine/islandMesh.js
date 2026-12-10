@@ -10,9 +10,7 @@ import { allCoastlines, heightAt, offsetPolygon, outwardNormals, pointInPolygon 
 import { hashString, mulberry32 } from '../core/mathUtil.js';
 import { mat, glow, ghost, box, cyl, cone, ball, mesh, colorFaces, canvasTexture } from './lowpoly.js';
 import { buildPet } from './petMesh.js';
-import {
-  islandFlora, islandCritters, totemPole, cliffPainting, hasShoreLoot, shoreLoot, updateLoot,
-} from './islandLife.js';
+import { buildIslandLife } from './islandLife.js';
 
 const SUNKEN = new Set(['sunken_shrine', 'sunken_treasury']);
 const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -156,38 +154,6 @@ function shoalFor(poly, pal) {
 
 const STONE = '#8f887a', DSTONE = '#4c4844', WOOD = '#7a5634', DWOOD = '#3e2816', BONE = '#e9e0c4', ROOF = '#7a2e22';
 
-/** Scrolling foam streaks for cascading water. One texture shared by every waterfall. */
-let fallTex = null;
-function waterfallTexture() {
-  if (fallTex) return fallTex;
-  fallTex = canvasTexture(64, 128, (c, w, h) => {
-    c.clearRect(0, 0, w, h);
-    for (let i = 0; i < 30; i++) {
-      const x = (i * 13.7) % w, ww = 1 + (i % 3), len = 22 + ((i * 37) % 80), y = (i * 53) % h;
-      const gr = c.createLinearGradient(0, y, 0, y + len);
-      gr.addColorStop(0, 'rgba(255,255,255,0)');
-      gr.addColorStop(0.5, `rgba(255,255,255,${0.3 + (i % 4) * 0.12})`);
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = gr; c.fillRect(x, y, ww, len);
-    }
-  });
-  fallTex.wrapS = fallTex.wrapT = THREE.RepeatWrapping;
-  fallTex.repeat.set(1, 2);
-  return fallTex;
-}
-
-function palm(rnd, s = 1) {
-  const g = new THREE.Group();
-  const h = (14 + rnd() * 10) * s, lean = (rnd() - 0.5) * 0.4;
-  const trunk = cyl(0.8 * s, 1.3 * s, h, mat('#7a5a3a'), 0, h / 2, 0, 5); trunk.rotation.z = lean; g.add(trunk);
-  const top = new THREE.Vector3(-Math.sin(lean) * h, h * Math.cos(lean), 0);
-  for (let i = 0; i < 6; i++) {
-    const f = cone(2.2 * s, 10 * s, mat(i % 2 ? '#3e8a3e' : '#5aa04a'), 0, 0, 0, 3);
-    f.position.copy(top); f.rotation.set(Math.PI / 2 + 0.6, 0, (i / 6) * Math.PI * 2); f.rotateX(0); f.translateY(4 * s);
-    g.add(f);
-  }
-  return g;
-}
 function hut(w, d, h, wall, roof) {
   const g = new THREE.Group();
   g.add(box(w, h, d, mat(wall), 0, h / 2, 0));
@@ -474,20 +440,7 @@ function featureMesh(loc, f, ctx) {
       break;
     }
     case 'rope_bridge': for (let i = 0; i < 14; i++) g.add(box(5, 0.8, 7, mat(WOOD), 0, 70 - Math.sin((i / 13) * Math.PI) * 8, -45 + i * 7)); break;
-    case 'waterfall': {
-      // animated cascade: two scrolling foam sheets, falling spray and a churning foam pool
-      const tex = waterfallTexture();
-      const wm = new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, emissive: '#0e2630' });
-      const sheet = mesh(new THREE.PlaneGeometry(14, 60, 1, 1), wm, 0, 30, 0);
-      const back = mesh(new THREE.PlaneGeometry(11, 52, 1, 1), wm, 0, 26, 1.4);
-      const pool = mesh(new THREE.CircleGeometry(15, 12), new THREE.MeshBasicMaterial({ color: '#e8f8ff', transparent: true, opacity: 0.55, side: THREE.DoubleSide }), 0, 0.2, 3);
-      pool.rotation.x = -Math.PI / 2;
-      const drops = new THREE.Group();
-      for (let i = 0; i < 6; i++) drops.add(box(0.8, 2.4, 0.5, mat('#f4fbff', { transparent: true, opacity: 0.7 }), (i - 2.5) * 2.2, 4 + (i % 3) * 8, 1.6 + (i % 2) * 1.2));
-      g.add(sheet, back, pool, drops);
-      g.userData.water = { tex, pool, drops };
-      break;
-    }
+    case 'waterfall': break; // a full cliff cascade is built by islandLife.js
     case 'cliff_path': { // stepped trail: plank treads and short posts, tilted to the bank in buildIsland
       const len = f.length || 90, n = Math.max(6, Math.round(len / 9));
       for (let i = 0; i < n; i++) {
@@ -526,11 +479,7 @@ function featureMesh(loc, f, ctx) {
     case 'merchant_stall': for (let i = 0; i < 3; i++) { const s = new THREE.Group(); s.add(box(10, 4, 6, mat(WOOD), 0, 2, 0)); for (const [x, z] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) s.add(box(0.5, 9, 0.5, mat(DWOOD), x, 4.5, z)); s.add(box(12, 0.4, 8, mat(['#b3261e', '#2a6a9a', '#c9a227'][i]), 0, 9, 0)); s.position.x = i * 16 - 16; g.add(s); } break;
     case 'shipwright': g.add(hut(28, 20, 12, '#8e7050', '#4a5a6a')); g.add(box(10, 1, 40, mat(WOOD), 24, 1, 0)); break;
     case 'harbor': case 'bay': break;
-    case 'palm_grove': for (let i = 0, tries = 0; i < 16 && tries < 120; tries++) { // only on dry land, never in the surf
-      const dx = (rnd() - 0.5) * 96, dz = (rnd() - 0.5) * 96;
-      if (heightAt(loc, f.dx + dx, f.dz + dz) < 2) continue;
-      const p = palm(rnd, 0.85 + rnd() * 0.4); p.position.set(dx, 0, dz); p.userData.relGround = true; g.add(p); i++;
-    } break;
+    case 'palm_grove': break; // merged into the island's flora batch (islandLife.js)
     case 'cave': { g.add(ball(26, mat('#6a6052'), 0, 8, 0, 0)); g.add(box(14, 14, 4, mat('#120e0a'), 0, 6, -24)); break; }
     case 'smuggler_cave': { g.add(ball(22, mat('#5a5246'), 0, 6, 0, 0)); g.add(box(12, 12, 4, mat('#120e0a'), 0, 5, -20)); g.add(lanternPost('#ffb347', 6).translateZ(-26).translateX(8)); break; }
     case 'ruins': for (let i = 0; i < 6; i++) g.add(box(5, 6 + rnd() * 16, 5, mat(STONE), (rnd() - 0.5) * 60, 4, (rnd() - 0.5) * 60)); break;
@@ -555,7 +504,7 @@ function featureMesh(loc, f, ctx) {
  * Build a full island group in world coordinates.
  * @param {object} loc  worldMap location
  * @param {object} region worldMap region (palette)
- * @param {object} opts { hideout: {upgrades, pets[], flameColor} }
+ * @param {object} opts { hideout: {upgrades, pets[], flameColor}, washup: {kind,x,z}|null }
  */
 export function buildIsland(loc, region, opts = {}) {
   const root = new THREE.Group();
@@ -631,17 +580,14 @@ export function buildIsland(loc, region, opts = {}) {
     root.add(m);
   }
 
-  // scatter palms/rocks on non-volcanic islands
-  const rnd = mulberry32(hashString(loc.id) ^ 0x51);
+  // region flora, waterfalls, wildlife, totems, paintings, camps, wrecks and today's wash-up
+  const life = buildIslandLife(loc, region, { washup: opts.washup || null, maxH });
+  if (sunken) life.group.position.y = -sink;
+  root.add(life.finish());
+  root.userData.life = life;
   const R = loc.blueprint.radius || 300;
-  const count = sunken ? 0 : Math.round(R / 12);
-  for (let i = 0; i < count; i++) {
-    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * 0.9, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = heightAt(loc, x, z);
-    if (h < 6 || h > maxH * 0.7) continue;
-    if (loc.volcanic) { const rk = cone(4 + rnd() * 5, 6 + rnd() * 8, mat('#3a3230'), x, h + 2, z, 4); root.add(rk); continue; }
-    const p = palm(rnd, 0.8 + rnd() * 0.5); p.position.set(x, h - 1, z); root.add(p);
-  }
+  const camLocal = new THREE.Vector3();
+  const rnd = mulberry32(hashString(loc.id) ^ 0x51);
   // low boulders breaking the surface across the reef flats
   const wet = Math.round(R / 40);
   const coast = allCoastlines(loc);
@@ -657,59 +603,6 @@ export function buildIsland(loc, region, opts = {}) {
     root.add(rk);
   }
 
-  // region flora, wildlife, carved totems, cliff paintings and washed-up shoreline loot
-  const life = [], torches = [], lootNodes = [];
-  if (!sunken) {
-    const sample = () => { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * 0.86; return [Math.cos(a) * r, Math.sin(a) * r]; };
-    const groundAt = (x, z) => heightAt(loc, x, z);
-    const lifeCount = Math.max(0.6, Math.min(1.7, R / 260));
-    const flora = islandFlora({ regionId: loc.region, volcanic: loc.volcanic, rnd, groundAt, sample, count: lifeCount });
-    root.add(flora.group); life.push(flora);
-
-    const k9 = loc.id === 'uncharted_k9';
-    if (loc.type === 'large_island' || loc.type === 'guild_hideout' || loc.type === 'outpost' || k9) {
-      const memorial = loc.blueprint.features.find((f) => f.type === 'memorial_statue');
-      const critters = islandCritters({
-        regionId: loc.region, volcanic: loc.volcanic, rnd, groundAt, sample, maxH: maxH * 0.9,
-        scale: 2.6, k9, anchor: k9 && memorial ? { x: memorial.dx, z: memorial.dz } : null,
-      });
-      root.add(critters.group); life.push(critters);
-    }
-
-    if (loc.type === 'large_island') {
-      for (let i = 0; i < 2; i++) {
-        const [x, z] = sample();
-        const y = heightAt(loc, x, z);
-        if (y < 4) continue;
-        const t = totemPole(rnd); t.position.set(x, y, z); t.rotation.y = rnd() * Math.PI * 2;
-        root.add(t); torches.push(t);
-      }
-      const peak = loc.blueprint.peaks?.[0];
-      const ang = rnd() * Math.PI * 2;
-      const px = (peak?.dx || 0) + Math.cos(ang) * R * 0.42, pz = (peak?.dz || 0) + Math.sin(ang) * R * 0.42;
-      const py = heightAt(loc, px, pz);
-      if (py > 8) {
-        const paint = cliffPainting(rnd);
-        paint.position.set(px, py - 1, pz);
-        paint.rotation.y = Math.atan2(px, pz);
-        root.add(paint);
-      }
-    }
-
-    // rare washed-up treasure on the sand: ~18% of islands
-    if (hasShoreLoot(loc, 1)) {
-      for (let i = 0; i < 14; i++) {
-        const a = rnd() * Math.PI * 2, rr = R * (0.94 + rnd() * 0.1);
-        const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-        const y = heightAt(loc, x, z);
-        if (y < 0.5 || y > 7) continue;
-        const loot = shoreLoot(rnd);
-        loot.position.set(x, y, z); loot.rotation.y = rnd() * Math.PI * 2;
-        root.add(loot); lootNodes.push(loot);
-        break;
-      }
-    }
-  }
 
   if (loc.type === 'guild_hideout') {
     const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor);
@@ -718,7 +611,10 @@ export function buildIsland(loc, region, opts = {}) {
     root.userData.wings = wings;
   }
 
-  root.userData.update = (t, camPos = null) => {
+  /** @param camWorld  camera world position: wildlife only animates when you're close */
+  root.userData.update = (t, camWorld = null) => {
+    if (camWorld) camLocal.copy(camWorld).sub(root.position);
+    life.update(t, camWorld ? camLocal : null, R + 900);
     for (const m of animated) {
       const u = m.userData;
       if (u.flame) u.flame.scale.set(1 + Math.sin(t * 5) * 0.08, 1 + Math.sin(t * 7) * 0.12, 1);
@@ -732,9 +628,6 @@ export function buildIsland(loc, region, opts = {}) {
         u.water.drops.children.forEach((d, i) => { d.position.y = 3 + ((t * 16 + i * 9) % 52); d.scale.y = 1 + Math.sin(t * 12 + i) * 0.35; });
       }
     }
-    for (const l of life) l.update?.(t, camPos);
-    for (const tr of torches) if (tr.userData.flame) tr.userData.flame.scale.set(1 + Math.sin(t * 9 + tr.position.x) * 0.15, 1 + Math.sin(t * 13 + tr.position.z) * 0.22, 1);
-    for (const lt of lootNodes) updateLoot(lt, t);
     const w = root.userData.wings;
     if (w) w.traverse((o) => { if (o.userData.fire) o.userData.fire.scale.y = 1 + Math.sin(t * 6) * 0.15; if (o.userData.pet) o.userData.pet.userData.update?.(t); });
   };

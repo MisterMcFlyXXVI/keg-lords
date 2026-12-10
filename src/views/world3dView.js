@@ -23,10 +23,11 @@ import {
 import * as crewSync from '../core/crewSync.js';
 import {
   equippedLook, flameColor, AMMO, FOODS, breachCount, plankBreach, bailBucket,
-  dropKegOverStern, fireCannon, flotsamNear, harpoonFlotsam, sendFlare, startCooking, eatFood, cookState, spendSupply,
+  dropKegOverStern, fireCannon, flotsamNear, harpoonFlotsam, sendFlare, startCooking, eatFood, cookState, spendSupply, washupAt,
 } from '../core/shipyard.js';
 import { buildShip } from '../engine/shipMesh.js';
 import { buildIsland } from '../engine/islandMesh.js';
+import { tickLife } from '../engine/islandLife.js';
 import { mat, glow, box, cyl, cone, ball, mesh, disposeTree } from '../engine/lowpoly.js';
 import * as sfx from '../engine/sfx.js';
 import { icon } from '../ui/icons.js';
@@ -354,13 +355,21 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       else if (d > UNLOAD_RADIUS && islands.has(l.id)) { const o = islands.get(l.id); scene.remove(o); disposeTree(o); islands.delete(l.id); }
     }
     buildQueue.sort((a, b) => dist(x, z, a.x, a.z) - dist(x, z, b.x, b.z));
+    for (const l of worldMap.locations) {
+      const g = islands.get(l.id);
+      if (!g) continue;
+      const key = washupAt(l)?.key || null;
+      if (key !== g.userData.washKey) { scene.remove(g); disposeTree(g); islands.delete(l.id); buildQueue.unshift(l); }
+    }
   }
   function pumpBuilds(budgetMs = 10) {
     const t0 = performance.now();
     while (buildQueue.length && performance.now() - t0 < budgetMs) {
       const l = buildQueue.shift();
       if (islands.has(l.id)) continue;
-      const g = buildIsland(l, worldMap.regions[l.region], l.type === 'guild_hideout' ? { hideout: hideoutOpts() } : {});
+      const wash = washupAt(l);
+      const g = buildIsland(l, worldMap.regions[l.region], { ...(l.type === 'guild_hideout' ? { hideout: hideoutOpts() } : {}), washup: wash });
+      g.userData.washKey = wash?.key || null;
       islands.set(l.id, g);
       scene.add(g);
     }
@@ -859,6 +868,13 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const cone = Math.max(0.03, (camera.fov * Math.PI) / 180 / 4);
     const cands = [];
     for (const l of worldMap.locations) cands.push({ x: l.x, z: l.z, label: `${l.name}`, sub: `${l.grid} · ${l.type.replace(/_/g, ' ')}`, size: l.blueprint.radius || 200 });
+    // a sun-glint on the sand: only the spyglass (zoomed in) picks out what it is
+    for (const [id, g] of islands) {
+      const life = g.userData.life;
+      if (!life?.washup) continue;
+      const l = worldMap.locations.find((q) => q.id === id), wash = washupAt(l);
+      if (wash && ui.zoom >= 2) cands.push({ x: l.x + wash.x, z: l.z + wash.z, label: `Glint on ${l.name}`, sub: `${wash.entry.spy}. Make landfall to pick it up`, size: 26 });
+    }
     for (const [, b] of beacons) cands.push({ x: b.ev.x, z: b.ev.z, label: b.ev.name, sub: `World event at ${b.ev.location_name} (${b.ev.grid})`, size: 900 });
     for (const [, o] of flots) cands.push({ x: o.f.x, z: o.f.z, label: o.f.wreckRow ? 'Crew wreck!' : o.f.wreck ? 'Shipwreck flotsam' : 'Flotsam', sub: o.f.entry.name, size: 30, flot: o.f });
     for (const c of crewSync.getCrewmates()) if (c.id !== hostKey) cands.push({ x: c.x, z: c.z, label: `${c.name}'s ${c.ship_name}`, sub: `Guildmate${c.distress ? ' · SOS, sinking!' : c.online ? ' · online' : ''}`, size: 40, crew: c });
@@ -998,6 +1014,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     ocean.geometry.computeVertexNormals();
 
     // islands animate
+    tickLife(t);
     for (const [, isl] of islands) isl.userData.update?.(t, camera.position);
 
     // beacons on the horizon (bearing true, distance clamped)

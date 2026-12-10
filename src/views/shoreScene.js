@@ -16,10 +16,11 @@ import * as THREE from 'three';
 import worldMap from '../data/worldMap.json';
 import { buildIsland, featureProp } from '../engine/islandMesh.js';
 import { buildShip } from '../engine/shipMesh.js';
+import * as VM from './viewmodels.js';
 import { allCoastlines, heightAt } from '../core/islandShape.js';
 import { mat, glow, box, cyl, cone, ball, mesh, colorFaces, disposeTree } from '../engine/lowpoly.js';
 import { mulberry32, hashString, clamp } from '../core/mathUtil.js';
-import { islandFlora, islandCritters, totemPole, cliffPainting, hasShoreLoot, shoreLoot, updateLoot } from '../engine/islandLife.js';
+import { Life, biomeOf, tickLife, totemPole, stoneIdol, paintedBoulder, pirateCamp, washupMesh, glint } from '../engine/islandLife.js';
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -112,7 +113,7 @@ function campfire(flameColor = '#ffb347') {
 /**
  * @param {{canvas:HTMLCanvasElement, loc:object, kind:string, marks:object[], ship:object|null, seed:number}} o
  */
-export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, seed = 1 }) {
+export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, seed = 1, washup = null }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -138,7 +139,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     s.add(skyDome(sky.top, sky.horizon, R * 10));
     s.add(new THREE.HemisphereLight(sky.ambient, '#204050', 1.4));
     const sun = new THREE.DirectionalLight(sky.sun, 2.2); sun.position.set(R, R * 2, R * 0.6); s.add(sun);
-    const island = buildIsland(loc, region);
+    const island = buildIsland(loc, region, { washup });
     island.position.set(0, 0, 0);
     s.add(island);
     I.island = island;
@@ -149,6 +150,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       const h = Math.max(0, heightAt(loc, m.x, m.z));
       let p = null;
       if (m.type === 'palm') p = palmTree(rnd, sc * 1.3);
+      else if (m.type === 'painting') { p = paintedBoulder(rnd, sc * 0.45, m.art); p.rotation.y = rot + Math.PI; }
       else if (m.type === 'boulder') p = mossyBoulder(rnd, 5 * sc, pal.rock || '#7a7468', pal.foliage || '#5d8c48');
       else if (m.type === 'wreck_mast') {
         p = new THREE.Group();
@@ -191,7 +193,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     const pit = mesh(new THREE.CircleGeometry(1, 9), mat('#5a3a1a'), 0, 0.08, 0); pit.rotation.x = -Math.PI / 2; pit.scale.setScalar(0.01); g.add(pit);
     const pile = cone(1.6, 1, mat(pal.sand || '#e8d49a'), 3.6, 0.3, 1, 7); pile.scale.setScalar(0.2); g.add(pile);
     const spade = new THREE.Group(); spade.position.set(-1.2, 3, 0.8); g.add(spade);
-    spade.add(cyl(0.1, 0.1, 3.2, mat(WOOD), 0, 1.4, 0, 5), box(0.7, 0.16, 0.18, mat(DWOOD), 0, 3, 0), box(0.8, 1.0, 0.08, mat(STEEL), 0, -0.6, 0));
+    const sp = VM.spade(); sp.scale.setScalar(1.15); sp.position.y = -0.3; spade.add(sp);
     spade.rotation.z = 0.3;
     const chest = chestMesh(); chest.position.y = -1.6; chest.rotation.set(0.22, 0.5, -0.14); chest.visible = false; g.add(chest);
     const glint = new THREE.PointLight('#ffd27a', 0, 10); glint.position.y = 1.5; g.add(glint);
@@ -209,15 +211,32 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     }
     const lone = palmTree(rnd, 0.9, pal.foliage, pal.grass); lone.position.set(-5.5, 0, -4.5); g.add(lone);
     I.torch = { flame: tflame, light: tl };
+    // a rattlesnake coiled on a rock between you and the hole, rearing as you walk up
+    const dl = new Life({ scale: 0.35, ground: (qx, qz) => Math.max(0, heightAt(loc, qx, qz)), rnd });
+    const toward = new THREE.Vector3(Math.sin(I.rot), 0, Math.cos(I.rot)), side = new THREE.Vector3(toward.z, 0, -toward.x);
+    dl.snakeOnRock(x + toward.x * 6 + side.x * 3.5, z + toward.z * 6 + side.z * 3.5);
+    for (let i = 0; i < 2; i++) dl.critter('crab', 'red', x - side.x * (4 + i * 2) + toward.x * 2, z - side.z * (4 + i * 2) + toward.z * 2, { roam: 6, tangent: { x: side.x, z: side.z } });
+    dl.onRattle = () => api.onRattle?.();
+    I.scene.add(dl.finish()); I.life = dl;
     I.scene.add(g);
     I.dig = { g, mound, pit, pile, spade, chest, glint, digs: 0, stroke: 0, unearth: 0, sand: [] };
     // fly the camera down to the site
-    const dir = new THREE.Vector3(Math.sin(I.rot), 0, Math.cos(I.rot));
-    I.fly = { t: 0, from: I.cam.position.clone(), fromLook: new THREE.Vector3(0, 0, 0), to: new THREE.Vector3(x, h, z).addScaledVector(dir, 17).setY(h + 9), look: new THREE.Vector3(x, h + 0.6, z) };
+    // approach from the side with the clearest sky line, so the camera never ends up inside a hill
+    let best = null;
+    for (let k = 0; k < 12; k++) {
+      const a = I.rot + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 6;
+      let top = -Infinity;
+      for (let i = 1; i <= 8; i++) { const f = (i / 8) * 19; top = Math.max(top, heightAt(loc, x + Math.sin(a) * f, z + Math.cos(a) * f) - (h + (i / 8) * 9)); }
+      if (!best || top < best.top - 0.5) best = { a, top };
+    }
+    const dir = new THREE.Vector3(Math.sin(best.a), 0, Math.cos(best.a));
+    I.digY = h;
+    I.fly = { t: 0, from: I.cam.position.clone(), fromLook: new THREE.Vector3(0, 0, 0), to: new THREE.Vector3(x, h, z).addScaledVector(dir, 17).setY(h + 9 + Math.max(0, best.top + 2)), look: new THREE.Vector3(x, h + 0.6, z) };
   }
   function updateIsland(t, dt) {
     I.sea.userData.update(t);
-    I.island.userData.update?.(t);
+    I.island.userData.update?.(t, I.cam.position);
+    I.life?.update(t, I.cam.position);
     I.ship?.update(t, { windStrength: 0.3, furl: 0 });
     if (I.ship) { I.ship.group.position.y = Math.sin(t * 0.9) * 0.6; I.ship.group.rotation.z = Math.sin(t * 0.7) * 0.03; }
     if (I.fly) {
@@ -353,41 +372,46 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       for (let i = 0; i < 40; i++) { const e = box(0.25, 0.25, 0.25, glow(i % 2 ? '#ffb347' : '#ff5a14')); e.position.set((rnd() - 0.5) * 80, rnd() * 30, -rnd() * 90); s.add(e); A.embers.push(e); }
       for (let i = 0; i < 7; i++) at(mossyBoulder(rnd, 1.5 + rnd() * 2.2, '#3a3230', '#4a403a'), 11 + rnd() * 14, -18 - rnd() * 70);
     } else {
-      for (let i = 0; i < 16; i++) {
-        const z = -10 - rnd() * 130, x = 10 + rnd() * 26 + Math.max(0, -z) * 0.04;
-        at(palmTree(rnd, 1 + rnd() * 0.5, pal.foliage, pal.grass), x, z, -0.2);
-      }
-      for (let i = 0; i < 4; i++) { const z = -30 - rnd() * 90; at(palmTree(rnd, 1.1), shoreX(z) + 2 + rnd() * 2, z, -0.2); }
       for (let i = 0; i < 10; i++) at(mossyBoulder(rnd, 1.2 + rnd() * 2.4, pal.rock, pal.foliage), 11 + rnd() * 16, -18 - rnd() * 90);
       for (let i = 0; i < 30; i++) { const tuft = cone(0.45, 1.3, mat(i % 2 ? pal.grass : pal.foliage), 0, 0.6, 0, 3); at(tuft, 6.5 + rnd() * 20, -4 - rnd() * 80); }
     }
-    // region flora, tribal totems, cliff paintings, wildlife and washed-up treasure
-    A.life = null; A.flora = null; A.torches = []; A.loot = []; A.waterfalls = [];
+    // region flora and wildlife (one merged, swaying mesh) — see engine/islandLife.js
+    A.waterfalls = [];
+    const life = new Life({ scale: 0.45, ground: groundY, rnd, okGround: (h) => h > 0.6 });
+    life.onRattle = () => api.onRattle?.();
+    A.life = life;
+    const biome = fort ? 'fort' : biomeOf(loc);
+    const inland = (fn, n, x0 = 10, xs = 28) => { for (let i = 0; i < n; i++) { const z = -10 - rnd() * 130; fn(x0 + rnd() * xs + Math.max(0, -z) * 0.04, z); } };
+    const strand = (fn, n, z0 = -8) => { for (let i = 0; i < n; i++) { const z = z0 - rnd() * 70; fn(shoreX(z) + 1.2 + rnd() * 3, z); } };
+    const P = (k, sc = 1) => (x, z) => life.plant(k, x, z, sc * (0.8 + rnd() * 0.5));
+    if (biome === 'tropic') { inland(P('palm', 1.05), 14); inland(P('banana'), 6); inland(P('hibiscus'), 7, 7, 14); inland(P('fern'), 8, 7, 18); strand(P('shells'), 7); strand(P('palm'), 3, -45); life.plant('tidepool', shoreX(-22) + 3, -22); }
+    else if (biome === 'jungle') { inland(P('canopy'), 9, 14, 30); inland(P('monstera'), 9, 8, 16); inland(P('fern'), 10, 7, 18); inland(P('mushrooms'), 6, 9, 10); life.plant('ruin', 30, -70); strand(P('palm'), 3, -45); }
+    else if (biome === 'wilds') { inland(P('driftwood'), 8); inland(P('bramble'), 9, 8, 18); inland(P('crag'), 5, 14, 26); strand(P('oats'), 10); inland(P('oats'), 8, 7, 14); life.plant('murk', shoreX(-30) + 4, -30); }
+    else if (biome === 'ash') { inland(P('obsidian'), 7, 14, 26); inland(P('embers'), 8, 7, 18); inland(P('fumarole'), 3, 12, 20); strand(P('ashdrift'), 6); inland(P('fissure'), 4, 7, 16); }
     if (!fort) {
-      const beach = () => { const z = -8 - rnd() * 110; const x = Math.max(shoreX(z) + 2, 8) + rnd() * 20; return [x, z]; };
-      const nearBeach = () => { const z = -12 - rnd() * 36; const x = Math.max(shoreX(z) + 4, 10) + rnd() * 9; return [x, z]; };
-      const flora = islandFlora({ regionId: loc.region, volcanic, rnd, groundAt: groundY, sample: beach, count: 0.8 });
-      s.add(flora.group); A.flora = flora;
-      const life = islandCritters({
-        regionId: loc.region, volcanic, rnd, groundAt: groundY, sample: nearBeach, shoreX, maxH: 40,
-        scale: 1.35, k9: loc.id === 'uncharted_k9', anchor: loc.id === 'uncharted_k9' ? { x: -7.5, z: -28 } : null,
-      });
-      s.add(life.group); A.life = life;
-      for (let i = 0; i < 2; i++) {
-        const x = 13 + i * 11 + rnd() * 4, z = -26 - i * 20;
-        const tp = totemPole(rnd); tp.position.set(x, groundY(x, z), z); tp.rotation.y = rnd() * Math.PI * 2; tp.scale.setScalar(0.45);
-        props.add(tp); A.torches.push(tp);
+      for (let i = 0; i < 4; i++) { const z = -8 - i * 7 - rnd() * 4; life.critter('crab', 'red', shoreX(z) + 1.4, z, { roam: 5, tangent: { x: 0, z: 1 } }); }
+      life.snakeOnRock(5.6, -14);
+      if (biome !== 'ash') {
+        for (let i = 0; i < 3; i++) life.critter('chicken', rnd() < 0.08 ? 'gold' : i % 2 ? 'speckled' : 'white', 14 + rnd() * 8, -22 - rnd() * 20, { roam: 6 });
+        life.critter('pig', rnd() < 0.3 ? 'boar' : rnd() < 0.5 ? 'spotted' : 'pink', 22 + rnd() * 6, -40 - rnd() * 12, { roam: 8 });
+        if (biome === 'tropic' || biome === 'jungle') life.flock(['scarlet', 'bluegold', 'green'][Math.floor(rnd() * 3)], 3, 0, -60, 34, 26);
+        const fl = []; const tot = biome === 'jungle' ? stoneIdol(rnd, 0.55, fl) : totemPole(rnd, 0.55, fl);
+        life.prop(tot, 15, -48, Math.PI - 0.4); fl.forEach((f) => life.addFlame(f));
+        const camp = []; life.prop(pirateCamp(rnd, 0.6, camp), 21, -36, Math.PI * 0.8); camp.forEach((f) => life.addFlame(f));
       }
-      const px = 30 + rnd() * 8, pz = -72 - rnd() * 30;
-      const paint = cliffPainting(rnd); paint.position.set(px, groundY(px, pz) - 1, pz); paint.rotation.y = -Math.PI / 2; props.add(paint);
-      if (hasShoreLoot(loc, seed)) {
-        const z = -16 - rnd() * 60, x = shoreX(z) + 1.4 + rnd() * 2;
-        const loot = shoreLoot(rnd); loot.position.set(x, Math.max(0.2, groundY(x, z)), z); loot.rotation.y = rnd() * Math.PI * 2;
-        props.add(loot); A.loot.push(loot);
-      }
+      life.prop(paintedBoulder(rnd, 0.5), 10.5, -31, Math.PI - 0.3, -0.8);
+    }
+    life.flock('gull', 3, -30, -90, 50, 30);
+    s.add(life.finish());
+    // today's glinting wash-up, half buried just above the surf line
+    if (washup && !fort) {
+      const wz = -21, wx = shoreX(wz) + 3.4, w = washupMesh(washup.kind, 0.75);
+      w.position.add(new THREE.Vector3(wx, groundY(wx, wz), wz)); s.add(w);
+      const g = glint(3.2); g.position.set(wx, groundY(wx, wz) + 1.6, wz); g.userData.ph = 0.4; s.add(g); life.glints.push(g);
+      A.wash = { mesh: w, glint: g, pos: new THREE.Vector3(wx, groundY(wx, wz) + 0.6, wz) };
     }
     // landmark from this island's blueprint (sea arch, ruined battlements, beached galleon...)
-    const LM = ['sea_arch', 'stone_arch', 'ruined_battlement', 'beached_galleon', 'shipwreck_debris', 'skull_rock', 'lookout', 'fort_battlement', 'collapsed_tower', 'giant_skull', 'lantern_tower', 'skull_tower', 'ruins', 'waterfall'];
+    const LM = ['sea_arch', 'stone_arch', 'ruined_battlement', 'beached_galleon', 'shipwreck_debris', 'skull_rock', 'lookout', 'fort_battlement', 'collapsed_tower', 'giant_skull', 'lantern_tower', 'skull_tower', 'ruins'];
     const feats = (loc.blueprint.features || []).filter((f) => LM.includes(f.type));
     if (!feats.length && !volcanic) feats.push({ type: 'sea_arch' });
     if (!feats.some((f) => f.type === 'beached_galleon' || f.type === 'shipwreck_debris') && !fort) feats.push({ type: 'shipwreck_debris' });
@@ -687,40 +711,11 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   function buildViewmodel(c) {
     const root = new THREE.Group(); root.position.set(0.42, -0.44, -0.85); c.add(root);
     const W = {};
-    const wood = mat('#6b4426'), dwood = mat('#4a2e18'), steel = mat(STEEL), brass = mat(BRASS), bright = mat('#e9c86a');
-    // cutlass
-    W.cutlass = new THREE.Group();
-    W.cutlass.add(cyl(0.032, 0.036, 0.2, mat('#3a2414'), 0, -0.08, 0, 6));
-    const basket = mesh(new THREE.TorusGeometry(0.09, 0.014, 4, 9, Math.PI * 1.2), brass, 0.03, -0.06, 0); basket.rotation.y = Math.PI / 2; W.cutlass.add(basket);
-    W.cutlass.add(ball(0.035, bright, 0, -0.19, 0), box(0.2, 0.025, 0.05, bright, 0, 0.03, 0));
-    for (let i = 0; i < 7; i++) { const sg = box(0.012, 0.05 - i * 0.003, 0.12, steel, 0, 0.06 + i * 0.075 + i * i * 0.004, -0.02 - i * 0.016 * i); sg.rotation.x = 0.25 + i * 0.09; W.cutlass.add(sg); }
-    W.cutlass.rotation.set(-0.5, 0.25, -0.35);
-    // flintlock
-    W.flintlock = new THREE.Group();
-    W.flintlock.add(cyl(0.026, 0.03, 0.42, steel, 0, 0.02, -0.26, 8).rotateX(Math.PI / 2));
-    W.flintlock.add(mesh(new THREE.CylinderGeometry(0.042, 0.03, 0.06, 8, 1, true), mat('#dfe6ea', { side: THREE.DoubleSide }), 0, 0.02, -0.48).rotateX(Math.PI / 2));
-    W.flintlock.add(box(0.06, 0.06, 0.34, wood, 0, -0.02, -0.14));
-    const grip = box(0.06, 0.2, 0.08, wood, 0, -0.12, 0.06); grip.rotation.x = 0.45; W.flintlock.add(grip);
-    W.flintlock.add(ball(0.04, brass, 0, -0.21, 0.11), box(0.02, 0.07, 0.03, brass, 0, 0.07, 0.02), mesh(new THREE.TorusGeometry(0.035, 0.007, 3, 7, Math.PI), brass, 0, -0.06, -0.02).rotateY(Math.PI / 2));
-    W.flintlock.userData.muzzle = new THREE.Vector3(0, 0.02, -0.52);
-    // longsight rifle with brass spyglass scope
-    W.longsight = new THREE.Group();
-    W.longsight.add(cyl(0.022, 0.026, 0.95, steel, 0, 0.03, -0.5, 7).rotateX(Math.PI / 2));
-    W.longsight.add(box(0.06, 0.06, 0.62, wood, 0, -0.02, -0.2), box(0.07, 0.14, 0.24, dwood, 0, -0.08, 0.18));
-    W.longsight.add(cyl(0.032, 0.032, 0.38, brass, 0, 0.1, -0.2, 8).rotateX(Math.PI / 2), cyl(0.042, 0.042, 0.05, bright, 0, 0.1, -0.4, 8).rotateX(Math.PI / 2), cyl(0.038, 0.038, 0.05, bright, 0, 0.1, -0.01, 8).rotateX(Math.PI / 2));
-    W.longsight.userData.muzzle = new THREE.Vector3(0, 0.03, -0.98);
-    // blunderbuss with a flared brass bell
-    W.blunderbuss = new THREE.Group();
-    W.blunderbuss.add(cyl(0.035, 0.04, 0.42, brass, 0, 0.02, -0.24, 8).rotateX(Math.PI / 2));
-    W.blunderbuss.add(mesh(new THREE.CylinderGeometry(0.11, 0.04, 0.16, 9, 1, true), mat(BRASS, { side: THREE.DoubleSide }), 0, 0.02, -0.5).rotateX(Math.PI / 2));
-    W.blunderbuss.add(box(0.08, 0.08, 0.4, wood, 0, -0.03, -0.12), box(0.08, 0.17, 0.2, wood, 0, -0.1, 0.14));
-    W.blunderbuss.add(box(0.03, 0.08, 0.04, steel, 0, 0.08, -0.02), cyl(0.045, 0.045, 0.02, bright, 0, 0.02, -0.32, 8).rotateX(Math.PI / 2));
-    W.blunderbuss.userData.muzzle = new THREE.Vector3(0, 0.02, -0.6);
+    W.cutlass = VM.cutlass();
+    W.flintlock = VM.flintlock();
+    W.longsight = VM.longsight();
+    W.blunderbuss = VM.blunderbuss();
     for (const k of Object.keys(W)) { W[k].visible = false; root.add(W[k]); }
-    // buckler for Block
-    const buck = new THREE.Group(); buck.position.set(-0.85, -0.75, -0.9); c.add(buck);
-    buck.add(cyl(0.28, 0.28, 0.04, brass, 0, 0, 0, 12).rotateX(Math.PI / 2), cyl(0.21, 0.21, 0.05, mat('#7a5a14'), 0, 0, -0.005, 12).rotateX(Math.PI / 2), ball(0.07, mat('#ece2c6'), 0, 0, -0.03, 0));
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; buck.add(ball(0.02, bright, Math.cos(a) * 0.24, Math.sin(a) * 0.24, -0.025)); }
     // slash arc
     const arc = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 18, 1, 0, 2.3), new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     arc.position.set(0, -0.2, -2.2); c.add(arc);
@@ -728,7 +723,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     const flash = new THREE.Group();
     flash.add(cone(0.09, 0.42, glow('#ffb347'), 0, 0, -0.21, 6).rotateX(-Math.PI / 2), ball(0.08, glow('#fff3c0'), 0, 0, 0));
     flash.visible = false; root.add(flash);
-    return { root, W, buck, arc, flash, weapon: 'cutlass', t: 0, swing: 0, kick: 0, flashT: 0, swap: 0, block: 0, blocking: false };
+    return { root, W, arc, flash, weapon: 'cutlass', t: 0, swing: 0, kick: 0, flashT: 0, swap: 0, block: 0, blocking: false };
   }
   function setWeapon(w) {
     const v = A.vm; if (!v) return;
@@ -755,9 +750,10 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     if (v.kick > 0) { v.kick = Math.max(0, v.kick - dt); const k = v.kick / 0.3; pz += k * 0.22; rx += k * 0.45; }
     v.blocking = A.block;
     v.block = lerp(v.block, v.blocking ? 1 : 0, 0.3);
-    if (v.weapon === 'cutlass') rz += v.block * 0.9;
-    v.buck.position.set(lerp(-halfW * 1.6, -halfW * 0.3, v.block), lerp(-halfH * 1.4, -halfH * 0.3, v.block), -0.75);
-    v.buck.rotation.y = lerp(0.6, 0.1, v.block);
+    // Block is a cutlass parry: whatever is drawn, the blade comes up across the body
+    const parry = v.block > 0.02;
+    for (const [k, g] of Object.entries(v.W)) g.visible = parry ? k === 'cutlass' : k === v.weapon;
+    if (parry) { const b = ease(v.block); px = lerp(px, bx * 0.25, b); py = lerp(py, by * 0.55, b); rz += b * 1.25; rx += b * 0.25; }
     v.root.position.set(px, py, pz);
     v.root.scale.setScalar(clamp(halfW / 0.42, 0.55, 1));
     v.root.rotation.set(rx, ry, rz);
@@ -798,7 +794,7 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
   function playerHit(blocked) {
     A.shake = Math.max(A.shake, blocked ? 0.08 : 0.3);
     if (blocked) {
-      const p = new THREE.Vector3(); A.vm.buck.getWorldPosition(p);
+      const p = A.vm.W.cutlass.localToWorld(new THREE.Vector3(0, 0.36, 0));
       for (let i = 0; i < 8; i++) { const s = box(0.04, 0.04, 0.04, glow('#ffd27a'), p.x, p.y, p.z); A.scene.add(s); A.debris.push({ m: s, life: 0.35, v: new THREE.Vector3((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5), w: new THREE.Vector3(), ghost: true }); }
     }
   }
@@ -807,12 +803,9 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     if (A.foam) { A.foam.position.x = Math.sin(t * 0.8) * 1.4; A.foam.material.opacity = 0.45 + Math.sin(t * 0.8 + 1) * 0.25; }
     if (A.ship) { A.ship.update(t, { windStrength: 0.25, furl: 0 }); A.ship.group.position.y = Math.sin(t * 0.8) * 0.35; A.ship.group.rotation.z = Math.sin(t * 0.6) * 0.04; }
     A.scene.traverse((o) => { if (o.userData.sway) o.userData.sway.rotation.z = Math.sin(t * 1.1 + o.userData.phase) * 0.06; });
+    A.life?.update(t, A.cam.position);
     const f = A.fire; f.userData.flame.scale.set(1 + Math.sin(t * 13) * 0.1, 1 + Math.sin(t * 17) * 0.18, 1); f.userData.light.intensity = 16 + Math.sin(t * 23) * 4 + Math.sin(t * 7) * 3;
     for (const a of A.anim) if (a.lava) a.lava.material.color.setHSL(0.05 + Math.sin(t * 2 + a.ph) * 0.02, 1, 0.5 + Math.sin(t * 3 + a.ph) * 0.08);
-    A.life?.update(t, A.cam.position);
-    A.flora?.update?.(t);
-    for (const tr of A.torches) if (tr.userData.flame) tr.userData.flame.scale.set(1 + Math.sin(t * 9 + tr.position.x) * 0.15, 1 + Math.sin(t * 13 + tr.position.z) * 0.22, 1);
-    for (const lt of A.loot) updateLoot(lt, t);
     for (const wf of A.waterfalls) {
       const u = wf.userData.water;
       u.tex.offset.y = -((t * 0.5) % 1);
@@ -1029,9 +1022,11 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     /** Island-local ground point under a tap (island mode). */
     pickGround(px, py) {
       setNdc(px, py);
-      const hit = ray.intersectObject(I.island, true)[0];
+      // skip flora, critters and props (island life) so taps land on the terrain behind them
+      const decor = (o) => { for (; o; o = o.parent) if (o.name === 'life') return true; return false; };
+      const hit = ray.intersectObject(I.island, true).find((h) => !decor(h.object));
       if (hit) return { x: hit.point.x, z: hit.point.z };
-      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(I.digY || 0));
       const p = ray.ray.intersectPlane(plane, new THREE.Vector3());
       return p ? { x: p.x, z: p.z } : null;
     },
@@ -1099,8 +1094,24 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
       return bd < Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.6 ? best : null;
     },
     tileScreen(c, r) { return project(tilePos(c, r, S.grid.N).setY(0.6)); },
+    /** Did this tap land on today's glinting wash-up (arena beach, or the island seen from above)? */
+    pickWashup(px, py) {
+      let p = null;
+      if (mode === 'arena' && A.wash?.mesh.visible) p = A.wash.pos;
+      else if (mode === 'island' && I.island?.userData.life?.washup?.visible) { p = new THREE.Vector3(); I.island.userData.life.washup.getWorldPosition(p); }
+      if (!p) return false;
+      const sp = project(p);
+      return !sp.behind && Math.hypot(sp.x - px, sp.y - py) < 46;
+    },
+    hideWashup() {
+      if (A.wash) { A.wash.mesh.visible = false; A.wash.glint.visible = false; }
+      const l = I.island?.userData.life;
+      if (l?.washup) { l.washup.visible = false; l.washupGlint.visible = false; }
+    },
+    onRattle: null,
     render(t, dt, ctx) {
       if (!scn) return;
+      tickLife(t);
       // keep the camera aspect locked to the real canvas box (layout can settle after first resize)
       const cv = renderer.domElement;
       if (cv.clientWidth && cv.clientHeight && (cv.clientWidth !== W.w || cv.clientHeight !== W.h)) resize(cv.clientWidth, cv.clientHeight);

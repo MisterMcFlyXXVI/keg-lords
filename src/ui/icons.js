@@ -38,10 +38,8 @@ const P = {
   block: `<path d="M6 26.4Q13.6 14.4 27 4" fill="none" stroke="${ST}" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M26 26.4Q18.4 14.4 5 4" fill="none" stroke="${ST}" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M4.6 27.6L7.4 24.8M27.4 27.6L24.6 24.8" stroke="${BRL}" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="16" cy="18" r="8.6" fill="${BRD}" stroke="${INK}" stroke-width=".8"/>
-    <circle cx="16" cy="18" r="6.7" fill="${BR}"/>
-    <path d="M16 11.6V24.4M9.6 18H22.4" stroke="${BRD}" stroke-width=".8"/>
-    <circle cx="16" cy="18" r="2.5" fill="${IV}" stroke="${BRD}" stroke-width=".8"/>`,
+    <path d="M16 9.2L17.5 14.6L22.6 13.4L18.6 17L22.6 20.6L17.5 19.4L16 24.8L14.5 19.4L9.4 20.6L13.4 17L9.4 13.4L14.5 14.6Z" fill="${BRL}" stroke="${BRD}" stroke-width=".7"/>
+    <circle cx="16" cy="17" r="2" fill="${IV}"/>`,
   crossed: `<path d="M6 27Q13.6 15 27.4 3.6" fill="none" stroke="${ST}" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M26 27Q18.4 15 4.6 3.6" fill="none" stroke="${ST}" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M9.2 21.8L5.2 25.8M22.8 21.8L26.8 25.8" stroke="${BR}" stroke-width="2.4" stroke-linecap="round"/>
@@ -254,7 +252,7 @@ const P = {
 
 /** Landmark type -> pictogram (map sketch and shore labels). */
 export const LANDMARK_ICON = {
-  peak: 'peak', palm: 'palm', palm_grove: 'palm', boulder: 'boulder', wreck_mast: 'wreck', dock: 'anchor', harbor: 'anchor',
+  peak: 'peak', painting: 'scroll', palm: 'palm', palm_grove: 'palm', boulder: 'boulder', wreck_mast: 'wreck', dock: 'anchor', harbor: 'anchor',
   cave: 'cave', smuggler_cave: 'cave', skull_rock: 'skull', giant_skull: 'skull', waterfall: 'water', geyser: 'water',
   lagoon: 'waves', tidepool: 'waves', ruins: 'ruins', lookout: 'tower', lantern_tower: 'tower', lantern_post: 'lantern',
   shipwreck_debris: 'wreck', beached_galleon: 'wreck', mer_statue: 'statue', memorial_statue: 'statue', caldera: 'volcano',
@@ -268,7 +266,7 @@ export const LANDMARK_ICON = {
 export const LOG_ICON = {
   sale: 'coins', upgrade: 'hammer', sunk: 'skull', distress: 'distress', rescue: 'ring', patched: 'plank', board: 'anchor',
   event_clear: 'crossed', salvage: 'grapple', savior: 'ring', emissary: 'flag', flare: 'flare', lightning: 'storm', join: 'tankard',
-  leave: 'door', guild: 'jolly', encounter: 'crossed', legendary: 'fin', landfall: 'isle', siege: 'fort', keg_drop: 'keg',
+  leave: 'door', guild: 'jolly', encounter: 'crossed', legendary: 'fin', landfall: 'isle', siege: 'fort', keg_drop: 'keg', washup: 'scroll', bell: 'ring',
 };
 
 /** Loot category -> icon. */

@@ -131,3 +131,4 @@ export const bell = () => {
 };
 /** Coins / success jingle. */
 export const coins = () => [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.25, { type: 'square', gain: 0.05, delay: i * 0.07 }));
+

@@ -640,3 +640,6 @@ body.shore-open > *:not(.shore):not(.toast) { visibility: hidden !important; poi
 .shore__loading span { animation: flicker .6s infinite alternate; }
 .shore__block span { font-size: 26px; line-height: 1; }
 .shore__msg { text-shadow: 0 1px 0 #000; }
+.shore__glint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: 86%; padding: 5px 12px; border-radius: 999px; pointer-events: none;
+  font: italic 600 12px var(--serif); color: #fff3c0; background: rgba(20, 16, 8, 0.72); border: 1px solid rgba(233, 200, 106, 0.6); text-align: center; animation: flicker 1.2s infinite alternate; }
+.shore__glint[hidden] { display: none; }

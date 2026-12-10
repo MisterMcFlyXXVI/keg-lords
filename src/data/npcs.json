@@ -124,7 +124,7 @@
   {
    "id": "rep_coinmongers",
    "name": "Goldie Mumford",
-   "title": "Coinmongers' Clerk",
+   "title": "Gilded Hoarders' Clerk",
    "company": "coinmongers",
    "appears_at": {
     "types": [
@@ -149,7 +149,7 @@
     "Every chest has a ledger line. Let's write yours."
    ],
    "lines": [
-    "Strongboxes from the Cinder Reach fetch a premium. Mind the heat.",
+    "Strongboxes from the Cinder Roar fetch a premium. Mind the heat.",
     "A good map is half a fortune. The other half is a shovel."
    ]
   },
@@ -189,7 +189,7 @@
   {
    "id": "rep_chandlers",
    "name": "Pennywhistle Crane",
-   "title": "Chandlers' Pier Agent",
+   "title": "Merchant Guild Pier Agent",
    "company": "chandlers_compact",
    "appears_at": {
     "types": [
@@ -221,7 +221,7 @@
   {
    "id": "rep_anglers",
    "name": "Ma Kettlebone",
-   "title": "Anglers' Seapost Cook",
+   "title": "Hunter's Hook Seapost Cook",
    "company": "anglers_lodge",
    "appears_at": {
     "types": [
@@ -256,7 +256,7 @@
   {
    "id": "rep_barnacle",
    "name": "Old Crusty Fennimore",
-   "title": "Barnacle Society Archivist",
+   "title": "Reaper's Chalice Archivist",
    "company": "barnacle_society",
    "appears_at": {
     "types": [
@@ -289,7 +289,7 @@
   {
    "id": "chalice_emissary",
    "name": "Lady Vesper Morrow",
-   "title": "Blackchalice Emissary",
+   "title": "Reaper's Chalice Emissary",
    "appears_at": {
     "types": [
      "landmark"
