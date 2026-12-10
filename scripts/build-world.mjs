@@ -341,44 +341,60 @@ function blueprintFor(loc, rnd) {
       rough = 0.55;
       break;
     }
-    case 'plunderers_peak': { // hand-traced from the Plunderer's Outpost chart: one steep tiered massif, a pale sand neck north-west and a southern cove
+    case 'plunderers_peak': { // hand-traced from the Plunderer's Outpost top-down chart + aerial: sand neck north-west, one steep tiered massif east
+      // P() maps chart pixels (1455x1060 reference, north up) to island units
       R = 430;
-      const k = R / 410, cx = 750, cz = 550;
+      const k = R / 410, cx = 770, cz = 495;
       const P = ([x, z]) => [r1((x - cx) * k), r1((z - cz) * k)];
       const tr = (pts) => pts.map(P);
+      // endpoint-to-endpoint props: deck length and heading come from the two traced points
       const span = (type, x1, z1, x2, z2, extra = {}) => {
         const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
         return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), from: [ax, az], to: [bx, bz], ...extra });
       };
-      coastline = tr([[455, 150], [520, 132], [575, 152], [612, 196], [664, 188], [712, 232], [762, 236], [800, 282],
-        [848, 302], [884, 340], [928, 332], [974, 356], [1014, 398], [1044, 440], [1078, 478], [1108, 530],
-        [1128, 578], [1152, 618], [1150, 664], [1128, 704], [1096, 736], [1058, 764], [1018, 792], [988, 832],
-        [956, 872], [924, 904], [886, 932], [854, 954], [816, 956], [780, 940], [750, 912], [716, 892],
-        [688, 902], [650, 892], [612, 902], [572, 916], [532, 926], [496, 910], [470, 876], [458, 838],
-        [448, 798], [432, 758], [418, 718], [408, 678], [392, 640], [368, 610], [354, 570], [348, 520],
-        [344, 470], [349, 420], [360, 380], [374, 344], [389, 308], [400, 268], [410, 228], [424, 194], [440, 168]]);
-      extraIslets = [tr([[842, 52], [880, 46], [902, 68], [892, 100], [856, 106], [836, 84]])];
-      peaks.push(peak(...P([880, 560]), 340, 150), peak(...P([832, 430]), 250, 100), peak(...P([1006, 486]), 200, 92),
-        peak(...P([800, 700]), 270, 118), peak(...P([762, 858]), 150, 100), peak(...P([560, 300]), 55, 110),
-        peak(...P([590, 850]), 34, 95));
+      const rock = (x, z, rPx, hPx, extra = {}) => feature('boulder', ...P([x, z]), 0, { radius: r1(rPx * k), height: r1(hPx * k), ...extra });
+      coastline = tr([[440, 98], [500, 92], [545, 108], [575, 140], [610, 170], [645, 215], [690, 255], [725, 298], [760, 285], [785, 235],
+        [810, 185], [835, 155], [880, 145], [930, 158], [975, 200], [1010, 250], [1045, 300], [1060, 350], [1075, 410], [1100, 460],
+        [1140, 500], [1170, 555], [1178, 610], [1160, 660], [1120, 700], [1085, 740], [1040, 785], [1000, 815], [950, 835],
+        [900, 835], [850, 850], [800, 870], [740, 895], [680, 902], [620, 885], [580, 850], [555, 800], [542, 740], [545, 670],
+        [540, 600], [528, 540], [500, 490], [455, 462], [425, 430], [425, 380], [428, 335], [418, 300], [385, 270], [365, 225],
+        [372, 175], [395, 130]]);
+      // pale turquoise apron hugging the whole island, widest off the western neck and the southern beach
+      reefFlats = [tr([[395, 60], [500, 50], [580, 95], [640, 150], [700, 210], [745, 245], [790, 175], [860, 105], [940, 110],
+        [1010, 160], [1065, 235], [1105, 320], [1125, 420], [1175, 470], [1225, 540], [1235, 640], [1195, 720], [1135, 780],
+        [1070, 835], [990, 880], [900, 895], [830, 930], [740, 955], [650, 950], [570, 915], [520, 850], [495, 770], [488, 690],
+        [485, 600], [470, 545], [420, 510], [370, 470], [365, 400], [345, 330], [320, 270], [315, 200], [335, 120]])];
+      // sheltered rock stack off the south-east and a dark platform at the end of the north-east pier
+      extraIslets = [tr([[868, 855], [895, 843], [925, 855], [930, 890], [905, 912], [875, 905]])];
+      peaks.push(peak(...P([900, 560]), 340, 150), peak(...P([865, 410]), 250, 100), peak(...P([1000, 480]), 200, 92),
+        peak(...P([880, 240]), 150, 90), peak(...P([700, 740]), 130, 90), peak(...P([800, 650]), 220, 100),
+        peak(...P([585, 365]), 70, 100), peak(...P([500, 200]), 34, 90), peak(...P([600, 700]), 40, 90));
       features.push(
-        feature('tavern', ...P([700, 640]), Math.PI * 0.9), feature('merchant_stall', ...P([600, 812]), 0.2),
-        feature('shipwright', ...P([520, 862]), 0.4), feature('merchant_stall', ...P([548, 292]), 0),
-        feature('lookout', ...P([862, 74]), 0), feature('lantern_post', ...P([706, 992]), 0),
-        // craggy faces of the massif, from tall spires down to shore rocks
-        feature('boulder', ...P([880, 560]), 0, { radius: 74, height: 240, spire: true }), feature('boulder', ...P([836, 428]), 0, { radius: 50, height: 180, spire: true }),
-        feature('boulder', ...P([1004, 486]), 0, { radius: 44, height: 150, spire: true }), feature('boulder', ...P([766, 790]), 0, { radius: 56, height: 130, spire: true }),
-        feature('boulder', ...P([946, 690]), 0, { radius: 34, height: 56 }), feature('boulder', ...P([1076, 636]), 0, { radius: 30, height: 48 }),
-        feature('boulder', ...P([724, 928]), 0, { radius: 24, height: 34 }), feature('boulder', ...P([418, 556]), 0, { radius: 22, height: 28 }),
-        // piers and the high bridge out to the north-east platform
-        span('pier', 690, 878, 706, 1000, { side: 40 }), span('pier', 352, 302, 248, 492, { side: 34 }),
-        span('wood_bridge', 772, 292, 860, 96),
-        // winding cliff trails from the south beach up to the high tavern, and up the north face
-        span('cliff_path', 596, 846, 650, 764), span('cliff_path', 650, 764, 628, 700), span('cliff_path', 628, 700, 690, 652),
-        span('cliff_path', 806, 330, 856, 404), span('cliff_path', 856, 404, 824, 470),
-        feature('palm_grove', ...P([560, 300]), 0), feature('palm_grove', ...P([480, 760]), 0),
-        feature('palm_grove', ...P([620, 880]), 0), feature('palm_grove', ...P([760, 300]), 0),
-        feature('palm_grove', ...P([980, 760]), 0), feature('cave', ...P([948, 566]), 0),
+        // buildings (drawn 2.5x for outposts): high tavern at the heart of the neck, beach shops round it
+        feature('tavern', ...P([585, 365]), Math.PI * 0.1), feature('shipwright', ...P([480, 340]), 0.3),
+        feature('trading_post', ...P([485, 190]), 0.2, { small: true }), feature('trading_post', ...P([540, 215]), -0.3, { small: true }),
+        feature('trading_post', ...P([585, 265]), 0.1, { small: true }), feature('merchant_stall', ...P([450, 275]), 0.2),
+        feature('lookout', ...P([640, 395]), 0), feature('lantern_post', ...P([420, 420]), 0),
+        // craggy faces of the massif: tall spires down to shore rocks
+        feature('boulder', ...P([900, 560]), 0, { radius: 80, height: 240, spire: true }), feature('boulder', ...P([865, 410]), 0, { radius: 54, height: 180, spire: true }),
+        feature('boulder', ...P([1000, 480]), 0, { radius: 48, height: 150, spire: true }), feature('boulder', ...P([690, 735]), 0, { radius: 60, height: 130, spire: true }),
+        feature('boulder', ...P([880, 235]), 0, { radius: 42, height: 110, spire: true }), feature('boulder', ...P([1000, 700]), 0, { radius: 34, height: 70 }),
+        rock(1135, 610, 30, 36), rock(1070, 610, 22, 28), rock(895, 880, 24, 30), rock(905, 855, 14, 16),
+        rock(350, 305, 8, 8), rock(440, 130, 8, 8), rock(425, 175, 6, 6), rock(1000, 255, 10, 12), rock(1100, 455, 12, 14),
+        // piers: the long north-east pier to its dark platform, the south-west landing pier with its side shack
+        span('pier', 745, 298, 895, 40), span('pier', 415, 360, 252, 492, { side: 36, sideAt: 0.5 }),
+        span('wood_bridge', 430, 322, 528, 310),
+        // winding cliff trails up the massif from the neck and the south
+        span('cliff_path', 640, 470, 720, 560), span('cliff_path', 720, 560, 760, 650), span('cliff_path', 760, 650, 720, 740),
+        span('cliff_path', 790, 300, 830, 380), span('cliff_path', 830, 380, 800, 470),
+        // dense shade trees on the neck and along the massif's west flank
+        feature('tree_grove', ...P([480, 190]), 0, { count: 6, radius: 24 }), feature('tree_grove', ...P([560, 240]), 0, { count: 6, radius: 22 }),
+        feature('tree_grove', ...P([520, 430]), 0, { count: 7, radius: 26 }), feature('tree_grove', ...P([640, 440]), 0, { count: 6, radius: 24 }),
+        feature('tree_grove', ...P([620, 580]), 0, { count: 7, radius: 26 }), feature('tree_grove', ...P([600, 700]), 0, { count: 6, radius: 24 }),
+        feature('tree_grove', ...P([980, 280]), 0, { count: 5, radius: 22 }),
+        feature('palm_grove', ...P([450, 160]), 0), feature('palm_grove', ...P([500, 330]), 0), feature('palm_grove', ...P([560, 490]), 0),
+        feature('palm_grove', ...P([640, 330]), 0), feature('palm_grove', ...P([580, 800]), 0), feature('palm_grove', ...P([1090, 640]), 0),
+        feature('cave', ...P([960, 600]), 0),
       );
       profile = 'tiered'; rough = 0.2;
       break;
