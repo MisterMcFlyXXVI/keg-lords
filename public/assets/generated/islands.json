@@ -46,6 +46,27 @@
         "DockSlip_4"
       ],
       "triangles": 12035
+    },
+    "j18": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_j18.glb",
+      "grid": "J-18",
+      "id": "brasswick_landing",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Plunderer's Outpost",
+      "slips": [
+        "DockSlip_0",
+        "DockSlip_1"
+      ],
+      "triangles": 11448
     }
   }
 }

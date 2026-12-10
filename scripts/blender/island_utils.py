@@ -694,10 +694,11 @@ class IslandBuild:
     procedural palm_grove flora for this island)."""
 
     def __init__(self, slug, style='granite', tri_budget=15000, plank_step=3.4, piling_step=17.0, palms=False,
-                 decor=False, palms_per_grove=3, stack_strata=None, ao_samples=10):
+                 decor=False, palms_per_grove=3, stack_strata=None, ao_samples=10, rock=None):
         self.slug, self.style, self.budget = slug, style, tri_budget
         self.plank_step, self.piling_step, self.palms, self.decor = plank_step, piling_step, palms, decor
         self.palms_per_grove, self.stack_strata, self.ao_samples = palms_per_grove, stack_strata, ao_samples
+        self.rock = rock
         self.data = json.loads((DATA / f'island_{slug}.json').read_text())
         self.lm = Landmass(self.data)
         self.deck_top, self.deck_w = 3.4, 10.4
@@ -797,7 +798,7 @@ class IslandBuild:
         lm = self.lm
         bd = Builder('Cliffs_Obstacle', seed=21)
         sand = self.style == 'sandstone'
-        shader = sandstone_shader if sand else None
+        shader = sandstone_shader if (sand or self.rock == 'sandstone') else None
         for k, f in enumerate(self.data['features']):
             if f['type'] != 'boulder':
                 continue
@@ -805,7 +806,7 @@ class IslandBuild:
             g = lm.height(x, z)
             base = (g if g > 0 else 0) - 3.5
             big = h >= 40
-            strata = self.stack_strata(h) if (sand and self.stack_strata) else (None if big else 2)
+            strata = self.stack_strata(h) if (self.stack_strata and (sand or (self.rock and big))) else (None if big else 2)
             monolith(bd, x, z, base, r * (1.0 if big else 1.15), h + 3.5, seed=100 + k, strata=strata, sides=9 if big else 7, shader=shader)
             if h >= 120:  # a granite massif is a cluster: two shoulder spires lean in beside the main spire
                 for j, (ang, sc) in enumerate(((0.9, 0.56), (3.9, 0.46))):
