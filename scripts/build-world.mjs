@@ -478,51 +478,78 @@ function blueprintFor(loc, rnd) {
       rough = 1.05;
       break;
     }
-    case 'sanctuary_cove': { // hand-traced from the Sanctuary Cove chart: broad main island, north arm, seven islets
+    case 'sanctuary_cove': { // hand-traced from the Sanctuary Cove top-down chart + aerial: main island, hooked NE sandhorn, three satellite islets
+      // P() maps chart pixels (1455x1060 reference, north up) to island units
       R = 400;
-      const k = R / 280, cx = 705, cz = 525;
+      const k = R / 430, cx = 705, cz = 500;
       const P = ([x, z]) => [r1((x - cx) * k), r1((z - cz) * k)];
       const tr = (pts) => pts.map(P);
-      // endpoint-to-endpoint props: the deck length and heading come from the shoreline points
+      // endpoint-to-endpoint props: deck length and heading come from the two traced points
       const span = (type, x1, z1, x2, z2, extra = {}) => {
         const [ax, az] = P([x1, z1]), [bx, bz] = P([x2, z2]);
         return feature(type, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), { length: r1(Math.hypot(bx - ax, bz - az)), from: [ax, az], to: [bx, bz], ...extra });
       };
-      coastline = tr([[560, 340], [620, 360], [660, 350], [720, 345], [760, 322], [806, 296], [856, 282], [900, 286],
-        [936, 296], [962, 316], [978, 344], [966, 372], [936, 390], [906, 404], [884, 428], [872, 458], [858, 500], [895, 530], [935, 565], [950, 620],
-        [940, 670], [910, 710], [860, 725], [820, 740], [770, 750], [720, 755], [670, 740], [620, 755], [570, 750],
-        [520, 735], [480, 705], [445, 660], [425, 610], [425, 560], [445, 510], [480, 475], [520, 455], [550, 420], [560, 380]]);
+      const rock = (x, z, rPx, hPx, extra = {}) => feature('boulder', ...P([x, z]), 0, { radius: r1(rPx * k), height: r1(hPx * k), color: '#cdbf9f', ...extra });
+      const granite = (x, z, rPx, hUnits, extra = {}) => feature('boulder', ...P([x, z]), 0, { radius: r1(rPx * k), height: hUnits, color: '#b9b0a0', ...extra });
+      // main island: broad body with the hooked sandhorn reaching north-east
+      coastline = tr([[432, 490], [462, 458], [505, 435], [545, 428], [585, 410], [630, 398], [680, 403], [715, 425], [745, 442],
+        [775, 425], [795, 392], [808, 350], [825, 312], [860, 288], [915, 284], [960, 298], [992, 322], [1006, 352], [998, 384],
+        [972, 408], [952, 432], [946, 470], [942, 515], [938, 560], [926, 600], [905, 630], [878, 652], [860, 676], [828, 694],
+        [798, 716], [768, 734], [728, 752], [690, 762], [640, 770], [590, 778], [548, 790], [508, 782], [472, 760], [444, 728],
+        [422, 690], [412, 640], [412, 590], [418, 540]]);
       extraIslets = [
-        tr([[520, 150], [565, 128], [615, 120], [655, 140], [688, 168], [692, 208], [662, 244], [612, 255], [560, 250], [522, 225], [502, 190]]),
-        tr([[578, 248], [612, 232], [646, 238], [650, 262], [616, 274], [582, 268]]),
-        tr([[900, 88], [950, 92], [992, 112], [1010, 150], [990, 182], [950, 186], [912, 168], [890, 130]]),
-        tr([[898, 822], [950, 802], [1000, 816], [1034, 850], [1040, 900], [1008, 936], [958, 944], [918, 918], [894, 878]]),
-        tr([[1058, 452], [1098, 456], [1112, 482], [1090, 502], [1056, 490]]),
-        tr([[520, 955], [568, 958], [600, 984], [588, 1020], [548, 1030], [515, 1010]]),
-        tr([[215, 585], [255, 575], [292, 600], [285, 640], [248, 662], [214, 646]]),
-        tr([[1078, 602], [1120, 596], [1150, 620], [1142, 662], [1100, 670], [1076, 646]]),
+        // NW islet: long teardrop with a dark ring pit and a small red hut
+        tr([[487, 270], [490, 235], [510, 190], [540, 140], [560, 105], [600, 95], [650, 93], [685, 100], [690, 130], [672, 170],
+          [650, 205], [620, 235], [590, 262], [555, 285], [520, 295], [495, 290]]),
+        // NE rock islet: boulder cluster on a thin sand shelf
+        tr([[910, 150], [925, 115], [955, 85], [995, 85], [1025, 105], [1010, 140], [985, 165], [975, 200], [955, 200], [925, 190]]),
+        // SE islet: rounded sandbar with the big bluff
+        tr([[920, 880], [930, 840], [970, 810], [1010, 800], [1050, 815], [1075, 845], [1070, 890], [1045, 935], [1000, 955], [960, 960], [930, 935]]),
       ];
-      peaks.push(peak(...P([570, 588]), 130, 132), peak(...P([722, 578]), 26, 90),
-        peak(...P([866, 372]), 34, 110), peak(...P([618, 690]), 18, 80));
+      // turquoise sandbar aprons: main island + horn, each islet, and a long tongue toward the south pier
+      reefFlats = [
+        tr([[395, 500], [440, 425], [520, 385], [600, 358], [690, 370], [745, 385], [775, 330], [800, 262], [870, 232], [960, 245],
+          [1032, 292], [1050, 360], [1018, 430], [996, 500], [990, 580], [965, 650], [930, 720], [860, 760], [780, 800], [700, 815],
+          [620, 825], [540, 840], [470, 820], [420, 770], [380, 690], [372, 590]]),
+        tr([[455, 285], [470, 215], [500, 140], [540, 78], [610, 50], [690, 55], [730, 100], [715, 170], [680, 225], [640, 270],
+          [590, 310], [520, 335], [470, 320]]),
+        tr([[880, 900], [890, 820], [940, 770], [1020, 755], [1090, 790], [1120, 860], [1100, 940], [1040, 1000], [960, 1005], [905, 965]]),
+        tr([[895, 150], [910, 95], [960, 60], [1040, 70], [1065, 120], [1040, 175], [1000, 215], [950, 225], [905, 200]]),
+      ];
+      // low dunes carry the grass lawns; the granite mass is raised by the boulders below
+      peaks.push(peak(...P([700, 470]), 16, 44), peak(...P([770, 500]), 15, 36), peak(...P([880, 560]), 14, 32), peak(...P([730, 660]), 15, 34),
+        peak(...P([500, 650]), 14, 30), peak(...P([870, 350]), 15, 36), peak(...P([580, 170]), 14, 32), peak(...P([610, 210]), 12, 24),
+        peak(...P([1000, 870]), 12, 30));
       features.push(
-        feature('tavern', ...P([722, 578]), Math.PI), feature('shipwright', ...P([800, 652]), 0.4),
-        feature('merchant_stall', ...P([762, 700]), 0.2), feature('lookout', ...P([866, 372]), 0),
-        feature('lookout', ...P([966, 860]), 0), feature('lantern_post', ...P([1010, 470]), 0),
-        feature('boulder', ...P([570, 588]), 0, { radius: 60, height: 172 }), feature('boulder', ...P([524, 612]), 0, { radius: 34, height: 104 }),
-        feature('boulder', ...P([818, 646]), 0, { radius: 54, height: 86 }), feature('boulder', ...P([658, 700]), 0, { radius: 30 }),
-        feature('boulder', ...P([498, 662]), 0, { radius: 26 }), feature('boulder', ...P([834, 556]), 0, { radius: 22 }),
-        feature('boulder', ...P([950, 134]), 0, { radius: 34 }), feature('boulder', ...P([968, 862]), 0, { radius: 26 }),
-        feature('boulder', ...P([252, 620]), 0, { radius: 30 }), feature('boulder', ...P([1116, 632]), 0, { radius: 36 }),
-        span('wood_bridge', 566, 372, 580, 262), span('wood_bridge', 960, 468, 1054, 470),
-        span('wood_bridge', 752, 746, 748, 776), span('pier', 925, 730, 925, 778), span('pier', 931, 812, 931, 860),
-        span('pier', 700, 752, 700, 900, { side: 62 }), span('pier', 952, 626, 1046, 626),
-        span('pier', 520, 176, 448, 180), span('pier', 980, 868, 980, 940),
-        span('pier', 250, 668, 250, 724), span('pier', 1085, 498, 1085, 548),
-        feature('palm_grove', ...P([580, 190]), 0), feature('palm_grove', ...P([965, 875]), 0),
-        feature('palm_grove', ...P([600, 420]), 0), feature('palm_grove', ...P([790, 610]), 0),
-        feature('lantern_post', ...P([700, 780]), 0),
+        // buildings (drawn 2.5x for outposts): the big red-roofed tavern at the heart, granite behind
+        feature('tavern', ...P([682, 590]), 0), feature('shipwright', ...P([880, 532]), -0.5),
+        feature('trading_post', ...P([858, 580]), 0.5), feature('trading_post', ...P([812, 632]), 0.2, { small: true }),
+        feature('trading_post', ...P([845, 415]), -0.4, { small: true }), feature('trading_post', ...P([603, 130]), 0, { small: true }),
+        feature('lookout', ...P([930, 325]), 0),
+        // tall vertical dome monoliths: the granite mass beside the tavern, the horn rock, the SE bluff, the NE cluster
+        granite(548, 592, 74, 165), granite(598, 545, 50, 150), granite(520, 640, 40, 142), granite(574, 640, 34, 130),
+        granite(885, 352, 30, 96), granite(1010, 880, 48, 100), granite(985, 905, 28, 62), granite(960, 120, 32, 90), granite(935, 150, 22, 60),
+        // shore-to-shore plank bridges: long N-S link to the NW islet, split segments out to the SE islet
+        span('wood_bridge', 566, 292, 556, 430),
+        span('wood_bridge', 735, 744, 800, 792), span('wood_bridge', 872, 822, 928, 858),
+        // piers: east pier with its southern spur, long south pier with a west side-platform, islet stubs
+        span('pier', 950, 437, 1155, 437), span('pier', 1125, 440, 1125, 510),
+        span('pier', 572, 745, 572, 1040, { side: 60, sideAt: 0.9 }),
+        span('pier', 682, 152, 740, 140), span('pier', 1012, 750, 1026, 802),
+        // scattered rocks breaking the surface offshore
+        rock(420, 305, 22, 26), rock(410, 350, 7, 8), rock(448, 358, 6, 6), rock(630, 328, 7, 8), rock(500, 160, 8, 8), rock(653, 45, 6, 6),
+        rock(1065, 617, 10, 12), rock(880, 765, 6, 8), rock(925, 750, 6, 6), rock(755, 855, 9, 12), rock(868, 942, 20, 24), rock(1070, 850, 10, 12),
+        rock(525, 510, 14, 14), rock(645, 650, 10, 12), rock(835, 535, 9, 10), rock(930, 520, 9, 12),
+        // palm clusters and dark shade-tree clumps on the lawns
+        feature('palm_grove', ...P([455, 600]), 0), feature('palm_grove', ...P([490, 675]), 0), feature('palm_grove', ...P([700, 450]), 0),
+        feature('palm_grove', ...P([780, 495]), 0), feature('palm_grove', ...P([720, 665]), 0), feature('palm_grove', ...P([780, 690]), 0),
+        feature('palm_grove', ...P([830, 372]), 0), feature('palm_grove', ...P([950, 870]), 0), feature('palm_grove', ...P([565, 150]), 0),
+        feature('tree_grove', ...P([545, 220]), 0, { count: 6, radius: 22 }), feature('tree_grove', ...P([610, 180]), 0, { count: 5, radius: 20 }),
+        feature('tree_grove', ...P([620, 440]), 0, { count: 6, radius: 24 }), feature('tree_grove', ...P([870, 545]), 0, { count: 4, radius: 18 }),
+        feature('tree_grove', ...P([500, 700]), 0, { count: 5, radius: 22 }), feature('tree_grove', ...P([740, 690]), 0, { count: 5, radius: 20 }),
+        feature('tree_grove', ...P([960, 870]), 0, { count: 4, radius: 16 }),
       );
-      rough = 0.25;
+      rough = 0.08;
       break;
     }
     case 'gilded_sands': { // hand-traced from the Gilded Sands chart + aerial: four sand islets round a sheltered lagoon
