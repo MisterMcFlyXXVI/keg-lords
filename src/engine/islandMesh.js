@@ -17,7 +17,7 @@ import {
 const SUNKEN = new Set(['sunken_shrine', 'sunken_treasury']);
 const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-function terrainColor(pal, y, maxH, volcanic, x, z) {
+function terrainColor(pal, y, maxH, volcanic, x, z, profile) {
   if (y < 3) return pal.shallows;
   if (y < 11) return pal.sand;
   // patchy 60-unit colour cells (flat, blocky PS1 look) instead of long random slivers
@@ -25,6 +25,7 @@ function terrainColor(pal, y, maxH, volcanic, x, z) {
   const n = cell - Math.floor(cell);
   const t = y / Math.max(40, maxH);
   if (volcanic) return t > 0.75 ? '#3a2a26' : t > 0.4 ? pal.rock : n < 0.5 ? '#4a3a32' : pal.grass;
+  if (profile === 'tiered' && t > 0.3) return n < 0.5 ? '#9d9a8e' : '#8d8a80'; // bare rock massif
   if (t > 0.78) return pal.rock;
   if (t > 0.42) return n < 0.6 ? pal.foliage : pal.grass;
   return n < 0.15 ? pal.foliage : pal.grass;
@@ -42,6 +43,16 @@ function terrainFor(loc, poly, pal, maxH, sink) {
   for (let x = minX + step * 0.5; x < maxX; x += step) for (let z = minZ + step * 0.5; z < maxZ; z += step) {
     const px = x + (jr() - 0.5) * step * 0.5, pz = z + (jr() - 0.5) * step * 0.5;
     if (pointInPolygon(px, pz, poly)) pts.push([px, pz]);
+  }
+  // peak summits and rings: the jittered grid alone misses them and the mountain flattens out
+  for (const pk of loc.blueprint.peaks) {
+    if (!pointInPolygon(pk.dx, pk.dz, poly)) continue;
+    pts.push([pk.dx, pk.dz]);
+    for (const rk of [0.45, 0.8]) for (let a = 0; a < 6; a++) {
+      const ang = (a / 6) * Math.PI * 2;
+      const x = pk.dx + Math.cos(ang) * pk.radius * rk, z = pk.dz + Math.sin(ang) * pk.radius * rk;
+      if (pointInPolygon(x, z, poly)) pts.push([x, z]);
+    }
   }
   const npts = pts.length;
   const m = Math.max(maxX - minX, maxZ - minZ) * 4;
@@ -108,7 +119,7 @@ function terrainFor(loc, poly, pal, maxH, sink) {
   const cols = new Float32Array(pp.count * 3);
   const tint = new THREE.Color();
   for (let i = 0; i < pp.count; i++) {
-    tint.set(terrainColor(pal, pp.getY(i) + sink, maxH, loc.volcanic, pp.getX(i), pp.getZ(i)));
+    tint.set(terrainColor(pal, pp.getY(i) + sink, maxH, loc.volcanic, pp.getX(i), pp.getZ(i), loc.blueprint.profile));
     cols[i * 3] = tint.r; cols[i * 3 + 1] = tint.g; cols[i * 3 + 2] = tint.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -398,7 +409,11 @@ function featureMesh(loc, f, ctx) {
     }
     case 'boulder': { // rounded granite mass; f.height lifts it into a tall vertical dome monolith
       const r = f.radius || 22, h = f.height || r * 1.35, col = f.color || '#b9b0a0';
-      if (h > r * 2.2) {
+      if (f.spire) { // jagged rock spire: tapered stacks leaning on each other
+        g.add(cone(r, h * 0.56, mat(col), 0, h * 0.28, 0, 6));
+        g.add(cone(r * 0.56, h * 0.46, mat(col), -r * 0.46, h * 0.17, r * 0.24, 5));
+        g.add(cone(r * 0.44, h * 0.36, mat(col), r * 0.5, h * 0.12, -r * 0.26, 5));
+      } else if (h > r * 2.2) {
         g.add(cyl(r * 0.82, r, h * 0.6, mat(col), 0, h * 0.3, 0, 7));
         g.add(cyl(r * 0.7, r * 0.82, h * 0.28, mat(col), 0, h * 0.74, 0, 7));
         g.add(cone(r * 0.7, h * 0.16, mat(col), 0, h * 0.96, 0, 7));
@@ -471,6 +486,15 @@ function featureMesh(loc, f, ctx) {
       for (let i = 0; i < 6; i++) drops.add(box(0.8, 2.4, 0.5, mat('#f4fbff', { transparent: true, opacity: 0.7 }), (i - 2.5) * 2.2, 4 + (i % 3) * 8, 1.6 + (i % 2) * 1.2));
       g.add(sheet, back, pool, drops);
       g.userData.water = { tex, pool, drops };
+      break;
+    }
+    case 'cliff_path': { // stepped trail: plank treads and short posts, tilted to the bank in buildIsland
+      const len = f.length || 90, n = Math.max(6, Math.round(len / 9));
+      for (let i = 0; i < n; i++) {
+        const z = -len / 2 + (i + 0.5) * (len / n);
+        g.add(box(8, 1, len / n + 1.4, mat(i % 2 ? '#a89a7a' : '#8e8266'), 0, 0.5, z));
+        if (i % 3 === 0) for (const x of [-4.2, 4.2]) g.add(box(0.6, 4, 0.6, mat(DWOOD), x, -1, z));
+      }
       break;
     }
     case 'lagoon': break; // carved by heightAt
@@ -572,13 +596,18 @@ export function buildIsland(loc, region, opts = {}) {
     const m = featureMesh(loc, build, { ground: Math.max(0, ground), flameColor: opts.hideout?.flameColor });
     m.position.x += f.dx; m.position.z += f.dz;
     if (span) {
+      // local +Z must point at `to`, so the span ends land on the traced endpoints
+      m.rotation.y = Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]);
+      if (f.type === 'cliff_path') {
+        // a trail lies on the slope: tilt it so the treads meet both ends
+        m.rotation.x = -Math.atan2(span.hb - span.ha, span.length);
+        m.position.y = (span.ha + span.hb) / 2 + 0.4;
+      } else {
       // a deck between two banks follows the higher one; a deck that runs out to open water
       // stays low (a trestle, not a bridge on stilts), so it never rides up a dune
       const bothLand = span.ha > 1 && span.hb > 1;
       const deckTop = (bothLand ? Math.max(span.ha, span.hb) : Math.min(Math.max(span.ha, span.hb), 6)) + 0.8;
       m.position.y = deckTop - 2; // the deck surface is built at local y = 2
-      // local +Z must point at `to`, so the deck ends land on the traced endpoints
-      m.rotation.y = Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]);
       // sloped landing at every bank end that does not meet the deck surface
       for (const [side, hgt] of [[-1, span.ha], [1, span.hb]]) {
         if (hgt < 0.5) continue; // open water: the pilings carry the deck
@@ -590,6 +619,7 @@ export function buildIsland(loc, region, opts = {}) {
         ramp.rotation.x = Math.atan2(drop, run) * side;
         m.add(ramp);
         for (const x of [-4.2, 4.2]) m.add(box(0.9, 6, 0.9, mat(DWOOD), x, ground - 1.5, side * (span.length / 2 + 1)));
+      }
       }
     } else {
       m.position.y += Math.max(0, ground);

@@ -108,6 +108,9 @@ export function heightAt(location, dx, dz) {
     case 'spires':
       h = h < 40 ? h * 0.8 : 40 + (h - 40) * 1.2;
       break;
+    case 'tiered': // steep risers with flat shelves, like the Plunderer's massif
+      if (h > 30) h = 30 + (Math.floor((h - 30) / 70) + 0.75) * 70;
+      break;
     case 'fort_hill':
       if (h > 30) h = 30 + Math.round((h - 30) / 30) * 30;
       break;
