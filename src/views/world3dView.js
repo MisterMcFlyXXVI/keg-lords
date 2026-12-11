@@ -33,6 +33,7 @@ import * as sfx from '../engine/sfx.js';
 import { icon } from '../ui/icons.js';
 import * as combat from '../engine/combatEngine.js';
 import { createCombatLayer } from './combatLayer.js';
+import { chopAt } from '../core/seaState.js';
 import { clamp, lerp, wrapAngle, dist, worldToGrid, CELL } from '../core/mathUtil.js';
 
 const LOAD_RADIUS = 5500;
@@ -61,8 +62,11 @@ function regionAt(x, z) {
 
 /** Sea surface height — shared by ocean mesh, ship bob, flotsam and projectiles. */
 function waveY(x, z, t, rough = 0) {
-  const a = 1 + rough * 2.2;
-  return a * (1.1 * Math.sin(x * 0.011 + t * 1.05) + 0.8 * Math.sin(z * 0.016 - t * 0.85) + 0.45 * Math.sin((x + z) * 0.031 + t * 1.6));
+  const c = chopAt(x, z, t, rough);              // 0 calm shallows .. 1 storm-tossed open ocean
+  const a = (0.4 + c * 0.95) * (1 + rough * 1.1);
+  const swell = 1.1 * Math.sin(x * 0.011 + t * 1.05) + 0.8 * Math.sin(z * 0.016 - t * 0.85) + 0.45 * Math.sin((x + z) * 0.031 + t * 1.6);
+  const chop = 0.55 * Math.sin(x * 0.047 + z * 0.021 + t * 2.3) + 0.4 * Math.sin(z * 0.061 - x * 0.019 - t * 2.9) + 0.25 * Math.sin((x - z) * 0.093 + t * 3.7);
+  return a * swell + c * c * 1.5 * chop;
 }
 
 // ───────────────────────────── Ocean (polar grid, dense near the ship) ─────────────────────────────
@@ -95,15 +99,20 @@ function buildOcean() {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, wu);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying float vH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvH = transformed.y;');
+      .replace('#include <common>', '#include <common>\nattribute float aChop;\nvarying vec3 vWPos;\nvarying float vH;\nvarying float vChop;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvH = transformed.y;\nvChop = aChop;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos;
 varying float vH;
+varying float vChop;
 uniform float uTime, uFoam;
 uniform vec3 uSunView, uSunCol, uSky;
-float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+float wHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float wNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 {
   vec2 w = vWPos.xz;
@@ -120,12 +129,22 @@ float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
   col *= 1.0 + rip * 0.035;
   col = mix(col, uSky, fres * 0.38);
   col += uSunCol * (spec * 1.1 + pow(max(dot(Np, H), 0.0), 14.0) * 0.12);
-  float crest = smoothstep(2.3, 4.2, vH) * (0.4 + 0.6 * wHash(floor(w * 0.18)));
-  col = mix(col, vec3(0.92, 0.97, 1.0), crest * uFoam);
-  float a = mix(opacity * 0.8, min(1.0, opacity + 0.14), fres) + spec * 0.25 + crest * uFoam * 0.2;
+  // white water: breaking crests, streaky spindrift advected along the wind, and a scatter of foam flecks.
+  // All of it scales with local chop (calm in the shallows, heavy in the deep and in storms).
+  float ch = clamp(vChop, 0.0, 1.0);
+  float crest = smoothstep(1.2 + (1.0 - ch) * 3.2, 2.6 + (1.0 - ch) * 3.6, vH);
+  float brk = wNoise(vec2(w.x * 0.22, w.y * 0.45) + vec2(uTime * 0.35, -uTime * 0.2)) * 0.55 + wNoise(w * 0.95 - vec2(uTime * 0.5, uTime * 0.3)) * 0.45;
+  crest *= smoothstep(0.4, 0.78, brk);
+  float streak = smoothstep(0.62, 0.9, wNoise(vec2(w.x * 0.05 + uTime * 0.12, w.y * 0.28 - uTime * 0.2)) * wNoise(w * 0.14 + uTime * 0.18) * 2.1);
+  float fleck = smoothstep(0.7, 0.86, wNoise(w * 1.1 + vec2(uTime * 0.6, uTime * 0.4)) * 0.5 + wNoise(w * 2.7 - vec2(uTime * 0.5, 0.0)) * 0.5) * smoothstep(0.35, 0.9, ch);
+  float foam = clamp(crest * (0.35 + ch * 0.75) + streak * ch * ch * 0.55 + fleck * 0.4, 0.0, 1.0) * clamp(uFoam * 2.4 + ch * 0.35, 0.0, 1.0);
+  col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.88);
+  col *= 1.0 - ch * 0.12 * (1.0 - foam);   // deeper, darker troughs when it is rough
+  float a = mix(opacity * 0.8, min(1.0, opacity + 0.14), fres) + spec * 0.25 + foam * 0.3;
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
 }`);
   };
+  geo.setAttribute('aChop', new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1));
   const ocean = new THREE.Mesh(geo, m);
   ocean.userData.water = wu;
   ocean.userData.base = Float32Array.from(pos);
@@ -973,7 +992,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     const { poses, hostPose: pose } = syncFleet(now);
     lastPose = pose;
     const w = getWeatherSnapshot(pose.x, pose.z, now);
-    const rough = w.stormHere;
+    const rough = typeof window.__kegRough === "number" ? window.__kegRough : w.stormHere; // __kegRough: test override
     const darkK = Math.max(rough * 0.9, nightK);
 
     // slow work (≈ 2 Hz)
@@ -1059,8 +1078,9 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       wu.uSunView.value.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse);
       wu.uSunCol.value.copy(cur.sun); wu.uSky.value.copy(cur.horizon); wu.uFoam.value = 0.22 + rough * 0.6; }
     const op = ocean.geometry.attributes.position, base = ocean.userData.base;
-    for (let i = 0; i < op.count; i++) { const bx = base[i * 3], bz = base[i * 3 + 2]; op.array[i * 3 + 1] = waveY(ox + bx, oz + bz, t, rough); }
-    op.needsUpdate = true;
+    const ac = ocean.geometry.attributes.aChop;
+    for (let i = 0; i < op.count; i++) { const bx = base[i * 3], bz = base[i * 3 + 2]; op.array[i * 3 + 1] = waveY(ox + bx, oz + bz, t, rough); ac.array[i] = chopAt(ox + bx, oz + bz, t, rough); }
+    op.needsUpdate = true; ac.needsUpdate = true;
     ocean.geometry.computeVertexNormals();
 
     // islands animate

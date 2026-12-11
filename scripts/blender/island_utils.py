@@ -164,7 +164,7 @@ def massif_shader(h, nz, x, z, rnd, warm=False, ice=False):
         return shade(mix(PAL['snow'], PAL['snow_shade'], noise2(x, z, 7, 0.08)), 0.92 + 0.12 * rnd)
     if warm:   # tan / honey sandstone massif
         band = mix([PAL['sandstone'], PAL['sandstone_dark'], PAL['sandstone_pale']][int(h // 7) % 3], PAL['cliff_grey'], 0.25)
-    if nz < 0.62:
+    if nz < 0.76:
         c = shade(band, 0.5 + 0.22 * rnd + min(h, 220) / 220 * 0.2)
         c = mix(c, PAL['ochre_dark'], max(0.0, noise2(x, z, 5, 0.14) - 0.62) * 1.3)
         return mix(c, PAL['moss'], 0.2) if h < 55 else c
@@ -271,6 +271,8 @@ class Landmass:
         self.ridges = self._ridges(data, unified)
         self.nets = [(p, [(p[i], p[(i + 1) % len(p)]) for i in range(len(p))]) for p in self.polys]
         self.profile = data.get('profile')
+        self.pads = []   # (x, z, flat radius, blend length, height): graded platforms for big seated buildings (fort keeps)
+        self._ridge_top = max([max(r['h']) for r in self.ridges if not r.get('soft')] or [1.0])
 
     @staticmethod
     def _ridges(data, unified):
@@ -289,6 +291,7 @@ class Landmass:
         """Height of the ridge massif at (x, z): max over ridge splines of a steep-flanked crest, ridged-noise jag,
         then quantised into stratified terraces (flat ledges joined by steep risers)."""
         best, soft = 0.0, 0.0
+        ang, uu = 0.0, 0.0
         for r in self.ridges:
             pts, hs, ws = r['pts'], r['h'], r['w']
             bd, bt = 1e9, 0.0
@@ -306,23 +309,45 @@ class Landmass:
             i1 = min(i0 + 1, len(pts) - 1)
             f = bt - i0
             hh, ww = hs[i0] + (hs[i1] - hs[i0]) * f, ws[i0] + (ws[i1] - ws[i0]) * f
+            ww = max(ww, hh * 0.8)   # never steeper than ~45 degrees on average: no sheer prisms
             u = bd / ww
             if u >= 1.0:
                 continue
             if r.get('soft'):   # rolling grassy rise: smooth, no terraces or crags
                 soft = max(soft, hh * (1.0 - u * u) ** 1.3)
             else:
-                best = max(best, hh * (1.0 - u * u))
+                prof = 0.38 * (1.0 - u) ** 1.7 + 0.62 * (1.0 - u * u) ** 1.3   # foot skirt + steeper crest
+                if hh * prof > best:
+                    best = hh * prof
+                    uu = u
+                    if len(pts) == 1:
+                        px, pz = pts[0]
+                    else:
+                        px, pz = pts[i0][0] + (pts[i1][0] - pts[i0][0]) * f, pts[i0][1] + (pts[i1][1] - pts[i0][1]) * f
+                    ang = math.atan2(z - pz, x - px)
         if best < 5.0:
             return soft
-        rn = 1.0 - abs(2.0 * noise2(x, z, 3, 0.035) - 1.0)           # ridged noise: sharp crests and gullies
-        best *= 0.9 + 0.2 * rn
-        S = self.TERRACE_STEP
-        q = math.floor(best / S)
-        fr = best / S - q
-        sm = max(0.0, min(1.0, (fr - 0.55) / 0.45))
+        # believable mountain: a flank that is gentle at the foot and steeper toward the crest, gullies cut into the
+        # flanks (ridged noise, stronger higher up), shoulders and benches whose heights wander, no sheer prisms
+        wx = x + (noise2(x, z, 17, 0.012) - 0.5) * 38.0
+        wz = z + (noise2(x, z, 23, 0.012) - 0.5) * 38.0
+        rn = 1.0 - abs(2.0 * noise2(wx, wz, 3, 0.03) - 1.0)
+        rn2 = 1.0 - abs(2.0 * noise2(wx, wz, 5, 0.085) - 1.0)
+        top = max(1.0, self._ridge_top)
+        k = min(1.0, best / top)
+        gully = (0.45 * (rn - 0.5) + 0.2 * (rn2 - 0.5)) * (0.25 + 0.75 * k)
+        # radial spurs and gullies: buttresses run down the flanks from the crest, so no side looks like another
+        nrib = 3 + int(_hash01(self.ridges[0]['pts'][0][0], self.ridges[0]['pts'][0][1], 9) * 3)
+        rib = abs(math.sin(ang * nrib * 0.5 + 6.0 * noise2(wx, wz, 41, 0.008) + 4.0 * noise2(wx, wz, 43, 0.02)))
+        spur = (rib - 0.45) * 0.55 * min(1.0, uu * 2.2) * (1.0 - 0.6 * uu)
+        best *= 1.0 + gully + spur
+        S = 20.0 + 10.0 * noise2(wx, wz, 29, 0.01)            # bench spacing drifts across the mountain
+        b2 = best + 7.0 * (noise2(wx, wz, 31, 0.02) - 0.5)
+        q = math.floor(b2 / S)
+        fr = b2 / S - q
+        sm = max(0.0, min(1.0, (fr - 0.35) / 0.65))
         terr = (q + sm * sm * (3 - 2 * sm)) * S
-        return max(soft, best * 0.15 + terr * 0.85)
+        return max(soft, best * 0.72 + terr * 0.28)
 
     @staticmethod
     def _pip(x, z, poly):
@@ -375,14 +400,25 @@ class Landmass:
     BEACH_END = 38.0
 
     def height(self, x, z):
+        h = self._height_raw(x, z)
+        for (px, pz, rf, rb, ph) in self.pads:
+            d = math.hypot(x - px, z - pz)
+            if d < rf + rb and h >= 0:
+                w = 1.0 - max(0.0, (d - rf) / rb)
+                w = w * w * (3 - 2 * w)
+                h = h * (1 - w) + ph * w
+        return h
+
+    def _height_raw(self, x, z):
         idx = self.which(x, z)
         if idx < 0:
             return -1.0
         d = self.dist(x, z, idx)
         h0 = self.base_height(x, z)
         if self.ridges:   # rock rises from the waterline over ~5 units: sea cliffs, not a beach apron
-            k = max(0.0, min(1.0, (d - 0.5) / 5.0))
-            return max(self.terrace(d, h0), self.rock(x, z) * k * k * (3 - 2 * k))
+            rk = self.rock(x, z)
+            k = max(0.0, min(1.0, (d - 0.5) / (10.0 + 0.55 * rk)))   # taller rock gets a longer foot: no sea walls
+            return max(self.terrace(d, h0), rk * k * k * (3 - 2 * k))
         return self.terrace(d, h0)
 
     @classmethod
@@ -1439,6 +1475,10 @@ class IslandBuild:
         self.rock_step = rock_step
         self.data = json.loads((DATA / f'island_{slug}.json').read_text())
         self.lm = Landmass(self.data, unified)
+        for f in self.data['features']:
+            if f['type'] == 'fort_keep':
+                r = (f.get('radius', 46.0) + 8) * 1.45
+                self.lm.pads.append((f['dx'], f['dz'], r, 50.0, max(self.lm._height_raw(f['dx'], f['dz']) - 4.0, 8.0)))
         self.rock_bd = None
         self.deck_top, self.deck_w = 3.4, 10.4
         self.slips, self.deco = [], []
@@ -1560,8 +1600,8 @@ class IslandBuild:
             if f['type'] != 'boulder':
                 continue
             x, z, r, h = f['dx'], f['dz'], f['radius'], f['height']
-            g = lm.height(x, z)
-            base = (g if g > 0 else 0) - 3.5
+            g = min([lm.height(x + math.cos(a) * r * 1.15, z + math.sin(a) * r * 1.15) for a in (0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6)] + [lm.height(x, z)])
+            base = (g if g > 0 else 0) - 5.0
             if self.unified:   # mountains live in the terrain; boulders are single faceted crags
                 if h >= 80 and lm.ridges and not self.data.get('ridges'):
                     continue  # auto-derived ridge source: already sculpted into the terrain
@@ -1574,7 +1614,7 @@ class IslandBuild:
                 for j, (ang, sc) in enumerate(((0.9, 0.56), (3.9, 0.46))):
                     sx, sz = x + math.cos(ang) * r * 0.78, z + math.sin(ang) * r * 0.78
                     sg = lm.height(sx, sz)
-                    monolith(bd, sx, sz, (sg if sg > 0 else 0) - 3.5, r * sc, h * (0.55 + 0.1 * j) + 3.5, seed=900 + k * 3 + j, sides=8, shader=shader)
+                    monolith(bd, sx, sz, (sg if sg > 0 else 0) - 5.0, r * sc, h * (0.55 + 0.1 * j) + 3.5, seed=900 + k * 3 + j, sides=8, shader=shader)
         return bd
 
     # ---- piers and bridges
