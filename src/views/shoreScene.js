@@ -389,10 +389,12 @@ export function createShoreScene({ canvas, loc, kind, marks = [], ship = null, s
     else if (biome === 'jungle') { inland(P('canopy'), 9, 14, 30); inland(P('monstera'), 9, 8, 16); inland(P('fern'), 10, 7, 18); inland(P('mushrooms'), 6, 9, 10); life.plant('ruin', 30, -70); strand(P('palm'), 3, -45); }
     else if (biome === 'wilds') { inland(P('driftwood'), 8); inland(P('bramble'), 9, 8, 18); inland(P('crag'), 5, 14, 26); strand(P('oats'), 10); inland(P('oats'), 8, 7, 14); life.plant('murk', shoreX(-30) + 4, -30); }
     else if (biome === 'ash') { inland(P('obsidian'), 7, 14, 26); inland(P('embers'), 8, 7, 18); inland(P('fumarole'), 3, 12, 20); strand(P('ashdrift'), 6); inland(P('fissure'), 4, 7, 16); }
+    else if (biome === 'frost') { inland(P('frostpine'), 9, 14, 28); inland(P('icecrystal'), 6, 8, 18); inland(P('snowdrift'), 6, 7, 20); strand(P('snowdrift'), 6); inland(P('frostberry'), 4, 8, 14); }
     if (!fort) {
       for (let i = 0; i < 4; i++) { const z = -8 - i * 7 - rnd() * 4; life.critter('crab', 'red', shoreX(z) + 1.4, z, { roam: 5, tangent: { x: 0, z: 1 } }); }
       life.snakeOnRock(5.6, -14);
-      if (biome !== 'ash') {
+      if (biome === 'frost') { for (let i = 0; i < 4; i++) life.critter('penguin', 'emperor', shoreX(-16 - i * 9) + 3, -16 - i * 9, { roam: 5 }); life.critter('seal', 'grey', shoreX(-30) + 2.5, -30, { roam: 2 }); }
+      if (biome !== 'ash' && biome !== 'frost') {
         for (let i = 0; i < 3; i++) life.critter('chicken', rnd() < 0.08 ? 'gold' : i % 2 ? 'speckled' : 'white', 14 + rnd() * 8, -22 - rnd() * 20, { roam: 6 });
         life.critter('pig', rnd() < 0.3 ? 'boar' : rnd() < 0.5 ? 'spotted' : 'pink', 22 + rnd() * 6, -40 - rnd() * 12, { roam: 8 });
         if (biome === 'tropic' || biome === 'jungle') life.flock(['scarlet', 'bluegold', 'green'][Math.floor(rnd() * 3)], 3, 0, -60, 34, 26);

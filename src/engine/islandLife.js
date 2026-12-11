@@ -32,7 +32,7 @@ const TAU = Math.PI * 2;
 export const LIFE_TIME = { value: 0 };
 export const tickLife = (t) => { LIFE_TIME.value = t; };
 
-const BIOMES = { jadewater_shallows: 'tropic', mossback_isles: 'jungle', ochre_wilds: 'wilds', cinder_reach: 'ash', rimeglass_reach: 'ash' };
+const BIOMES = { jadewater_shallows: 'tropic', mossback_isles: 'jungle', ochre_wilds: 'wilds', cinder_reach: 'ash', rimeglass_reach: 'frost' };
 export const biomeOf = (loc) => (loc.volcanic ? 'ash' : BIOMES[loc.region] || 'tropic');
 
 // ───────────────────────────── merged, swaying batches ─────────────────────────────
@@ -172,6 +172,59 @@ const PLANTS = {
     L.B.add(GEO.disc7, '#49e0d6', xf(x, y + 0.15 * s, z, 0, r(), 0, 3.4 * s, 0.2 * s, 3.4 * s), 0, 0, 1, 0.02);
     for (let i = 0; i < 2; i++) L.B.add(GEO.cone5, '#ff7a3a', xf(x + (r() - 0.5) * 3 * s, y + 0.3 * s, z + (r() - 0.5) * 3 * s, 0, r(), 0, 0.6 * s, 0.1 * s, 0.6 * s));
   },
+  bamboo(L, x, y, z, s, r) { // a clump of tall jointed canes
+    const n = 5 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const h = (9 + r() * 7) * s, a = r() * TAU, d = r() * 1.6 * s, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d, lean = (r() - 0.5) * 0.18;
+      L.B.add(GEO.cyl5, i % 2 ? '#8fb83a' : '#a8c84a', xf(bx, y + h / 2, bz, lean, 0, lean, 0.22 * s, h, 0.22 * s), 0.8 * s, y, h);
+      for (let k = 1; k < 4; k++) L.B.add(GEO.cyl5, '#5f7f24', xf(bx, y + (h * k) / 4, bz, lean, 0, lean, 0.3 * s, 0.18 * s, 0.3 * s), 0.8 * s, y, h);
+      L.B.add(GEO.cone3, '#4f9a3a', xf(bx, y + h, bz, Math.PI, 0, 0, 1.3 * s, 2.2 * s, 0.2 * s), 0.8 * s, y, h);
+    }
+  },
+  flowers(L, x, y, z, s, r) { // a meadow patch in one bright colour family
+    const fam = pick(r, [['#ff5a7a', '#ff9ab0'], ['#ffd34a', '#fff08a'], ['#8a6aff', '#c0a8ff'], ['#ff8a3a', '#ffc27a'], ['#ffffff', '#ffeef4']]);
+    for (let i = 0; i < 11; i++) {
+      const a = r() * TAU, d = Math.sqrt(r()) * 4.2 * s, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d;
+      L.B.add(GEO.box, '#3f8a3a', xf(fx, y + 0.6 * s, fz, 0, 0, 0, 0.12 * s, 1.2 * s, 0.12 * s), 0.5 * s, y, 1.6 * s);
+      L.B.add(GEO.cone5, fam[i % 2], xf(fx, y + 1.35 * s, fz, Math.PI, 0, 0, 0.55 * s, 0.4 * s, 0.55 * s), 0.5 * s, y, 1.6 * s, 0.02);
+    }
+  },
+  agave(L, x, y, z, s, r) { // spiky blue-green rosette with a flower stalk
+    for (let i = 0; i < 9; i++) {
+      const a = xf(x, y + 0.3 * s, z, 0, (i / 9) * TAU, 0), b = xf(0, 0, 0, 0.55 + (i % 3) * 0.3, 0, 0, 1, 1, 1, a);
+      L.B.add(GEO.cone3, i % 2 ? '#5f8f7a' : '#7aa88f', xf(0, 1.4 * s, 0, 0, 0, 0, 0.5 * s, 2.8 * s, 0.14 * s, b), 0.2 * s, y, 3 * s);
+    }
+    if (r() < 0.5) L.B.add(GEO.cyl5, '#b89a5a', xf(x, y + 3 * s, z, 0, 0, 0, 0.18 * s, 6 * s, 0.18 * s), 0.3 * s, y, 6 * s);
+  },
+  reeds(L, x, y, z, s, r) { // tall pale grass tufts
+    for (let i = 0; i < 9; i++) {
+      const a = r() * TAU, d = r() * 2.4 * s, h = (3 + r() * 2.5) * s;
+      L.B.add(GEO.cone3, i % 2 ? '#b8b25a' : '#cfc66a', xf(x + Math.cos(a) * d, y + h / 2, z + Math.sin(a) * d, (r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3, 0.3 * s, h, 0.12 * s), 0.9 * s, y, h);
+    }
+  },
+  frostpine(L, x, y, z, s, r) { // snow-dusted spruce
+    const h = (9 + r() * 6) * s;
+    L.B.add(GEO.cyl5, '#4a3a2a', xf(x, y + h * 0.2, z, 0, 0, 0, 0.5 * s, h * 0.4, 0.5 * s), 0.2 * s, y, h);
+    for (let i = 0; i < 4; i++) {
+      const w = (4.2 - i * 0.9) * s, hy = y + h * (0.25 + i * 0.2);
+      L.B.add(GEO.cone5, '#2f5a4a', xf(x, hy + 1.3 * s, z, 0, r(), 0, w, 3.2 * s, w), 0.3 * s, y, h);
+      L.B.add(GEO.cone5, '#eef6fb', xf(x, hy + 1.9 * s, z, 0, r(), 0, w * 0.72, 1.8 * s, w * 0.72), 0.3 * s, y, h);
+    }
+  },
+  icecrystal(L, x, y, z, s, r) { // a cluster of translucent-looking blue spikes
+    const n = 3 + Math.floor(r() * 3);
+    for (let i = 0; i < n; i++) {
+      const a = r() * TAU, d = r() * 1.6 * s, h = (3 + r() * 5) * s;
+      L.G.add(GEO.cone5, i % 2 ? '#bfeaff' : '#8fd6f5', xf(x + Math.cos(a) * d, y + h / 2, z + Math.sin(a) * d, (r() - 0.5) * 0.5, r(), (r() - 0.5) * 0.5, 0.75 * s, h, 0.75 * s));
+    }
+  },
+  snowdrift(L, x, y, z, s, r) {
+    for (let i = 0; i < 3; i++) L.B.add(GEO.ico, '#f2f8fc', xf(x + (r() - 0.5) * 4 * s, y + 0.3 * s, z + (r() - 0.5) * 4 * s, 0, r(), 0, (2.2 + r() * 2) * s, (0.9 + r() * 0.6) * s, (2 + r() * 1.5) * s));
+  },
+  frostberry(L, x, y, z, s, r) { // low bush with blue berries
+    L.B.add(GEO.ico, '#3a6a5a', xf(x, y + 0.8 * s, z, 0, r(), 0, 1.8 * s, 1.1 * s, 1.8 * s), 0.1 * s, y, 2 * s);
+    for (let i = 0; i < 5; i++) L.B.add(GEO.ico, '#4a6ad8', xf(x + (r() - 0.5) * 2.4 * s, y + 1.3 * s + r() * 0.4 * s, z + (r() - 0.5) * 2.4 * s, 0, 0, 0, 0.28 * s));
+  },
   broadleaf(L, x, y, z, s, r) { // round-crowned shade tree: short trunk under two or three dark green blobs
     const h = (7 + r() * 4) * s, sw = 0.35 * s;
     L.B.add(GEO.taper5, '#5a4632', xf(x, y + h / 2, z, 0, r(), 0, 1.1 * s, h, 1.1 * s));
@@ -300,7 +353,24 @@ const FLORA = {
   jungle: { beach: [['palm', 2], ['fern', 3], ['monstera', 3]], inland: [['canopy', 5], ['monstera', 3], ['fern', 2], ['mushrooms', 1.4], ['ruin', 0.25]] },
   wilds: { beach: [['oats', 6], ['driftwood', 2.5], ['bramble', 1.5], ['murk', 0.4]], inland: [['driftwood', 3.5], ['bramble', 3.5], ['crag', 2], ['oats', 1.2]] },
   ash: { beach: [['ashdrift', 5], ['embers', 4], ['fissure', 1]], inland: [['obsidian', 3], ['embers', 3], ['fissure', 2.2], ['fumarole', 1], ['ashdrift', 1.2]] },
+  frost: { beach: [['snowdrift', 4], ['icecrystal', 3], ['reeds', 1.2]], inland: [['frostpine', 4], ['snowdrift', 2.5], ['icecrystal', 2], ['frostberry', 1.6], ['reeds', 0.8]] },
 };
+// Island-flavour extras: each island rolls one or two of these into its mix so no two read the same.
+const EXTRA = {
+  tropic: ['bamboo', 'flowers', 'banana', 'monstera', 'reeds'],
+  jungle: ['bamboo', 'flowers', 'banana', 'hibiscus', 'palm'],
+  wilds: ['agave', 'flowers', 'reeds', 'palm', 'mushrooms'],
+  ash: ['agave', 'reeds', 'mushrooms'],
+  frost: ['flowers', 'agave', 'crag'],
+};
+/** Seeded per-island mix: two staples are boosted, one or two island-specific extras join in. */
+function islandMix(r, biome, zone) {
+  const base = FLORA[biome][zone].map((e) => [e[0], e[1]]);
+  for (let i = 0; i < 2; i++) base[Math.floor(r() * base.length)][1] *= 3.2;
+  const ex = EXTRA[biome] || [];
+  if (zone === 'inland') for (let i = 0; i < 2 && ex.length; i++) { const k = ex[Math.floor(r() * ex.length)]; if (!base.some((e) => e[0] === k)) base.push([k, 2.5 + r() * 2]); }
+  return base;
+}
 function weighted(r, table) {
   let n = r() * table.reduce((a, e) => a + e[1], 0);
   for (const e of table) if ((n -= e[1]) < 0) return e[0];
@@ -584,7 +654,7 @@ function snake(r, s) {
   const tongue = box(0.06 * s, 0.03 * s, 0.4 * s, mat('#d82a2a'), 0, 0.05 * s, -0.8 * s); head.add(tongue);
   return { obj: g, seg, head, tongue, rattle, rear: 0 };
 }
-const BIRDS = { scarlet: ['#d8282a', '#f2c84b', '#2a6ad8'], bluegold: ['#2a6ad8', '#f2c84b', '#2a4aa8'], green: ['#3aa04a', '#d8282a', '#2a7a3a'], gull: ['#f4f4f0', '#f4f4f0', '#9aa0a8'] };
+const BIRDS = { scarlet: ['#d8282a', '#f2c84b', '#2a6ad8'], bluegold: ['#2a6ad8', '#f2c84b', '#2a4aa8'], green: ['#3aa04a', '#d8282a', '#2a7a3a'], gull: ['#f4f4f0', '#f4f4f0', '#9aa0a8'], flamingo: ['#f58aa8', '#f8b4c8', '#2a2226'], bat: ['#2a2226', '#3a3036', '#1a1418'], snowy: ['#f4f8ff', '#dfeaf5', '#9fb4c8'] };
 function bird(variant, s) {
   const [b, belly, wing] = BIRDS[variant];
   const g = new THREE.Group();
@@ -592,7 +662,7 @@ function bird(variant, s) {
     [GEO.ico, b, xf(0, 0, 0, 0, 0, 0, 0.5 * s, 0.45 * s, 1.1 * s)],
     [GEO.ico, belly, xf(0, -0.15 * s, -0.1 * s, 0, 0, 0, 0.4 * s, 0.32 * s, 0.8 * s)],
     [GEO.ico, b, xf(0, 0.25 * s, -1.0 * s, 0, 0, 0, 0.38 * s)],
-    [GEO.cone4, variant === 'gull' ? '#f2b83a' : '#2a2a2a', xf(0, 0.18 * s, -1.45 * s, -Math.PI / 2, 0, 0, 0.14 * s, 0.4 * s, 0.14 * s)],
+    [GEO.cone4, variant === 'gull' || variant === 'snowy' ? '#f2b83a' : '#2a2a2a', xf(0, 0.18 * s, -1.45 * s, -Math.PI / 2, 0, 0, 0.14 * s, 0.4 * s, 0.14 * s)],
     [GEO.box, variant === 'gull' ? '#9aa0a8' : wing, xf(0, 0, 1.6 * s, 0, 0, 0, 0.35 * s, 0.08 * s, variant === 'gull' ? 0.7 * s : 1.8 * s)],
   ]));
   const wings = [-1, 1].map((side) => {
@@ -601,6 +671,78 @@ function bird(variant, s) {
     g.add(w); return w;
   });
   return { obj: g, wings };
+}
+
+
+function turtle(s) {
+  const g = new THREE.Group();
+  const b = merged([
+    [GEO.ico, '#4f7a3a', xf(0, 0.55 * s, 0, 0, 0, 0, 1.0 * s, 0.55 * s, 1.25 * s)],
+    [GEO.ico, '#8a6a3a', xf(0, 0.85 * s, 0, 0, 0, 0, 0.55 * s, 0.3 * s, 0.7 * s)],
+    [GEO.ico, '#9ab04a', xf(0, 0.5 * s, -1.4 * s, 0, 0, 0, 0.38 * s, 0.34 * s, 0.45 * s)],
+  ]);
+  g.add(b);
+  const legs = merged([[-1, -0.6], [1, -0.6], [-1, 0.7], [1, 0.7]].map(([x, z]) => [GEO.box, '#9ab04a', xf(x * 1.05 * s, 0.22 * s, z * s, 0, 0, 0, 0.7 * s, 0.14 * s, 0.4 * s)]));
+  g.add(legs);
+  return { obj: g, body: b, legs, speed: 0.9 * s, hop: 0 };
+}
+function penguin(s) {
+  const g = new THREE.Group();
+  const b = merged([
+    [GEO.ico, '#1e2430', xf(0, 1.3 * s, 0, 0, 0, 0, 0.6 * s, 1.15 * s, 0.5 * s)],
+    [GEO.ico, '#f4f6fa', xf(0, 1.2 * s, -0.22 * s, 0, 0, 0, 0.45 * s, 0.9 * s, 0.34 * s)],
+    [GEO.ico, '#1e2430', xf(0, 2.35 * s, -0.05 * s, 0, 0, 0, 0.4 * s)],
+    [GEO.cone4, '#f2a22a', xf(0, 2.3 * s, -0.5 * s, -Math.PI / 2, 0, 0, 0.1 * s, 0.35 * s, 0.1 * s)],
+    [GEO.box, '#1e2430', xf(-0.62 * s, 1.35 * s, 0, 0, 0, 0.3, 0.1 * s, 0.9 * s, 0.35 * s)], [GEO.box, '#1e2430', xf(0.62 * s, 1.35 * s, 0, 0, 0, -0.3, 0.1 * s, 0.9 * s, 0.35 * s)],
+  ]);
+  g.add(b);
+  const legs = merged([-0.25, 0.25].map((x) => [GEO.box, '#f2a22a', xf(x * s, 0.1 * s, -0.1 * s, 0, 0, 0, 0.3 * s, 0.2 * s, 0.55 * s)]));
+  g.add(legs);
+  return { obj: g, body: b, legs, speed: 1.6 * s, hop: 0.05 * s };
+}
+function seal(s) {
+  const g = new THREE.Group();
+  const b = merged([
+    [GEO.ico, '#8a8f98', xf(0, 0.7 * s, 0, 0, 0, 0, 0.8 * s, 0.7 * s, 2.0 * s)],
+    [GEO.ico, '#a3a8b0', xf(0, 0.55 * s, -0.2 * s, 0, 0, 0, 0.62 * s, 0.45 * s, 1.5 * s)],
+    [GEO.ico, '#8a8f98', xf(0, 1.15 * s, -1.9 * s, 0, 0, 0, 0.5 * s, 0.45 * s, 0.6 * s)],
+    [GEO.ico, '#1a1a1e', xf(0, 1.2 * s, -2.4 * s, 0, 0, 0, 0.14 * s)],
+    [GEO.box, '#6a6f78', xf(-0.55 * s, 0.25 * s, 0.9 * s, 0, 0.5, 0, 0.5 * s, 0.1 * s, 0.7 * s)], [GEO.box, '#6a6f78', xf(0.55 * s, 0.25 * s, 0.9 * s, 0, -0.5, 0, 0.5 * s, 0.1 * s, 0.7 * s)],
+  ]);
+  g.add(b);
+  return { obj: g, body: b, speed: 0.6 * s, hop: 0.03 * s };
+}
+function lizard(s) {
+  const g = new THREE.Group();
+  const b = merged([
+    [GEO.ico, '#c8502a', xf(0, 0.45 * s, 0, 0, 0, 0, 0.45 * s, 0.32 * s, 1.0 * s)],
+    [GEO.ico, '#e8883a', xf(0, 0.5 * s, -1.1 * s, 0, 0, 0, 0.32 * s, 0.28 * s, 0.4 * s)],
+    [GEO.cone3, '#8a2a1a', xf(0, 0.38 * s, 1.5 * s, Math.PI / 2, 0, 0, 0.26 * s, 1.4 * s, 0.14 * s)],
+    [GEO.box, '#ffd24a', xf(0, 0.8 * s, -0.1 * s, 0, 0, 0, 0.12 * s, 0.12 * s, 0.9 * s)],
+  ]);
+  g.add(b);
+  const legs = merged([[-1, -0.5], [1, -0.5], [-1, 0.5], [1, 0.5]].map(([x, z]) => [GEO.box, '#8a2a1a', xf(x * 0.55 * s, 0.18 * s, z * s, 0, 0, 0, 0.5 * s, 0.1 * s, 0.14 * s)]));
+  g.add(legs);
+  return { obj: g, body: b, legs, speed: 3.6 * s, hop: 0.05 * s };
+}
+function dolphin(s) {
+  const g = new THREE.Group();
+  g.add(merged([
+    [GEO.ico, '#6f8fa8', xf(0, 0, 0, 0, 0, 0, 0.75 * s, 0.7 * s, 2.5 * s)],
+    [GEO.ico, '#dfe9ef', xf(0, -0.25 * s, -0.1 * s, 0, 0, 0, 0.55 * s, 0.4 * s, 2.0 * s)],
+    [GEO.cone4, '#6f8fa8', xf(0, 0.2 * s, -2.7 * s, -Math.PI / 2, 0, 0, 0.22 * s, 0.9 * s, 0.22 * s)],
+    [GEO.cone3, '#587890', xf(0, 0.8 * s, 0.3 * s, 0.3, 0, 0, 0.5 * s, 1.0 * s, 0.1 * s)],
+    [GEO.box, '#587890', xf(0, 0, 2.7 * s, 0, 0, 0, 1.6 * s, 0.1 * s, 0.6 * s)],
+  ]));
+  return { obj: g };
+}
+function fishSchool(s, n, col) {
+  const g = new THREE.Group(), fish = [];
+  for (let i = 0; i < n; i++) {
+    const f = merged([[GEO.ico, col[i % col.length], xf(0, 0, 0, 0, 0, 0, 0.35 * s, 0.4 * s, 1.0 * s)], [GEO.cone3, col[i % col.length], xf(0, 0, 0.9 * s, Math.PI / 2, 0, 0, 0.4 * s, 0.5 * s, 0.05 * s)]]);
+    g.add(f); fish.push(f);
+  }
+  return { obj: g, fish };
 }
 
 // ───────────────────────────── glints & wash-ups ─────────────────────────────
@@ -677,8 +819,8 @@ export class Life {
 
   /** Wanderers (pig/chicken/crab) roam around home; crabs walk sideways along `tangent`. */
   critter(kind, variant, x, z, { roam = 20, tangent = null } = {}) {
-    const s = this.s * (kind === 'crab' ? 1.3 : 1.5);
-    const c = kind === 'pig' ? pig(variant, s) : kind === 'chicken' ? chicken(variant, s) : crab(s);
+    const s = this.s * (kind === 'crab' ? 1.3 : kind === 'turtle' || kind === 'lizard' ? 1.4 : kind === 'penguin' || kind === 'seal' ? 1.5 : 1.5);
+    const c = kind === 'pig' ? pig(variant, s) : kind === 'chicken' ? chicken(variant, s) : kind === 'turtle' ? turtle(s) : kind === 'penguin' ? penguin(s) : kind === 'seal' ? seal(s) : kind === 'lizard' ? lizard(s) : crab(s);
     c.kind = kind; c.home = { x, z }; c.roam = roam * this.s; c.tangent = tangent;
     c.from = { x, z, y: this.ground(x, z) }; c.to = { ...c.from }; c.t = 1; c.dur = 1; c.idle = this.rnd() * 3; c.ph = this.rnd() * 6;
     c.obj.position.set(x, c.from.y, z); c.obj.rotation.y = this.rnd() * TAU;
@@ -700,6 +842,19 @@ export class Life {
       b.cx = cx; b.cz = cz; b.r = radius * (0.7 + this.rnd() * 0.5); b.h = height + this.rnd() * 10 * this.s; b.ph = (i / n) * TAU + this.rnd(); b.w = (0.25 + this.rnd() * 0.15) * (this.rnd() < 0.5 ? 1 : -1);
       this.critterGroup.add(b.obj); this.critters.push({ kind: 'bird', ...b });
     }
+  }
+  /** A dolphin pod that leaps and dives in a small patch of sea around (x, z). */
+  dolphins(x, z, n = 2) {
+    for (let i = 0; i < n; i++) {
+      const d = dolphin(this.s * 2.2);
+      const c = { kind: 'dolphin', obj: d.obj, cx: x + (this.rnd() - 0.5) * 30, cz: z + (this.rnd() - 0.5) * 30, ph: this.rnd() * 9, per: 5 + this.rnd() * 3, ang: this.rnd() * TAU, run: (14 + this.rnd() * 8) * this.s };
+      d.obj.visible = false; this.critterGroup.add(d.obj); this.critters.push(c);
+    }
+  }
+  /** A shimmering school of fish circling just under the surface. */
+  fishSchool(x, z, n = 7) {
+    const f = fishSchool(this.s * 1.4, n, pick(this.rnd, [['#ffb23a', '#ff7a3a'], ['#cfe6f2', '#9fc4d8'], ['#ff6a8a', '#ffd0a0'], ['#4ad8c8', '#2aa8d8']]));
+    this.critterGroup.add(f.obj); this.critters.push({ kind: 'fish', obj: f.obj, fish: f.fish, cx: x, cz: z, r: (5 + this.rnd() * 4) * this.s, ph: this.rnd() * TAU, w: 0.5 + this.rnd() * 0.4 });
   }
   /** Finish: build the merged flora meshes and fumarole smoke. */
   finish() {
@@ -750,6 +905,19 @@ export class Life {
       c.obj.position.set(c.cx + Math.cos(a) * c.r, c.h + Math.sin(t * 0.8 + c.ph) * 3 * this.s, c.cz + Math.sin(a) * c.r);
       c.obj.rotation.set(0, -a + (c.w > 0 ? Math.PI : 0), (c.w > 0 ? 1 : -1) * 0.35);
       const fl = Math.sin(t * 9 + c.ph) * 0.6; c.wings[0].rotation.z = fl; c.wings[1].rotation.z = -fl;
+      return;
+    }
+    if (c.kind === 'dolphin') {
+      const u = ((t + c.ph) % c.per) / c.per; // 0..0.3 is the leap, the rest it travels unseen
+      if (u > 0.3) { c.obj.visible = false; if (!c.moved) { c.moved = true; c.ang = this.rnd() * TAU; c.cx += (this.rnd() - 0.5) * 24 * this.s; c.cz += (this.rnd() - 0.5) * 24 * this.s; } return; }
+      c.moved = false; c.obj.visible = true;
+      const k = u / 0.3, dx = Math.cos(c.ang), dz = Math.sin(c.ang);
+      c.obj.position.set(c.cx + dx * (k - 0.5) * c.run, Math.sin(k * Math.PI) * 7 * this.s - 1.2 * this.s, c.cz + dz * (k - 0.5) * c.run);
+      c.obj.rotation.set(0, Math.atan2(-dx, -dz), 0); c.obj.rotateX(-Math.cos(k * Math.PI) * 0.9);
+      return;
+    }
+    if (c.kind === 'fish') {
+      c.fish.forEach((f, i) => { const a = c.ph + t * c.w + i * 0.5, rr = c.r * (0.7 + 0.3 * Math.sin(i * 1.7 + t * 0.4)); f.position.set(c.cx + Math.cos(a) * rr, -0.9 * this.s + Math.sin(t * 2 + i) * 0.25 * this.s, c.cz + Math.sin(a) * rr); f.rotation.y = -a; });
       return;
     }
     if (c.t >= 1) {
@@ -819,13 +987,14 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
   const town = TOWNISH.has(loc.type);
   const fronds = biome === 'jungle' ? ['#2d5c33', '#3a7040'] : [pal.foliage || '#3e8a3e', '#5aa04a'];
 
-  // flora
+  // flora (a seeded mix per island, so neighbours differ)
+  const mix = { beach: islandMix(rnd, biome, 'beach'), inland: islandMix(rnd, biome, 'inland') };
   const count = Math.round((R / 4.5) * (town ? 0.45 : 1));
   for (let i = 0; i < count; i++) {
     const p = spot(4, maxH * 0.78, 0, 6);
     if (!p) continue;
     const zone = p.h < 11 ? 'beach' : 'inland';
-    const kind = weighted(rnd, FLORA[biome][zone]);
+    const kind = weighted(rnd, mix[zone]);
     if (kind === 'palm') PLANTS.palm(life, p.x, p.h, p.z, 0.8 + rnd() * 0.5, rnd, fronds);
     else life.plant(kind, p.x, p.z, 0.8 + rnd() * 0.5);
   }
@@ -894,7 +1063,7 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
   // wildlife (scaled down around towns, lean on volcanic rock)
   if (loc.type !== 'sunken_shrine' && loc.type !== 'sunken_treasury') {
     const n = (k) => Math.max(0, Math.round(k * (town ? 0.4 : 1) * (R / 300)));
-    const pigs = biome === 'ash' ? 0 : n(3), hens = biome === 'ash' ? 0 : n(4);
+    const pigs = biome === 'ash' || biome === 'frost' ? 0 : n(3), hens = biome === 'ash' || biome === 'frost' ? 0 : n(4);
     for (let i = 0; i < pigs; i++) { const p = spot(8, maxH * 0.6, 5); if (p) life.critter('pig', rnd() < 0.2 ? 'boar' : rnd() < 0.45 ? 'spotted' : 'pink', p.x, p.z, { roam: 26 }); }
     for (let i = 0; i < hens; i++) { const p = spot(7, maxH * 0.5, 5); if (p) life.critter('chicken', rnd() < 0.06 ? 'gold' : rnd() < 0.45 ? 'speckled' : 'white', p.x, p.z, { roam: 14 }); }
     for (let i = 0; i < n(biome === 'ash' ? 6 : 5); i++) {
@@ -902,9 +1071,29 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
       const len = Math.hypot(p.x, p.z) || 1;
       life.critter('crab', 'red', p.x, p.z, { roam: 9, tangent: { x: -p.z / len, z: p.x / len } });
     }
-    if (biome !== 'ash' || rnd() < 0.5) for (let i = 0; i < (town ? 0 : 1 + (rnd() < 0.5 ? 1 : 0)); i++) { const p = spot(10, maxH * 0.7, 10); if (p) life.snakeOnRock(p.x, p.z); }
+    if ((biome !== 'ash' && biome !== 'frost') || rnd() < 0.5) for (let i = 0; i < (town ? 0 : 1 + (rnd() < 0.5 ? 1 : 0)); i++) { const p = spot(10, maxH * 0.7, 10); if (p) life.snakeOnRock(p.x, p.z); }
     if (biome === 'tropic' || biome === 'jungle') life.flock(pick(rnd, ['scarlet', 'bluegold', 'green']), town ? 1 : 3, 0, 0, R * 0.55, maxH + 30);
-    life.flock('gull', 2 + (town ? 1 : 0), 0, 0, R * 0.8, maxH + 22);
+    life.flock(biome === 'frost' ? 'snowy' : 'gull', 2 + (town ? 1 : 0), 0, 0, R * 0.8, maxH + 22);
+    // island-flavoured life: each island rolls a different cast
+    const beach = () => spot(4, 8, 4), seaSpot = () => {
+      for (let i = 0; i < 30; i++) { const a = rnd() * TAU, d = R * (1.05 + rnd() * 0.45), x = Math.cos(a) * d, z = Math.sin(a) * d; if (heightAt(loc, x, z) <= 0.2) return { x, z }; }
+      return null;
+    };
+    if (biome === 'tropic' || biome === 'jungle') {
+      for (let i = 0, k = n(2 + Math.floor(rnd() * 2)); i < k; i++) { const p = beach(); if (p) life.critter('turtle', 'green', p.x, p.z, { roam: 8 }); }
+      if (rnd() < 0.5) life.flock('flamingo', 3 + Math.floor(rnd() * 3), 0, 0, R * 0.45, maxH * 0.5 + 18);
+    } else if (biome === 'wilds') {
+      for (let i = 0, k = n(2); i < k; i++) { const p = beach(); if (p) life.critter('turtle', 'green', p.x, p.z, { roam: 8 }); }
+      for (let i = 0, k = n(2); i < k; i++) { const p = spot(8, maxH * 0.5, 5); if (p) life.critter('lizard', 'sand', p.x, p.z, { roam: 14 }); }
+    } else if (biome === 'ash') {
+      for (let i = 0, k = n(4); i < k; i++) { const p = spot(6, maxH * 0.6, 5); if (p) life.critter('lizard', 'ember', p.x, p.z, { roam: 14 }); }
+      life.flock('bat', 4, 0, 0, R * 0.5, maxH + 14);
+    } else if (biome === 'frost') {
+      for (let i = 0, k = n(5); i < k; i++) { const p = beach(); if (p) life.critter('penguin', 'emperor', p.x, p.z, { roam: 10 }); }
+      for (let i = 0, k = n(2); i < k; i++) { const p = beach(); if (p) life.critter('seal', 'grey', p.x, p.z, { roam: 4 }); }
+    }
+    const sa = seaSpot(); if (sa && biome !== 'ash') life.dolphins(sa.x, sa.z, biome === 'frost' ? 1 : 2 + (rnd() < 0.4 ? 1 : 0));
+    for (let i = 0, k = 1 + Math.floor(rnd() * 2); i < k; i++) { const p = seaSpot(); if (p) life.fishSchool(p.x, p.z, 6 + Math.floor(rnd() * 5)); }
   }
 
   // today's glinting wash-up
