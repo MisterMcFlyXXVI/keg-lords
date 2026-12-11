@@ -1268,7 +1268,7 @@
       ],
       "name": "Scupper Cay",
       "slips": [],
-      "triangles": 4221
+      "triangles": 4364
     },
     "o4": {
       "file": "island_o4.glb",
@@ -1421,7 +1421,7 @@
       ],
       "name": "Black Water Ridge",
       "slips": [],
-      "triangles": 6976
+      "triangles": 7119
     },
     "q5": {
       "file": "island_q5.glb",
@@ -1604,7 +1604,7 @@
       ],
       "name": "Smolder Rock",
       "slips": [],
-      "triangles": 3070
+      "triangles": 4129
     },
     "u4": {
       "file": "island_u4.glb",
@@ -1674,7 +1674,7 @@
       ],
       "name": "Brimfire Caldera",
       "slips": [],
-      "triangles": 6134
+      "triangles": 8564
     },
     "w14": {
       "file": "island_w14.glb",
@@ -1706,7 +1706,7 @@
       ],
       "name": "Obsidian Throat",
       "slips": [],
-      "triangles": 7212
+      "triangles": 10931
     },
     "x11": {
       "file": "island_x11.glb",
