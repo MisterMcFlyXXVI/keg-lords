@@ -329,19 +329,20 @@ class Landmass:
             return soft
         # believable mountain: a flank that is gentle at the foot and steeper toward the crest, gullies cut into the
         # flanks (ridged noise, stronger higher up), shoulders and benches whose heights wander, no sheer prisms
-        wx = x + (noise2(x, z, 17, 0.012) - 0.5) * 38.0
-        wz = z + (noise2(x, z, 23, 0.012) - 0.5) * 38.0
+        wx = x + (noise2(x, z, 17, 0.012) - 0.5) * 64.0
+        wz = z + (noise2(x, z, 23, 0.012) - 0.5) * 64.0
         rn = 1.0 - abs(2.0 * noise2(wx, wz, 3, 0.03) - 1.0)
         rn2 = 1.0 - abs(2.0 * noise2(wx, wz, 5, 0.085) - 1.0)
         top = max(1.0, self._ridge_top)
         k = min(1.0, best / top)
-        gully = (0.45 * (rn - 0.5) + 0.2 * (rn2 - 0.5)) * (0.25 + 0.75 * k)
+        gully = (0.6 * (rn - 0.5) + 0.26 * (rn2 - 0.5)) * (0.25 + 0.75 * k) + 0.5 * (noise2(wx, wz, 61, 0.017) - 0.5) * min(1.0, uu * 3.0 + 0.2)   # + lumpy secondary summits
         # radial spurs and gullies: buttresses run down the flanks from the crest, so no side looks like another
         nrib = 3 + int(_hash01(self.ridges[0]['pts'][0][0], self.ridges[0]['pts'][0][1], 9) * 3)
         rib = abs(math.sin(ang * nrib * 0.5 + 6.0 * noise2(wx, wz, 41, 0.008) + 4.0 * noise2(wx, wz, 43, 0.02)))
-        spur = (rib - 0.45) * 0.55 * min(1.0, uu * 2.2) * (1.0 - 0.6 * uu)
-        best *= 1.0 + gully + spur
-        S = 20.0 + 10.0 * noise2(wx, wz, 29, 0.01)            # bench spacing drifts across the mountain
+        spur = (rib - 0.45) * 0.8 * min(1.0, uu * 2.2) * (1.0 - 0.6 * uu)
+        rn3 = 1.0 - abs(2.0 * noise2(x, z, 7, 0.16) - 1.0)    # crag-scale roughness so small peaks are not smooth cones
+        best *= 1.0 + gully + spur + (rn3 - 0.5) * 0.16 * min(1.0, uu * 3.0 + 0.3)
+        S = max(9.0, min(30.0, top * 0.22)) * (0.75 + 0.5 * noise2(wx, wz, 29, 0.01))   # bench spacing scales with the mountain and drifts
         b2 = best + 7.0 * (noise2(wx, wz, 31, 0.02) - 0.5)
         q = math.floor(b2 / S)
         fr = b2 / S - q
@@ -571,7 +572,7 @@ def crag(bd, x, z, base, radius, height, seed, shader=None, sides=9, rings=5):
     def vert(i, j):
         t = i / rings
         a = rot + j / sides * math.tau
-        r = radius * (1.05 - 0.5 * t ** 1.4) * jit[i][j]
+        r = radius * (1.3 - 0.95 * t ** 1.15 + (0.12 if i % 2 else 0.0) * (1 - t)) * jit[i][j]
         hy = base + height * t ** 0.85 + (math.cos(a - cut) * 0.1 * height if i == rings else 0.0)
         return (x + math.cos(a) * r * asp + tilt * radius * t * 1.3, -(z + math.sin(a) * r), hy)
 
@@ -1475,10 +1476,32 @@ class IslandBuild:
         self.rock_step = rock_step
         self.data = json.loads((DATA / f'island_{slug}.json').read_text())
         self.lm = Landmass(self.data, unified)
+        if unified and self.lm.ridges:   # tall boulders that stand on the island are sculpted into the terrain, not stacked prisms
+            for f in self.data['features']:
+                if f['type'] == 'boulder' and f['height'] >= 60 and self.lm.inside(f['dx'], f['dz']):
+                    self.lm.ridges.append(dict(pts=[[f['dx'], f['dz']]], h=[f['height'] * 0.95], w=[max(f['radius'] * 2.6, f['height'] * 0.9)]))
+                    f['_ridged'] = True
+            # lone cones get satellite summits and a saddle, so no island is one smooth pyramid
+            for r_ in list(self.lm.ridges):
+                if len(r_['pts']) == 1 and not r_.get('soft') and r_['h'][0] >= 30 and r_['w'][0] <= 90:
+                    hr = random.Random(int(abs(r_['pts'][0][0]) * 7 + abs(r_['pts'][0][1]) * 13 + 3))
+                    for _ in range(2):
+                        a_ = hr.random() * math.tau
+                        d_ = r_['w'][0] * (0.35 + hr.random() * 0.25)
+                        self.lm.ridges.append(dict(pts=[[r_['pts'][0][0] + math.cos(a_) * d_, r_['pts'][0][1] + math.sin(a_) * d_]], h=[r_['h'][0] * (0.55 + hr.random() * 0.25)], w=[r_['w'][0] * 0.55]))
+            self.lm._ridge_top = max([max(r['h']) for r in self.lm.ridges if not r.get('soft')] or [1.0])
+        PADR = {'tavern': 31, 'shipwright': 31, 'trading_post': 31, 'lookout': 18, 'merchant_stall': 12, 'shrine_gate': 16, 'skull_rock': 22, 'graveyard': 34, 'pirate_camp': 26, 'tribal_village': 38, 'cannon_battery': 26, 'lighthouse_ruin': 14}
         for f in self.data['features']:
+            rr = PADR.get(f['type'])
+            if rr:   # grade a platform under any seated building that would straddle a slope
+                rr *= f.get('size', 1.0)
+                hs_ = [self.lm._height_raw(f['dx'] + math.cos(a) * d, f['dz'] + math.sin(a) * d) for d in (0, rr * 0.5, rr) for a in (0, 1.57, 3.14, 4.71)]
+                if max(hs_) - min(hs_) > 2.5 and self.lm._height_raw(f['dx'], f['dz']) > 2:
+                    self.lm.pads.append((f['dx'], f['dz'], rr * 1.4, 40.0, 0.5 * (sum(hs_) / len(hs_) + max(hs_[:5]))))
             if f['type'] == 'fort_keep':
                 r = (f.get('radius', 46.0) + 8) * 1.45
-                self.lm.pads.append((f['dx'], f['dz'], r, 50.0, max(self.lm._height_raw(f['dx'], f['dz']) - 4.0, 8.0)))
+                ring_ = [self.lm._height_raw(f['dx'] + math.cos(a) * r * 0.55, f['dz'] + math.sin(a) * r * 0.55) for a in (0, 1.57, 3.14, 4.71)]
+                self.lm.pads.append((f['dx'], f['dz'], r, 95.0, max(0.5 * (self.lm._height_raw(f['dx'], f['dz']) + sum(ring_) / 4) - 2.0, 8.0)))
         self.rock_bd = None
         self.deck_top, self.deck_w = 3.4, 10.4
         self.slips, self.deco = [], []
@@ -1598,6 +1621,8 @@ class IslandBuild:
                 f['_top'] = rock_arch(bd, f['dx'], f['dz'], -f.get('heading', 0), f.get('inner', 26.0), f.get('rise', 36.0), f.get('thick', 16.0), seed=40 + k)
                 continue
             if f['type'] != 'boulder':
+                continue
+            if f.get('_ridged'):
                 continue
             x, z, r, h = f['dx'], f['dz'], f['radius'], f['height']
             g = min([lm.height(x + math.cos(a) * r * 1.15, z + math.sin(a) * r * 1.15) for a in (0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6)] + [lm.height(x, z)])

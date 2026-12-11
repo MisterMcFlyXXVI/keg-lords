@@ -25,7 +25,7 @@ def build(slug):
     data = json.loads((iu.DATA / f'island_{slug}.json').read_text())
     cfg = REGION[data['region']]
     last = None
-    for step, plank, piling in ((9, 3.4, 17.0), (11, 4.4, 24.0), (14, 5.0, 30.0), (18, 6.0, 36.0)):
+    for step, plank, piling in ((6, 3.4, 17.0), (8, 3.8, 20.0), (10, 4.4, 24.0), (14, 5.0, 30.0), (18, 6.0, 36.0)):
         try:
             iu.IslandBuild(slug, style=cfg['style'], palms=cfg['palms'], rock=cfg['rock'], decor=True, unified=True, arch=True,
                            rock_step=step, plank_step=plank, piling_step=piling, ao_samples=8).run()
