@@ -55,7 +55,7 @@
       ],
       "name": "Windlass Point",
       "slips": [],
-      "triangles": 7054
+      "triangles": 7197
     },
     "b7": {
       "bakedFeatures": [
@@ -95,7 +95,7 @@
       ],
       "name": "Smuggler's Bay",
       "slips": [],
-      "triangles": 9904
+      "triangles": 10047
     },
     "c11": {
       "bakedFeatures": [
@@ -154,7 +154,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5690
+      "triangles": 5833
     },
     "d10": {
       "bakedFeatures": [
@@ -276,7 +276,7 @@
       ],
       "name": "Tumbledown Cay",
       "slips": [],
-      "triangles": 4183
+      "triangles": 4326
     },
     "e14": {
       "bakedFeatures": [
@@ -297,7 +297,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5659
+      "triangles": 5802
     },
     "e17": {
       "bakedFeatures": [
@@ -338,7 +338,7 @@
       ],
       "name": "Mosswood Isle",
       "slips": [],
-      "triangles": 10427
+      "triangles": 10570
     },
     "f17": {
       "bakedFeatures": [
@@ -457,7 +457,7 @@
       ],
       "name": "Cutlass Canyon",
       "slips": [],
-      "triangles": 11594
+      "triangles": 11737
     },
     "g18": {
       "bakedFeatures": [
@@ -573,7 +573,7 @@
       ],
       "name": "Lantern Key",
       "slips": [],
-      "triangles": 4588
+      "triangles": 4731
     },
     "h15": {
       "bakedFeatures": [
@@ -613,7 +613,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5376
+      "triangles": 5519
     },
     "h19": {
       "bakedFeatures": [
@@ -670,7 +670,7 @@
       ],
       "name": "Old Faithful Isle",
       "slips": [],
-      "triangles": 10940
+      "triangles": 11083
     },
     "h9": {
       "bakedFeatures": [
@@ -689,7 +689,7 @@
       ],
       "name": "Parley Rock",
       "slips": [],
-      "triangles": 3972
+      "triangles": 4115
     },
     "i12": {
       "bakedFeatures": [
@@ -708,7 +708,7 @@
       ],
       "name": "The Reaper's Chalice Hideout",
       "slips": [],
-      "triangles": 6027
+      "triangles": 6170
     },
     "i14": {
       "bakedFeatures": [
@@ -727,7 +727,7 @@
       ],
       "name": "Coconut Cay",
       "slips": [],
-      "triangles": 4012
+      "triangles": 4155
     },
     "i16": {
       "bakedFeatures": [
@@ -746,7 +746,7 @@
       ],
       "name": "Splinter Isle",
       "slips": [],
-      "triangles": 3578
+      "triangles": 3721
     },
     "i20": {
       "bakedFeatures": [
@@ -784,7 +784,7 @@
       ],
       "name": "Grog Isle",
       "slips": [],
-      "triangles": 3245
+      "triangles": 3388
     },
     "i8": {
       "bakedFeatures": [
@@ -805,7 +805,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5247
+      "triangles": 5390
     },
     "j18": {
       "bakedFeatures": [
@@ -925,7 +925,7 @@
       ],
       "name": "Uncharted Islet (K-9)",
       "slips": [],
-      "triangles": 5939
+      "triangles": 6082
     },
     "l14": {
       "bakedFeatures": [
@@ -1043,7 +1043,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4660
+      "triangles": 4803
     },
     "m10": {
       "bakedFeatures": [
@@ -1081,7 +1081,7 @@
       ],
       "name": "Crooked Hollow",
       "slips": [],
-      "triangles": 10711
+      "triangles": 10854
     },
     "m18": {
       "bakedFeatures": [
@@ -1100,7 +1100,7 @@
       ],
       "name": "Bosun's Whistle",
       "slips": [],
-      "triangles": 3586
+      "triangles": 3729
     },
     "m4": {
       "bakedFeatures": [
@@ -1138,7 +1138,7 @@
       ],
       "name": "Daggerfang Ridge",
       "slips": [],
-      "triangles": 6940
+      "triangles": 7083
     },
     "n12": {
       "file": "island_n12.glb",
@@ -1234,7 +1234,7 @@
       ],
       "name": "Dead Man's Thumb",
       "slips": [],
-      "triangles": 3373
+      "triangles": 3516
     },
     "o17": {
       "file": "island_o17.glb",
@@ -1252,7 +1252,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5488
+      "triangles": 5631
     },
     "o3": {
       "file": "island_o3.glb",
@@ -1302,7 +1302,7 @@
       ],
       "name": "Doubloon Cay",
       "slips": [],
-      "triangles": 3918
+      "triangles": 4061
     },
     "p14": {
       "file": "island_p14.glb",
@@ -1334,7 +1334,7 @@
       ],
       "name": "Devil's Thirst",
       "slips": [],
-      "triangles": 11392
+      "triangles": 11535
     },
     "p5": {
       "file": "island_p5.glb",
@@ -1352,7 +1352,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5191
+      "triangles": 5334
     },
     "p7": {
       "file": "island_p7.glb",
@@ -1389,7 +1389,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4251
+      "triangles": 4394
     },
     "q17": {
       "file": "island_q17.glb",
@@ -1405,7 +1405,7 @@
       ],
       "name": "Elder Spires",
       "slips": [],
-      "triangles": 8309
+      "triangles": 8452
     },
     "q3": {
       "file": "island_q3.glb",
@@ -1469,7 +1469,7 @@
       ],
       "name": "Sabre Isle",
       "slips": [],
-      "triangles": 4160
+      "triangles": 4303
     },
     "r8": {
       "file": "island_r8.glb",
@@ -1554,7 +1554,7 @@
       ],
       "name": "Ember Cay",
       "slips": [],
-      "triangles": 5648
+      "triangles": 5791
     },
     "u16": {
       "file": "island_u16.glb",
@@ -1623,7 +1623,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 9147
+      "triangles": 9290
     },
     "v12": {
       "file": "island_v12.glb",
@@ -1639,7 +1639,7 @@
       ],
       "name": "The Sunken Grove",
       "slips": [],
-      "triangles": 9912
+      "triangles": 10055
     },
     "v17": {
       "file": "island_v17.glb",
@@ -1690,7 +1690,7 @@
       ],
       "name": "Old Grumbler Isle",
       "slips": [],
-      "triangles": 9831
+      "triangles": 9974
     },
     "w21": {
       "file": "island_w21.glb",
@@ -1738,7 +1738,7 @@
       ],
       "name": "Sootfall Islet",
       "slips": [],
-      "triangles": 3799
+      "triangles": 3942
     },
     "y12": {
       "file": "island_y12.glb",
@@ -1788,7 +1788,7 @@
       ],
       "name": "Duskfire Isle",
       "slips": [],
-      "triangles": 9956
+      "triangles": 10099
     },
     "y20": {
       "file": "island_y20.glb",
@@ -1822,7 +1822,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4908
+      "triangles": 5051
     },
     "z18": {
       "file": "island_z18.glb",
@@ -1838,7 +1838,7 @@
       ],
       "name": "Sizzling Shoal",
       "slips": [],
-      "triangles": 6118
+      "triangles": 6261
     }
   }
 }
