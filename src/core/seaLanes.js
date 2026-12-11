@@ -18,8 +18,8 @@ function obstaclesFor(loc) {
     return { ring, minX, maxX, minZ, maxZ };
   });
   const circles = (loc.blueprint.features || [])
-    .filter((f) => f.type === 'boulder' && f.radius)
-    .map((f) => ({ x: f.dx, z: f.dz, r: f.radius + ROCK_CLEARANCE }));
+    .filter((f) => (f.type === 'boulder' && f.radius) || f.type === 'stilt_platform')
+    .map((f) => ({ x: f.dx, z: f.dz, r: (f.type === 'stilt_platform' ? Math.max(f.w || 46, f.d || 34) * 0.62 : f.radius) + ROCK_CLEARANCE }));
   o = { polys, circles, reach: (loc.blueprint.radius || 300) * 1.8 + 200 };
   cache.set(loc.id, o);
   return o;

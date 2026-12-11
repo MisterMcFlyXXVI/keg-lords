@@ -1,5 +1,59 @@
 {
   "islands": {
+    "b13": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_b13.glb",
+      "grid": "B-13",
+      "id": "windlass_point",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Windlass Point",
+      "slips": [],
+      "triangles": 3103
+    },
+    "b9": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_b9.glb",
+      "grid": "B-9",
+      "id": "horseshoe_key",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Smuggler's Bay",
+      "slips": [],
+      "triangles": 6058
+    },
+    "c4": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_c4.glb",
+      "grid": "C-4",
+      "id": "saltpine_isle",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Wanderers' Refuge",
+      "slips": [],
+      "triangles": 5138
+    },
     "d10": {
       "bakedFeatures": [
         "palm_grove"
@@ -26,6 +80,42 @@
       ],
       "triangles": 10317
     },
+    "d3": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_d3.glb",
+      "grid": "D-3",
+      "id": "treasury_of_the_coral_king",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Treasury of the Coral King",
+      "slips": [],
+      "triangles": 1534
+    },
+    "f3": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_f3.glb",
+      "grid": "F-3",
+      "id": "gullwing_bay",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Crescent Lagoon",
+      "slips": [],
+      "triangles": 7895
+    },
     "f7": {
       "file": "island_f7.glb",
       "grid": "F-7",
@@ -46,6 +136,78 @@
         "DockSlip_4"
       ],
       "triangles": 10021
+    },
+    "g10": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_g10.glb",
+      "grid": "G-10",
+      "id": "parrots_perch",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Cannonball Cove",
+      "slips": [],
+      "triangles": 6625
+    },
+    "g3": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_g3.glb",
+      "grid": "G-3",
+      "id": "pelican_spit",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Pelican Spit",
+      "slips": [],
+      "triangles": 2009
+    },
+    "g8": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_g8.glb",
+      "grid": "G-8",
+      "id": "biscuit_isle",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Biscuit Isle",
+      "slips": [],
+      "triangles": 2060
+    },
+    "h6": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_h6.glb",
+      "grid": "H-6",
+      "id": "ivory_bluffs",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Old Faithful Isle",
+      "slips": [],
+      "triangles": 6758
     },
     "j18": {
       "bakedFeatures": [
@@ -89,6 +251,42 @@
       ],
       "triangles": 9223
     },
+    "l3": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_l3.glb",
+      "grid": "L-3",
+      "id": "treasury_of_the_wild_tide",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Treasury of the Wild Tide",
+      "slips": [],
+      "triangles": 1536
+    },
+    "m4": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_m4.glb",
+      "grid": "M-4",
+      "id": "rumblecrag",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Marauder's Arch",
+      "slips": [],
+      "triangles": 6679
+    },
     "m8": {
       "bakedFeatures": [
         "palm_grove"
@@ -109,6 +307,21 @@
         "DockSlip_1"
       ],
       "triangles": 9622
+    },
+    "o3": {
+      "file": "island_o3.glb",
+      "grid": "O-3",
+      "id": "scupper_cay",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Scupper Cay",
+      "slips": [],
+      "triangles": 3085
     },
     "u4": {
       "file": "island_u4.glb",

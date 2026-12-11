@@ -2,6 +2,7 @@
 // Run: node scripts/build-world.mjs   (the JSON is committed; this script just makes it reproducible)
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { makeDesigner } from './island-designs.mjs';
 
 const CELL = 1000;
 const N = 26;
@@ -229,6 +230,47 @@ function innerPoint(rnd, R, f = 0.45) { const [x, z] = polar(rnd() * TAU, R * f 
 function feature(type, dx, dz, heading = 0, extra = {}) { return { type, dx: r1(dx), dz: r1(dz), heading: +heading.toFixed(3), ...extra }; }
 function peak(dx, dz, height, radius) { return { dx: r1(dx), dz: r1(dz), height: r1(height), radius: r1(radius) }; }
 
+// Design kind per location (scripts/island-designs.mjs). Everything not listed keeps its hand-traced archetype.
+// Status rule (Pheylan): outposts are the only settled harbours (2 per region, 1 each in Cinder Roar and the Rimeglass Reach),
+// plus forts and seaposts; every other island is wild.
+const DESIGN = {
+  // Jadewater Shallows
+  'F-3': 'horseshoe_lagoon', 'C-4': 'ruin_hill', 'M-4': 'stack_arch', 'H-6': 'cave_dome', 'G-10': 'wreck_cove', 'M-10': 'wreck_cove', 'B-9': 'gorge', 'F-12': 'cave_dome', 'B-13': 'spire_crag',
+  'D-5': 'sandbar_chain', 'G-8': 'atoll', 'D-8': 'stack_arch', 'H-9': 'spire_crag', 'H-11': 'cave_dome', 'G-5': 'horseshoe_lagoon', 'G-3': 'bone_spit', 'I-4': 'twin_bridge', 'D-12': 'wreck_cove', 'C-11': 'atoll',
+  'K-9': 'cave_dome', 'I-12': 'stack_arch', 'L-14': 'seafort',
+  'C-6': 'fort', 'L-6': 'fort', 'I-8': 'fort', 'J-6': 'seafort', 'B-11': 'seafort', 'B-7': 'seapost', 'H-10': 'seapost', 'H-5': 'shrine', 'D-3': 'treasury', 'L-3': 'treasury',
+  // Ochre Wilds
+  'R-8': 'outpost_wide', 'P-7': 'outpost', 'Q-3': 'spire_crag', 'O-11': 'ruin_hill', 'R-12': 'bone_spit', 'V-12': 'gorge',
+  'O-3': 'stack_arch', 'R-5': 'cave_dome', 'N-6': 'sandbar_chain', 'O-9': 'spire_crag', 'S-11': 'wreck_cove', 'X-11': 'ruin_hill', 'Y-13': 'horseshoe_lagoon',
+  'P-5': 'fort', 'P-9': 'fort', 'Z-11': 'fort', 'S-6': 'seafort', 'O-4': 'seapost', 'S-10': 'seapost', 'Y-12': 'seapost', 'Q-5': 'shrine', 'N-12': 'shrine',
+  // Mossback Isles
+  'E-17': 'outpost_tree', 'G-16': 'gorge', 'K-16': 'wreck_cove', 'M-16': 'stack_arch', 'H-19': 'atoll', 'L-20': 'horseshoe_lagoon',
+  'I-14': 'cave_dome', 'K-14': 'sandbar_chain', 'I-16': 'twin_bridge', 'L-17': 'atoll', 'M-18': 'spire_crag', 'I-20': 'bone_spit',
+  'E-14': 'fort', 'H-17': 'fort', 'A-21': 'seafort', 'F-21': 'seafort', 'L-15': 'seapost', 'F-17': 'seapost', 'D-14': 'shrine', 'G-18': 'shrine', 'H-15': 'treasury',
+  // The Cinder Roar
+  'V-17': 'outpost', 'Q-17': 'spire_crag', 'W-14': 'vent_isle', 'Y-16': 'vent_isle', 'P-19': 'stack_arch', 'W-21': 'vent_isle', 'V-23': 'ruin_hill',
+  'U-14': 'vent_isle', 'O-15': 'spire_crag', 'U-16': 'sandbar_chain', 'X-18': 'cave_dome', 'Z-18': 'vent_isle', 'N-19': 'bone_spit', 'Y-20': 'gorge', 'U-21': 'stack_arch',
+  'O-17': 'fort', 'U-20': 'seapost', 'P-14': 'seafort', 'N-20': 'shrine',
+};
+const EXTRA_HOOKS = {
+  tallow_harbor: [
+    { id: 'satellite_count', kind: 'count', at: [0, 0], clue: 'Three islets keep the cove company. Count the palms on the nearest, then the planks of the longest pier, and subtract. That many paces from the sandhorn tip, dig.' },
+    { id: 'hornspit_line', kind: 'align', at: [0, 0], clue: 'Sight from the harbourmaster\'s door over the tip of the sandhorn. The line ends in a hollow on the far islet where a keg was left.' },
+    { id: 'tide_stone', kind: 'secret', at: [0, 0], clue: 'At the lowest tide a flat stone shows beside the longest pier. It is hollow beneath.' },
+  ],
+  port_halyard: [
+    { id: 'four_sands', kind: 'count', at: [0, 0], clue: 'Four sand islets ring the lagoon. The trader marks each with a pole; the highest pole stands over the buried coin.' },
+    { id: 'lagoon_centre', kind: 'dig', at: [0, 0], clue: 'At low tide the lagoon floor is pale in a ring. Dig in the middle of the ring.' },
+    { id: 'dune_line', kind: 'align', at: [0, 0], clue: 'From the top of the biggest dune, the second pier and the westmost palm stand in line. Follow it to the water\'s edge.' },
+  ],
+  brasswick_landing: [
+    { id: 'massif_terraces', kind: 'count', at: [0, 0], clue: 'Count the terraces of the great massif. That many strides north of the sand neck, among the roots of the old palm, dig.' },
+    { id: 'neck_palm', kind: 'dig', at: [0, 0], clue: 'On the sand neck the oldest palm leans toward the dock. What it leans toward is under it.' },
+    { id: 'steps_cave', kind: 'secret', at: [0, 0], clue: 'Follow the trail to the second switchback. A cleft in the rock hides a shelf where the plunderers kept their share.' },
+  ],
+};
+const designer = makeDesigner({ feature, peak, polar, blob });
+
 function blueprintFor(loc, rnd) {
   const [lo, hi] = SIZE[loc.type] || [240, 280];
   let R = lo + rnd() * (hi - lo);
@@ -244,7 +286,15 @@ function blueprintFor(loc, rnd) {
   const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
   const dock = (r = R) => { const [x, z] = polar(dockHeading, r * 0.92); return feature('dock', x, z, dockHeading); };
 
-  switch (loc.archetype) {
+  const dkind = loc.archetype && loc.archetype.startsWith('d:') ? loc.archetype.slice(2) : null;
+  switch (dkind ? '__design' : loc.archetype) {
+    case '__design': {
+      const d = designer(dkind, R, rnd);
+      if (!d) throw new Error(`unknown design kind ${dkind} for ${loc.id}`);
+      R = d.R; coastline = d.coastline; extraIslets = d.extraIslets; reefFlats = d.reefFlats; ridges = d.ridges;
+      peaks.push(...d.peaks); features.push(...d.features); hooks = d.hooks; profile = d.profile; rough = d.rough;
+      break;
+    }
     case 'frostgate': { // original ice-region outpost: a glacier-capped fjord island, harbour deep in the fjord, puzzle landmarks all round
       R = 430;
       coastline = [[-170, -250], [-60, -300], [60, -290], [170, -240], [250, -150], [272, -30], [245, 70], [215, 150], [195, 250], [150, 290], [112, 252], [98, 170],
@@ -503,6 +553,16 @@ function blueprintFor(loc, rnd) {
         feature('palm_grove', ...P([600, 548]), 0), feature('palm_grove', ...P([690, 615]), 0), feature('palm_grove', ...P([760, 635]), 0),
         feature('palm_grove', ...P([870, 600]), 0), feature('palm_grove', ...P([700, 700]), 0),
       );
+      // wild now: no town, piers or beacons. The old tower spire stays as a bare crag; the arched cavern, ribs and stacks remain.
+      for (let i = features.length - 1; i >= 0; i--) if (['tavern', 'shipwright', 'trading_post', 'merchant_stall', 'pier', 'lookout', 'lantern_post', 'dock', 'wood_bridge'].includes(features[i].type)) features.splice(i, 1);
+      {
+        const cv = features.find((f) => f.type === 'cave'), rb = features.find((f) => f.type === 'wreck_ribs');
+        hooks = [
+          cv && { id: 'arched_cavern', kind: 'secret', at: [cv.dx, cv.dz], clue: 'The ridge is hollow. An arched cavern opens at its foot, and the dry shelf inside is the only flat ground for a mile.' },
+          rb && { id: 'ship_ribs', kind: 'dig', at: [rb.dx, rb.dz], clue: 'A ship died on the south-west spit. Count her ribs, then pace that many steps up the beach toward the ridge, and dig.' },
+          { id: 'four_stacks', kind: 'align', at: [0, 0], clue: 'Four sea stacks stand off the ridge. Stand on the spit where two of them hide the others; the chest is under the sand in that line.' },
+        ].filter(Boolean);
+      }
       profile = 'tiered'; rough = 0.2;
       break;
     }
@@ -1013,6 +1073,7 @@ function blueprintFor(loc, rnd) {
       }
     }
   }
+  if (!hooks && EXTRA_HOOKS[loc.id]) hooks = EXTRA_HOOKS[loc.id];
   const bp = { radius: r1(R), coastline, peaks, features };
   if (extraIslets) bp.islets = extraIslets;
   if (reefFlats) bp.reef_flats = reefFlats;
@@ -1034,7 +1095,11 @@ for (const d of DECORATIONS) {
 const locations = [];
 const ids = new Set();
 const cells = new Set();
-for (const [grid, fixedId, name, type, archetype] of TABLE) {
+// Conversions (settled <-> wild) that bring each region to its outpost quota.
+const RETYPE = { 'M-8': { type: 'large_island', name: 'Daggerfang Ridge' }, 'Q-17': { type: 'large_island', name: 'Elder Spires' }, 'P-7': { type: 'outpost' }, 'E-17': { type: 'outpost' } };
+for (const row of TABLE) { const rt = RETYPE[row[0]]; if (rt) { row[3] = rt.type; if (rt.name) row[2] = rt.name; } }
+for (const [grid, fixedId, name, type, archetype0] of TABLE) {
+  const archetype = DESIGN[grid] ? `d:${DESIGN[grid]}` : archetype0;
   const id = fixedId || slug(name);
   if (ids.has(id)) throw new Error(`Duplicate id ${id}`);
   ids.add(id);
@@ -1064,6 +1129,18 @@ for (const [grid, fixedId, name, type, archetype] of TABLE) {
 // Redesigned islands are nudged off their cell centres so the chart layout changes too (kept well inside the cell).
 const MOVES = { 'K-11': [190, -150], 'F-7': [-170, 130], 'D-10': [150, 170], 'J-18': [-130, -170], 'M-8': [210, 110] };
 for (const l of locations) { const m = MOVES[l.grid]; if (m) { l.x += m[0]; l.z += m[1]; } }
+// Every other island drifts off its cell centre too (seeded, up to ~170 units), shrunk until no island edge comes within 60 of another.
+{
+  const rad = (l) => l.blueprint.radius || 300;
+  const gapTo = (l, x, z) => Math.min(...locations.filter((o) => o !== l).map((o) => Math.hypot(o.x - x, o.z - z) - rad(l) - rad(o)));
+  for (const l of locations) {
+    if (MOVES[l.grid]) continue;
+    const r = mulberry32(hashString(`${l.id}:drift`));
+    let dx = (r() - 0.5) * 340, dz = (r() - 0.5) * 340;
+    for (let k = 0; k < 6 && gapTo(l, l.x + dx, l.z + dz) < 60 && gapTo(l, l.x + dx, l.z + dz) < gapTo(l, l.x, l.z); k++) { dx /= 2; dz /= 2; }
+    if (gapTo(l, l.x + dx, l.z + dz) >= Math.min(60, gapTo(l, l.x, l.z))) { l.x += r1(dx); l.z += r1(dz); }
+  }
+}
 locations.sort((a, b) => a.row - b.row || a.col - b.col);
 
 const world = {

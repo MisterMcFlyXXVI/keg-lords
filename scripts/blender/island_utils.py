@@ -60,7 +60,7 @@ PAL = {k: hexc(v) for k, v in dict(
     plank_light='#a68459', roof='#8d3a29', roof_dark='#672a1f', iron='#34383e', whitewash='#d8cfb8',
     shoal='#8de3d0', shoal_deep='#4db5ad', sea='#2e8ba3', lantern='#ffcf7a',
     sandstone='#cdb38a', sandstone_dark='#a98a5a', sandstone_pale='#dfcba1', scrub='#93a257', palm_trunk='#7b5a3a', frond='#4f8a3a', frond_light='#6aa845',
-    snow='#f3f8fb', snow_shade='#cfe0ea', ice='#9fd3e6', ice_deep='#5aa9cc', ice_pale='#d6f0f8', rime='#b9cdd8', frost_rock='#5c6670', slush='#6f8896', bone='#e8dcc0', spring='#6fe0d0').items()}
+    snow='#f3f8fb', snow_shade='#cfe0ea', ice='#9fd3e6', ice_deep='#5aa9cc', ice_pale='#d6f0f8', rime='#b9cdd8', frost_rock='#5c6670', slush='#6f8896', ash_dark='#3a3330', ash_red='#6b3a2a', ash_grey='#6d6762', bone='#e8dcc0', spring='#6fe0d0').items()}
 
 
 def _hash01(x, z, seed=0):
@@ -89,6 +89,20 @@ def ground_shader(h, dshore, nz, x, z, style='lawn'):
             return mix(PAL['slush'], PAL['rime'], dshore / 4)
         c = mix(PAL['snow_shade'], PAL['snow'], 0.45 + (n - 0.5) * 1.2)
         return mix(c, PAL['ice_pale'], max(0.0, noise2(x, z, 6, 0.06) - 0.66) * 2.2)
+    if style == 'ash':    # volcanic: black sand, cinder slopes, grey ash drifts, a few mossy patches far from the surf
+        if nz < 0.72:
+            return mix(PAL['ash_dark'], PAL['ash_red'], noise2(x, z, 9, 0.09))
+        if h < 0.55 or dshore < 4:
+            return mix(hexc('#2a2522'), PAL['ash_dark'], dshore / 4)
+        c = mix(PAL['ash_dark'], PAL['ash_grey'], 0.35 + (n - 0.5) * 1.3)
+        return mix(c, PAL['ash_red'], max(0.0, noise2(x, z, 6, 0.05) - 0.62) * 1.8)
+    if style == 'dry':    # ochre wilds: baked dunes, dry scrub and red-brown rock
+        if nz < 0.72:
+            return mix(PAL['ochre_dark'], PAL['ochre'], noise2(x, z, 9, 0.09) + 0.1)
+        if h < 0.55 or dshore < 4:
+            return mix(PAL['wet_sand'], PAL['foam_sand'], dshore / 4)
+        band = mix(PAL['dry_sand'], PAL['ochre'], 0.4 + 0.5 * math.sin(dshore * 0.07 + noise2(x, z, 5, 0.03) * 4))
+        return mix(band, PAL['scrub'], max(0.0, (n - 0.55) * 1.8) * min(1.0, (dshore - 18) / 40))
     if nz < 0.72:  # steep: bare stratified rock
         return mix(PAL['cliff_grey'], PAL['ochre'], noise2(x, z, 9, 0.09) + 0.1)
     if h < 0.55 or dshore < 4:
@@ -967,6 +981,152 @@ def render_contact_sheet(out_png, centre=(0, 0, 15), extent=560, backdrop=None, 
     tmp.rmdir()
 
 
+# ------------------------------------------------------------------ ruins, forts, platforms, shrines (wild / fort / sea-fort islands)
+def _stone(rnd, k=1.0):
+    return shade(mix(PAL['weathered'], PAL['cliff_grey'], rnd.random()), k * (0.9 + 0.2 * rnd.random()))
+
+
+def stone_ring(bd, x, z, ground_fn, radius, count, seed, columns=False, altar=True):
+    """Ring of standing stones (or fluted columns, some toppled) round a flat altar slab."""
+    rnd = random.Random(seed)
+    for i in range(count):
+        a = i / count * math.tau + rnd.random() * 0.08
+        px, pz = x + math.cos(a) * radius, z + math.sin(a) * radius
+        g = ground_fn(px, pz)
+        fr = Frame(px, pz, g - 0.4, a + rnd.random() * 0.3, 1.0)
+        if rnd.random() < 0.18:   # toppled
+            bd.box(fr, (0, 1.4, 0), (3.2 if columns else 4.0, 2.6, 13), _stone(rnd), 0.06)
+            continue
+        h = (13 + rnd.random() * 8) if columns else (9 + rnd.random() * 9)
+        w = 2.6 if columns else 3.6 + rnd.random() * 1.6
+        bd.box(fr, (0, h / 2, 0), (w, h, w), _stone(rnd), 0.06)
+        if columns:
+            bd.box(fr, (0, h + 0.6, 0), (w * 1.5, 1.2, w * 1.5), _stone(rnd, 1.1), 0.05)
+            bd.box(fr, (0, 0.6, 0), (w * 1.5, 1.2, w * 1.5), _stone(rnd, 0.9), 0.05)
+    if altar:
+        fr = Frame(x, z, ground_fn(x, z) - 0.2, rnd.random() * 3, 1.0)
+        bd.box(fr, (0, 1.0, 0), (11, 2.0, 7), _stone(rnd, 0.9), 0.05)
+        bd.box(fr, (0, 2.3, 0), (8, 0.8, 5), _stone(rnd, 1.1), 0.05)
+
+
+def ruin_wall(bd, a, b, ground_fn, height, seed, thick=3.6):
+    """Broken run of dry-stone wall from a to b: blocks of uneven height with gaps."""
+    rnd = random.Random(seed)
+    ux, uz = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(ux, uz) or 1
+    n = max(2, int(ln / 6.5))
+    th = math.atan2(ux, uz) - math.pi / 2
+    for i in range(n):
+        if rnd.random() < 0.16:
+            continue
+        t = (i + 0.5) / n
+        px, pz = a[0] + ux * t, a[1] + uz * t
+        h = height * (0.35 + 0.65 * rnd.random())
+        fr = Frame(px, pz, ground_fn(px, pz) - 0.5, th, 1.0)
+        bd.box(fr, (0, h / 2, 0), (ln / n + 0.3, h, thick), _stone(rnd), 0.07)
+        if rnd.random() < 0.3:
+            bd.box(fr, (rnd.random() * 2 - 1, h + 0.8, 0), (2.6, 1.6, thick * 0.8), _stone(rnd, 1.1), 0.06)
+
+
+def obelisk(bd, x, z, ground, height=34.0, seed=3):
+    rnd = random.Random(seed)
+    fr = Frame(x, z, ground - 0.4, rnd.random() * 3, 1.0)
+    bd.box(fr, (0, 1.2, 0), (13, 2.4, 13), _stone(rnd, 0.85), 0.04)
+    bd.box(fr, (0, 3.6, 0), (9.5, 2.4, 9.5), _stone(rnd, 0.95), 0.04)
+    y = 4.8
+    for i in range(4):
+        w = 5.4 - i * 0.7
+        bd.box(fr, (0, y + height / 8, 0), (w, height / 4, w), _stone(rnd, 1.0 + 0.04 * i), 0.04)
+        y += height / 4
+    bd.box(fr, (0, y + 1.4, 0), (2.2, 2.8, 2.2), shade(PAL['sandstone_pale'], 1.0), 0.03)
+
+
+def fort_keep(bd, x, z, ground, radius, theta, seed, towers=4, flag=True):
+    """Skeleton fort: crenellated curtain wall round a yard, corner towers, gatehouse facing theta, central keep and a black banner."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, ground, theta, 1.0)
+    pts = []
+    for i in range(towers):
+        a = (i / towers) * math.tau + math.pi / towers
+        pts.append((math.cos(a) * radius, math.sin(a) * radius))
+    for i in range(towers):
+        p, q = pts[i], pts[(i + 1) % towers]
+        mx, mz = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+        ln = math.hypot(q[0] - p[0], q[1] - p[1])
+        ang = math.atan2(q[0] - p[0], q[1] - p[1]) - math.pi / 2
+        gate = i == 0
+        sub = Frame(*fr.xz(mx, mz), ground, theta + ang, 1.0)
+        if not gate:
+            bd.box(sub, (0, 7, 0), (ln, 14, 4), _stone(rnd, 0.8), 0.06)
+            for m in range(int(ln / 7)):
+                bd.box(sub, (-ln / 2 + 4 + m * 7, 15.4, 0), (3.4, 2.4, 4.4), _stone(rnd, 0.95), 0.05)
+        else:
+            for sx in (-1, 1):
+                bd.box(sub, (sx * ln * 0.34, 7, 0), (ln * 0.3, 14, 4), _stone(rnd, 0.8), 0.06)
+            bd.box(sub, (0, 12.5, 0), (ln * 0.4, 3, 4.4), _stone(rnd, 0.9), 0.05)
+    for (px, pz) in pts:
+        tf = Frame(*fr.xz(px, pz), ground, theta, 1.0)
+        bd.box(tf, (0, 11, 0), (10, 22, 10), _stone(rnd, 0.85), 0.06)
+        bd.box(tf, (0, 23, 0), (12, 2, 12), _stone(rnd, 1.0), 0.05)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                bd.box(tf, (sx * 4.6, 25, sz * 4.6), (2.8, 2.6, 2.8), _stone(rnd, 1.05), 0.05)
+        hipped_roof(bd, tf, 7, 7, 24, 7, shade(PAL['roof_dark'], 0.55))
+    kf = Frame(x, z, ground, theta, 1.0)
+    bd.box(kf, (0, 12, 0), (22, 24, 22), _stone(rnd, 0.78), 0.05)
+    bd.box(kf, (0, 25, 0), (25, 2.4, 25), _stone(rnd, 0.95), 0.05)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            bd.box(kf, (sx * 10.2, 27.4, sz * 10.2), (4.4, 3.2, 4.4), _stone(rnd, 1.0), 0.05)
+    bd.box(kf, (0, 7, -11.1), (6, 11, 0.6), PAL['timber_dark'], 0.03)
+    if flag:
+        bd.box(kf, (0, 38, 0), (0.9, 24, 0.9), PAL['timber_dark'], 0.03)
+        bd.box(kf, (4.6, 46, 0), (9, 5.5, 0.4), hexc('#16161a'), 0.03)
+        bd.box(kf, (3.2, 46, 0.3), (2.0, 2.0, 0.2), PAL['bone'], 0.02)
+
+
+def stilt_platform(bd, x, z, w, d, theta, seed, tower=True, battlements=True, deck=3.6, floor=-4.0):
+    """Timber-and-stone platform on pilings standing in the shallows; optional lantern tower and crenellated parapet."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, 0.0, theta, 1.0)
+    bd.box(fr, (0, deck - 0.8, 0), (w, 1.6, d), PAL['plank_light'], 0.05)
+    nx, nz = int(w / 9) + 1, int(d / 9) + 1
+    for ix in range(nx + 1):
+        for iz in range(nz + 1):
+            px, pz = -w / 2 + 2 + ix * ((w - 4) / nx), -d / 2 + 2 + iz * ((d - 4) / nz)
+            bd.box(fr, (px, (deck + floor) / 2 - 0.6, pz), (1.8, deck - floor, 1.8), PAL['timber_dark'], 0.04)
+    if battlements:
+        for sx in (-1, 1):
+            bd.box(fr, (sx * w / 2, deck + 2.2, 0), (1.6, 3.4, d), _stone(rnd, 0.85), 0.05)
+            bd.box(fr, (0, deck + 2.2, sx * d / 2), (w, 3.4, 1.6), _stone(rnd, 0.85), 0.05)
+    if tower:
+        bd.box(fr, (0, deck + 11, 0), (13, 22, 13), _stone(rnd, 0.8), 0.05)
+        bd.box(fr, (0, deck + 23, 0), (16, 2.2, 16), _stone(rnd, 1.0), 0.05)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                bd.box(fr, (sx * 7, deck + 25, sz * 7), (3.2, 3, 3.2), _stone(rnd, 1.0), 0.05)
+        bd.box(fr, (0, deck + 27.5, 0), (3, 5, 3), PAL['lantern'], 0.02)
+        bd.box(fr, (0, deck + 30.4, 0), (4.4, 0.8, 4.4), PAL['iron'], 0.02)
+    for i in range(3):
+        crate(bd, fr, (-w / 2 + 5 + i * 3.6, deck + 0.8, d / 2 - 4), s=2.6)
+
+
+def shrine_gate(bd, x, z, ground, theta, seed, gold=False):
+    """Carved stone doorway with steps, set into a rock face (Frame -z is the way in); glow-lit lintel."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, ground, theta, 1.0)
+    glow = hexc('#e8b83a') if gold else PAL['spring']
+    for i in range(3):
+        bd.box(fr, (0, 0.5 + i * 0.9, -8 + i * 2.4), (16 - i * 1.5, 1.0, 4.6), _stone(rnd, 0.95 + 0.04 * i), 0.04)
+    for sx in (-1, 1):
+        bd.box(fr, (sx * 6.2, 9, 0), (3.4, 18, 4), _stone(rnd, 0.85), 0.04)
+        bd.box(fr, (sx * 6.2, 18.6, 0), (4.4, 1.4, 5), _stone(rnd, 1.05), 0.04)
+    bd.box(fr, (0, 19.6, 0), (17, 3.4, 4.6), _stone(rnd, 0.9), 0.04)
+    bd.box(fr, (0, 22.2, 0), (13, 1.8, 4), _stone(rnd, 1.1), 0.04)
+    bd.box(fr, (0, 9, 1.2), (8.6, 16.4, 1.0), shade(glow, 0.5), 0.03)
+    bd.box(fr, (0, 14.2, -2.4), (5.2, 1.2, 0.5), glow, 0.02)
+
+
 # ================================================================== palms
 def palm(bd, x, z, ground, seed, height=26.0):
     """Low-poly coastal palm: a leaning five-sided banded trunk and a crown of drooping, tapered fronds."""
@@ -1097,7 +1257,7 @@ class IslandBuild:
                 add(p['dx'], p['dz'])
             vo, _, fo, _, _, _ = geometry.delaunay_2d_cdt([Vector((x, z)) for x, z in pts], [(i, (i + 1) % nb) for i in range(nb)], [], 1, 1e-3)
             hs = [lm.height(v.x, v.y) for v in vo]
-            gstyle = 'sand' if self.style == 'sandstone' else ('snow' if self.style == 'snow' else 'lawn')
+            gstyle = 'sand' if self.style == 'sandstone' else (self.style if self.style in ('snow', 'ash', 'dry') else 'lawn')
             for f in fo:
                 P = [(vo[i].x, -vo[i].y, max(hs[i], -0.35)) for i in f]
                 if len(P) < 3:
@@ -1327,6 +1487,26 @@ class IslandBuild:
                 continue
             if t == 'lantern_post' and f.get('beacon'):
                 beacon(bd, f['dx'], f['dz'], min(max(lm.height(f['dx'], f['dz']), -1.6), 0.5) - 1.0, cold=self.style == 'snow')
+                continue
+            gfn = lambda px, pz: max(lm.height(px, pz), 0.0)   # noqa: E731
+            sd = int(abs(f['dx']) * 3 + abs(f['dz']) * 7 + 1)
+            if t == 'stone_ring':
+                stone_ring(bd, f['dx'], f['dz'], gfn, f.get('radius', 36.0), f.get('count', 9), sd, columns=f.get('columns', False))
+                continue
+            if t == 'ruin_wall' and 'from' in f:
+                ruin_wall(bd, f['from'], f['to'], gfn, f.get('height', 12.0), sd)
+                continue
+            if t == 'obelisk':
+                obelisk(bd, f['dx'], f['dz'], gfn(f['dx'], f['dz']), f.get('height', 34.0), sd)
+                continue
+            if t == 'fort_keep':
+                fort_keep(bd, f['dx'], f['dz'], gfn(f['dx'], f['dz']), f.get('radius', 46.0), -f.get('heading', 0), sd, towers=f.get('towers', 4))
+                continue
+            if t == 'stilt_platform':
+                stilt_platform(bd, f['dx'], f['dz'], f.get('w', 46.0), f.get('d', 34.0), -f.get('heading', 0), sd, tower=f.get('tower', True), battlements=f.get('battlements', True))
+                continue
+            if t == 'shrine_gate':
+                shrine_gate(bd, f['dx'], f['dz'], max(gfn(f['dx'], f['dz']), 0.0), -f.get('heading', 0), sd, gold=f.get('gold', False))
                 continue
             if t not in ('tavern', 'shipwright', 'trading_post', 'lookout', 'merchant_stall', 'lantern_post'):
                 continue
