@@ -92,7 +92,12 @@ function lifeMaterial(basic) {
   const m = basic ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLifeTime = LIFE_TIME;
-    sh.vertexShader = `attribute float sway;\nuniform float uLifeTime;\n${sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (basic) { // emissive parts (lava, embers, crystals, eyes) breathe slowly and shimmer, out of phase across the island
+      sh.fragmentShader = `uniform float uLifeTime;\nvarying vec3 vLifeW;\n${sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        gl_FragColor.rgb *= 0.8 + 0.28 * sin(uLifeTime * 2.2 + vLifeW.x * 0.07 + vLifeW.z * 0.05) + 0.08 * sin(uLifeTime * 7.0 + vLifeW.x * 0.3 - vLifeW.z * 0.2);`)}`;
+    }
+    sh.vertexShader = `attribute float sway;\nuniform float uLifeTime;\n${basic ? 'varying vec3 vLifeW;\n' : ''}${sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${basic ? 'vLifeW = (modelMatrix * vec4(position, 1.0)).xyz;' : ''}
       if (sway > 0.0) {
         vec4 wp0 = modelMatrix * vec4(position, 1.0);
         float ph = wp0.x * 0.045 + wp0.z * 0.06;
@@ -225,6 +230,40 @@ const PLANTS = {
     L.B.add(GEO.ico, '#3a6a5a', xf(x, y + 0.8 * s, z, 0, r(), 0, 1.8 * s, 1.1 * s, 1.8 * s), 0.1 * s, y, 2 * s);
     for (let i = 0; i < 5; i++) L.B.add(GEO.ico, '#4a6ad8', xf(x + (r() - 0.5) * 2.4 * s, y + 1.3 * s + r() * 0.4 * s, z + (r() - 0.5) * 2.4 * s, 0, 0, 0, 0.28 * s));
   },
+  basalt(L, x, y, z, s, r) { // a cluster of black hexagonal columns of different heights, some with glowing seams
+    const n = 5 + Math.floor(r() * 5);
+    for (let i = 0; i < n; i++) {
+      const a = r() * TAU, d = Math.sqrt(r()) * 3.6 * s, h = (3 + r() * 9) * s, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      L.B.add(GEO.cyl6, i % 3 ? '#1c1a20' : '#2a262c', xf(px, y + h / 2 - 1 * s, pz, (r() - 0.5) * 0.12, r(), (r() - 0.5) * 0.12, (0.9 + r() * 0.6) * s, h, (0.9 + r() * 0.6) * s));
+      if (r() < 0.3) L.G.add(GEO.box, '#ff6a18', xf(px, y + h * 0.5, pz, 0, 0, 0, 0.14 * s, h * 0.7, 1.9 * s), 0, 0, 1, 0.1);
+    }
+  },
+  charred(L, x, y, z, s, r) { // a burnt, leafless snag
+    const h = (8 + r() * 6) * s, lean = (r() - 0.5) * 0.3, root = xf(x, y, z, 0, r() * TAU, lean);
+    L.B.add(GEO.taper5, '#151215', xf(0, h / 2, 0, 0, 0, 0, 0.9 * s, h, 0.9 * s, root), 0.15 * s, y, h);
+    for (let i = 0; i < 4; i++) {
+      const bl = (3 + r() * 3) * s, bm = xf(0, h * (0.45 + i * 0.13), 0, 0, (i / 4) * TAU + r(), 0.9 + r() * 0.4, 1, 1, 1, root);
+      L.B.add(GEO.taper5, '#1d191c', xf(0, bl / 2, 0, 0, 0, 0, 0.35 * s, bl, 0.35 * s, bm), 0.2 * s, y, h);
+      if (r() < 0.4) L.G.add(GEO.ico, '#ff7a1a', xf(0, bl, 0, 0, 0, 0, 0.3 * s, 0.3 * s, 0.3 * s, bm));
+    }
+  },
+  lavapool(L, x, y, z, s, r) { // a glowing pool ringed in cooled black rock; sparks lift off it
+    const rad = (3.5 + r() * 3) * s;
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; L.B.add(GEO.ico, '#1a171b', xf(x + Math.cos(a) * rad, y + 0.4 * s, z + Math.sin(a) * rad, 0, r(), 0, (1.2 + r()) * s, (0.8 + r() * 0.8) * s, (1.2 + r()) * s)); }
+    L.G.add(GEO.disc7, '#ff5a14', xf(x, y + 0.22 * s, z, 0, r(), 0, rad * 1.02, 0.25 * s, rad * 1.02), 0, 0, 1, 0.1);
+    L.G.add(GEO.disc7, '#ffb02a', xf(x + (r() - 0.5) * rad * 0.3, y + 0.36 * s, z + (r() - 0.5) * rad * 0.3, 0, r(), 0, rad * 0.55, 0.2 * s, rad * 0.55), 0, 0, 1, 0.1);
+    L.sparks.push(new THREE.Vector3(x, y + 0.6 * s, z));
+  },
+  lavarun(L, x, y, z, s, r) { // a short glowing stream that snakes downslope
+    let m = xf(x, y + 0.12 * s, z, 0, r() * TAU, 0);
+    for (let i = 0; i < 8; i++) {
+      const len = (3 + r() * 2) * s, w = (1.4 - i * 0.09) * s;
+      L.G.add(GEO.box, i % 2 ? '#ff5a14' : '#ff8a1e', xf(0, 0, len / 2, 0, 0, 0, w, 0.22 * s, len, m), 0, 0, 1, 0.12);
+      for (const side of [-1, 1]) L.B.add(GEO.box, '#17141a', xf(side * (w / 2 + 0.5 * s), 0.1 * s, len / 2, 0, 0, side * 0.25, 0.9 * s, 0.45 * s, len, m));
+      m = xf(0, 0, len, 0, (r() - 0.5) * 0.9, 0, 1, 1, 1, m);
+    }
+    L.sparks.push(new THREE.Vector3(x, y + 0.6 * s, z));
+  },
   broadleaf(L, x, y, z, s, r) { // round-crowned shade tree: short trunk under two or three dark green blobs
     const h = (7 + r() * 4) * s, sw = 0.35 * s;
     L.B.add(GEO.taper5, '#5a4632', xf(x, y + h / 2, z, 0, r(), 0, 1.1 * s, h, 1.1 * s));
@@ -352,7 +391,7 @@ const FLORA = {
   tropic: { beach: [['palm', 5], ['shells', 3], ['fern', 1], ['tidepool', 0.5]], inland: [['palm', 3], ['banana', 3], ['fern', 2], ['hibiscus', 3]] },
   jungle: { beach: [['palm', 2], ['fern', 3], ['monstera', 3]], inland: [['canopy', 5], ['monstera', 3], ['fern', 2], ['mushrooms', 1.4], ['ruin', 0.25]] },
   wilds: { beach: [['oats', 6], ['driftwood', 2.5], ['bramble', 1.5], ['murk', 0.4]], inland: [['driftwood', 3.5], ['bramble', 3.5], ['crag', 2], ['oats', 1.2]] },
-  ash: { beach: [['ashdrift', 5], ['embers', 4], ['fissure', 1]], inland: [['obsidian', 3], ['embers', 3], ['fissure', 2.2], ['fumarole', 1], ['ashdrift', 1.2]] },
+  ash: { beach: [['ashdrift', 4], ['embers', 3], ['basalt', 3], ['fissure', 1], ['lavapool', 0.6]], inland: [['obsidian', 3.5], ['basalt', 3.5], ['embers', 3], ['charred', 2.2], ['fissure', 2.2], ['lavapool', 1.6], ['lavarun', 1.4], ['fumarole', 1.4], ['ashdrift', 1]] },
   frost: { beach: [['snowdrift', 4], ['icecrystal', 3], ['reeds', 1.2]], inland: [['frostpine', 4], ['snowdrift', 2.5], ['icecrystal', 2], ['frostberry', 1.6], ['reeds', 0.8]] },
 };
 // Island-flavour extras: each island rolls one or two of these into its mix so no two read the same.
@@ -360,7 +399,7 @@ const EXTRA = {
   tropic: ['bamboo', 'flowers', 'banana', 'monstera', 'reeds'],
   jungle: ['bamboo', 'flowers', 'banana', 'hibiscus', 'palm'],
   wilds: ['agave', 'flowers', 'reeds', 'palm', 'mushrooms'],
-  ash: ['agave', 'reeds', 'mushrooms'],
+  ash: ['basalt', 'charred', 'lavapool', 'lavarun', 'obsidian'],
   frost: ['flowers', 'agave', 'crag'],
 };
 /** Seeded per-island mix: two staples are boosted, one or two island-specific extras join in. */
@@ -807,7 +846,7 @@ export function washupMesh(kind, s) {
 export class Life {
   constructor({ scale = 1, ground, rnd, okGround = (h) => h > 3 }) {
     this.s = scale; this.ground = ground; this.rnd = rnd; this.okGround = okGround;
-    this.B = new Batch(); this.G = new Batch(); this.vents = [];
+    this.B = new Batch(); this.G = new Batch(); this.vents = []; this.sparks = [];
     this.group = new THREE.Group(); this.group.name = 'life';
     this.critterGroup = new THREE.Group(); this.group.add(this.critterGroup);
     this.flames = []; this.anims = []; this.critters = []; this.snakes = []; this.glints = [];
@@ -867,6 +906,13 @@ export class Life {
       pts.frustumCulled = false;
       this.smoke = { pts, per }; this.group.add(pts);
     }
+    if (this.sparks.length) { // glowing cinders drifting up off lava
+      const per = 6, n = this.sparks.length * per, arr = new Float32Array(n * 3);
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#ff9a2a', size: 2.6 * this.s, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+      pts.frustumCulled = false;
+      this.cinders = { pts, per }; this.group.add(pts);
+    }
     return this.group;
   }
   /** @param cam  camera position in this group's parent space (null: always animate) */
@@ -880,6 +926,13 @@ export class Life {
       this.vents.forEach((v, i) => { for (let k = 0; k < per; k++) { const ph = (t * 0.25 + k / per) % 1, j = (i * per + k) * 3; a[j] = v.x + Math.sin(k * 3.1 + t * 0.6) * ph * 4 * this.s; a[j + 1] = v.y + ph * 22 * this.s; a[j + 2] = v.z + Math.cos(k * 2.3) * ph * 3 * this.s; } });
       this.smoke.pts.geometry.attributes.position.needsUpdate = true;
     }
+    if (this.cinders) {
+      const a = this.cinders.pts.geometry.attributes.position.array, per = this.cinders.per;
+      this.sparks.forEach((v, i) => { for (let k = 0; k < per; k++) { const ph = (t * 0.32 + k / per + i * 0.37) % 1, j = (i * per + k) * 3; a[j] = v.x + Math.sin(k * 5.1 + t * 0.9 + i) * ph * 5 * this.s; a[j + 1] = v.y + ph * 16 * this.s; a[j + 2] = v.z + Math.cos(k * 3.7 + t * 0.8) * ph * 5 * this.s; } });
+      this.cinders.pts.geometry.attributes.position.needsUpdate = true;
+      this.cinders.pts.material.opacity = 0.75 + 0.2 * Math.sin(t * 5);
+    }
+    if (this.surf) this.surf.material.uniforms.uT.value = t;
     const far = cam && cam.distanceTo(this.group.position) > nearDist;
     this.critterGroup.visible = !far;
     if (far) return;
@@ -953,6 +1006,45 @@ export class Life {
   addFlame(f) { f.userData.ph = this.flames.length * 1.7; this.flames.push(f); }
 }
 
+
+/** Animated surf: foam bands that roll in toward the beach and fade, following the coastline (one cheap ribbon mesh). */
+function surfRibbon(poly, scale = 1) {
+  const n = poly.length, pos = [], edge = [], along = [], idx = [];
+  let acc = 0, area = 0;
+  for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  const sgn = area >= 0 ? 1 : -1;   // outward side of the shore whichever way the polygon winds
+  for (let i = 0; i < n; i++) {
+    const a = poly[(i - 1 + n) % n], b = poly[(i + 1) % n], c = poly[i];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const nx = tz * sgn, nz = -tx * sgn;
+    const nxt = poly[(i + 1) % n]; acc += Math.hypot(nxt[0] - c[0], nxt[1] - c[1]);
+    for (const [off, e] of [[-4, 0], [16, 1]]) { pos.push(c[0] + nx * off * scale, 0.9, c[1] + nz * off * scale); edge.push(e); along.push(acc); }
+  }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = i * 2, b = j * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+  g.setAttribute('aAlong', new THREE.Float32BufferAttribute(along, 1));
+  g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uT: { value: 0 } },
+    vertexShader: 'attribute float aEdge; attribute float aAlong; varying float vE; varying float vA; void main(){ vE = aEdge; vA = aAlong; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uT; varying float vE; varying float vA;
+      void main(){
+        float ph = fract(uT * 0.14 + sin(vA * 0.021) * 0.25 + vA * 0.0016);
+        float band = smoothstep(0.0, 0.18, abs(vE - (1.0 - ph))) ;
+        float line = (1.0 - band) * (1.0 - ph) * smoothstep(0.0, 0.12, vE + 0.001) * (1.0 - smoothstep(0.85, 1.0, vE));
+        float lace = 0.55 + 0.45 * sin(vA * 0.35 + uT * 1.7);
+        float a = clamp(line * (0.55 + 0.45 * lace) + (1.0 - smoothstep(0.0, 0.2, vE)) * 0.35 * (0.6 + 0.4 * sin(uT * 0.9 + vA * 0.05)), 0.0, 0.85);
+        gl_FragColor = vec4(0.95, 0.99, 1.0, a);
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.renderOrder = 3; mesh.frustumCulled = false;
+  return mesh;
+}
+
 // ───────────────────────────── whole-island dressing ─────────────────────────────
 
 const KEEP_CLEAR = { dock: 70, tavern: 55, merchant_stall: 55, shipwright: 55, trading_post: 50, fort_battlement: 95, dark_fortress: 140, arena_arch: 100, sea_spire: 60, sky_bridge: 0, skull_tower: 30, lantern_tower: 30, memorial_statue: 40, chalice_beacon: 40, caldera: 80, lava_flow: 40, giant_skull: 45, giant_ribcage: 80, beached_galleon: 60, cave: 40, smuggler_cave: 40, ruins: 40, lookout: 25, canyon: 90, hollow: 50, stone_arch: 45, sea_arch: 0, collapsed_tower: 40, ruined_battlement: 70, fallen_lantern: 40, geyser: 20, waterfall: 30, graveyard: 50, pirate_camp: 45, tribal_village: 55, skull_rock: 50, lighthouse_ruin: 30, cannon_battery: 40, mast_wreck: 30, stone_ring: 45, fort_keep: 95, stilt_platform: 50, obelisk: 20, shrine_gate: 30, ruin_wall: 20, wreck_hull: 40, whale_ribs: 40 };
@@ -989,7 +1081,13 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
 
   // flora (a seeded mix per island, so neighbours differ)
   const mix = { beach: islandMix(rnd, biome, 'beach'), inland: islandMix(rnd, biome, 'inland') };
-  const count = Math.round((R / 4.5) * (town ? 0.45 : 1));
+  // lushness: some islands are dense forest, some open scrub, so the chart varies a lot island to island
+  const lushRoll = rnd();
+  const lush = biome === 'ash' ? (lushRoll < 0.4 ? 1.8 : 1.1) : biome === 'frost' ? (lushRoll < 0.4 ? 1.7 : 0.8) : lushRoll < 0.34 ? 2.4 : lushRoll < 0.72 ? 1.1 : 0.55;
+  const forest = lush > 2 && (biome === 'tropic' || biome === 'jungle' || biome === 'frost');
+  if (forest) { mix.inland = mix.inland.map((e) => [e[0], e[1] * (['palm', 'broadleaf', 'canopy', 'frostpine'].includes(e[0]) ? 2.5 : 0.7)]); if (biome !== 'frost') mix.inland.push(['broadleaf', 7]); }
+  life.lush = lush;
+  const count = Math.round((R / 4.5) * (town ? 0.45 : 1) * lush);
   for (let i = 0; i < count; i++) {
     const p = spot(4, maxH * 0.78, 0, 6);
     if (!p) continue;
@@ -1095,6 +1193,14 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
     const sa = seaSpot(); if (sa && biome !== 'ash') life.dolphins(sa.x, sa.z, biome === 'frost' ? 1 : 2 + (rnd() < 0.4 ? 1 : 0));
     for (let i = 0, k = 1 + Math.floor(rnd() * 2); i < k; i++) { const p = seaSpot(); if (p) life.fishSchool(p.x, p.z, 6 + Math.floor(rnd() * 5)); }
   }
+
+  // volcanic islands smoke from their summits and run with lava
+  if (biome === 'ash' && !town) {
+    for (let i = 0, k = 1 + Math.floor(rnd() * 2); i < k; i++) { const p = spot(maxH * 0.35, maxH * 0.95, 10, 60); if (p) life.vents.push(new THREE.Vector3(p.x, p.h + 2 * life.s, p.z)); }
+    for (let i = 0, k = Math.round(2 + rnd() * 3); i < k; i++) { const p = spot(10, maxH * 0.7, 12); if (p) life.plant(rnd() < 0.5 ? 'lavarun' : 'lavapool', p.x, p.z, 1.2); }
+  }
+  // surf rolling onto the beaches
+  try { const coast = allCoastlines(loc)[0]; if (coast && coast.length > 5) { life.surf = surfRibbon(coast, 1); life.group.add(life.surf); } } catch (e) { /* no coastline: skip surf */ }
 
   // today's glinting wash-up
   if (washup) {
