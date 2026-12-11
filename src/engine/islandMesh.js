@@ -238,7 +238,8 @@ function dock(len = 70) {
 }
 
 /** Hideout wings driven by hideout_upgrades. */
-function hideoutWings(up, pets, flameColor) {
+export function hideoutWings(up, pets, flameColor, slots = null) {
+  const at = (k, d) => slots?.[k] || d;   // [x, z] per wing: a redesigned island supplies its own slots
   const g = new THREE.Group();
   const L = (k) => up?.[k] || 0;
   // Tavern wing: roof gains storeys and banners per level
@@ -253,7 +254,7 @@ function hideoutWings(up, pets, flameColor) {
     tav.add(box(0.2, 7, 4.5, mat(['#b3261e', '#c9a227', '#2a6a9a', '#3e8a3e', '#6a3a8a'][i % 5]), -20 + i * 10, 26, -15.5));
   }
   for (const x of [-12, 12]) tav.add(box(4, 4, 0.4, glow('#ffcf7a', 0.9), x, 9, -17.3));
-  tav.position.set(-150, 0, 120);
+  tav.position.set(at('tavern', [-150, 120])[0], 0, at('tavern', [-150, 120])[1]);
   g.add(tav);
 
   // Drydock: slipways + cranes
@@ -271,7 +272,7 @@ function hideoutWings(up, pets, flameColor) {
     crane.position.set(-12 + i * 14, 0, -30 + (i % 2) * 40); crane.rotation.y = i * 0.9;
     dd.add(crane);
   }
-  dd.position.set(150, 0, 140);
+  dd.position.set(at('drydock', [150, 140])[0], 0, at('drydock', [150, 140])[1]);
   g.add(dd);
 
   // Arena brazier beacon on the arena arch (size/brightness per beacon level)
@@ -282,7 +283,7 @@ function hideoutWings(up, pets, flameColor) {
   const fire = cone(4 + bl * 1.6, 8 + bl * 4, glow(flameColor || '#ff9a3a', 0.9), 0, 16 + bl * 2, 0, 5);
   bz.add(fire);
   const fl = new THREE.PointLight(flameColor || '#ff9a3a', 2 + bl, 160 + bl * 60, 1.4); fl.position.set(0, 22, 0); bz.add(fl);
-  bz.position.set(0, 64, 40);
+  bz.position.set(at('beacon', [0, 40])[0], 64, at('beacon', [0, 40])[1]);
   bz.userData.fire = fire;
   g.add(bz);
 
@@ -296,7 +297,7 @@ function hideoutWings(up, pets, flameColor) {
     const c = cyl(0.9, 1.2, 9, mat('#2c2a28'), -14 + i * 4, 2, -16, 6); c.rotation.x = Math.PI / 2 - 0.1; ar.add(c);
     ar.add(box(3, 1.4, 6, mat(DWOOD), -14 + i * 4, 0.7, -15));
   }
-  ar.position.set(-110, 0, -170);
+  ar.position.set(at('armory', [-110, -170])[0], 0, at('armory', [-110, -170])[1]);
   g.add(ar);
 
   // Menagerie: perches showing unlocked pets
@@ -319,7 +320,7 @@ function hideoutWings(up, pets, flameColor) {
     me.add(box(20, 1, 20, mat('#6a5a3a'), 0, 0.5, 0));
     for (let i = 0; i < 4; i++) me.add(box(0.6, 6, 0.6, mat(DWOOD), (i % 2 ? 9 : -9), 3, i > 1 ? 9 : -9));
   }
-  me.position.set(130, 0, -150);
+  me.position.set(at('menagerie', [130, -150])[0], 0, at('menagerie', [130, -150])[1]);
   g.add(me);
   return g;
 }
@@ -690,7 +691,7 @@ export function buildIsland(loc, region, opts = {}) {
 
 
   if (loc.type === 'guild_hideout') {
-    const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor);
+    const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor, loc.blueprint.wing_slots);
     wings.children.forEach((w) => { w.position.y += Math.max(0, heightAt(loc, w.position.x, w.position.z)); });
     root.add(wings);
     root.userData.wings = wings;

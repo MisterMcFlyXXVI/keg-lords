@@ -253,7 +253,7 @@ class Landmass:
     def rock(self, x, z):
         """Height of the ridge massif at (x, z): max over ridge splines of a steep-flanked crest, ridged-noise jag,
         then quantised into stratified terraces (flat ledges joined by steep risers)."""
-        best = 0.0
+        best, soft = 0.0, 0.0
         for r in self.ridges:
             pts, hs, ws = r['pts'], r['h'], r['w']
             bd, bt = 1e9, 0.0
@@ -274,9 +274,12 @@ class Landmass:
             u = bd / ww
             if u >= 1.0:
                 continue
-            best = max(best, hh * (1.0 - u * u))
+            if r.get('soft'):   # rolling grassy rise: smooth, no terraces or crags
+                soft = max(soft, hh * (1.0 - u * u) ** 1.3)
+            else:
+                best = max(best, hh * (1.0 - u * u))
         if best < 5.0:
-            return 0.0
+            return soft
         rn = 1.0 - abs(2.0 * noise2(x, z, 3, 0.035) - 1.0)           # ridged noise: sharp crests and gullies
         best *= 0.9 + 0.2 * rn
         S = self.TERRACE_STEP
@@ -284,7 +287,7 @@ class Landmass:
         fr = best / S - q
         sm = max(0.0, min(1.0, (fr - 0.55) / 0.45))
         terr = (q + sm * sm * (3 - 2 * sm)) * S
-        return best * 0.15 + terr * 0.85
+        return max(soft, best * 0.15 + terr * 0.85)
 
     @staticmethod
     def _pip(x, z, poly):
@@ -508,6 +511,70 @@ def crag(bd, x, z, base, radius, height, seed, shader=None, sides=9, rings=5):
             bd.face([P[i][j], P[i][k], P[i + 1][k], P[i + 1][j]], shader(i, 0.2, (i + 1) / rings, rnd.random()),
                     away=(x, -z, base + height * (i + 0.5) / rings))
     bd.face(P[rings], shade(darkrock_shader(rings, 0.9, 0.6, rnd.random()), 1.15), up=True)
+
+
+def rock_arch(bd, x, z, theta, inner_w=26.0, rise=36.0, thick=16.0, depth=56.0, base=-3.0, seed=1):
+    """Free-standing natural sea arch: faceted rock legs and crown around a tunnel. Local x runs leg to leg; the
+    opening faces +-lz. Returns the height of the crown top (for a lookout)."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, 0.0, theta, 1.0)
+    SH, N = 12.0, 14
+    inner, outer = [(-inner_w, base)], [(-inner_w - thick, base)]
+    for i in range(N + 1):
+        ph = math.pi * i / N
+        inner.append((-inner_w * math.cos(ph), SH + math.sin(ph) * (rise - SH)))
+        outer.append((-(inner_w + thick) * math.cos(ph), SH + math.sin(ph) * (rise - SH + thick)))
+    inner.append((inner_w, base))
+    outer.append((inner_w + thick, base))
+    jit = lambda pt, a: (pt[0] + (rnd.random() - 0.5) * a, pt[1] + (rnd.random() - 0.5) * a)  # noqa: E731
+    outer = [pt if pt[1] <= base else jit(pt, 5.0) for pt in outer]
+    inner = [pt if pt[1] <= base else jit(pt, 2.5) for pt in inner]
+    hd = depth / 2
+    n = len(inner)
+    ctr = fr.p(0, rise * 0.4, 0)
+    for i in range(n - 1):
+        col = lambda r, y: darkrock_shader(int(y // 8), 0.2, min(1.0, y / (rise + thick)), r)  # noqa: E731
+        ym = (outer[i][1] + outer[i + 1][1]) / 2
+        quad = lambda a, b, za, zb: [fr.p(a[0], a[1], za), fr.p(b[0], b[1], za), fr.p(b[0], b[1], zb), fr.p(a[0], a[1], zb)]  # noqa: E731
+        for zz, away_z in ((-hd, hd * 3), (hd, -hd * 3)):   # front and back rings
+            bd.face([fr.p(outer[i][0], outer[i][1], zz), fr.p(outer[i + 1][0], outer[i + 1][1], zz),
+                     fr.p(inner[i + 1][0], inner[i + 1][1], zz), fr.p(inner[i][0], inner[i][1], zz)], col(rnd.random(), ym), away=fr.p(0, rise * 0.4, away_z))
+        bd.face(quad(inner[i], inner[i + 1], -hd, hd), shade(col(rnd.random(), ym), 0.8), away=fr.p(outer[i][0], outer[i][1], 0))   # tunnel
+        bd.face(quad(outer[i], outer[i + 1], -hd, hd), col(rnd.random(), ym), away=ctr)                                           # outer skin
+    top = max(pt[1] for pt in outer)
+    bd.face([fr.p(pt[0], pt[1], -hd) for pt in (outer[1], outer[-2])] + [fr.p(pt[0], pt[1], hd) for pt in (outer[-2], outer[1])], (0, 0, 0), away=ctr) if False else None
+    for sgn in (-1, 1):   # rubble crags at the feet of the legs
+        cx, cz = fr.xz(sgn * (inner_w + thick * 0.5), 0)
+        crag(bd, cx, cz, base - 1.0, thick * 1.1, 16.0, seed * 7 + sgn, sides=7, rings=3)
+    return top
+
+
+def wreck_hull(bd, x, z, theta, length=64.0, beam=17.0, seed=3):
+    """Half-sunk wreck: lofted planked hull listing to one side, open deck with exposed ribs, a snapped mast stump."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, 0.0, theta, 1.0)
+    ST, roll = 9, 0.28
+    wood = lambda r: mix(hexc('#6b5238'), hexc('#8d7350'), r)  # noqa: E731
+    sections = []
+    for i in range(ST + 1):
+        s = i / ST * 2 - 1
+        b = beam * (1 - s ** 4) ** 0.6 * (0.45 if i in (0, ST) else 1.0)
+        sheer = 4.0 + 5.0 * s * s                 # gunwale rises toward bow and stern
+        pts = []
+        for fx, fy in ((-1.0, sheer), (-1.0, 0.0), (-0.78, -5.0), (0.0, -8.0), (0.78, -5.0), (1.0, 0.0), (1.0, sheer)):
+            pts.append((fx * b, fy + fx * b * roll - 1.5))   # list to one side
+        sections.append((s * length / 2, pts))
+    for i in range(ST):
+        (z0, a), (z1, b2) = sections[i], sections[i + 1]
+        for j in range(len(a) - 1):
+            bd.face([fr.p(a[j][0], a[j][1], z0), fr.p(a[j + 1][0], a[j + 1][1], z0), fr.p(b2[j + 1][0], b2[j + 1][1], z1), fr.p(b2[j][0], b2[j][1], z1)],
+                    bd.vary(wood(rnd.random()), 0.08), away=fr.p(0, 2, (z0 + z1) / 2))
+    for z0, pts in sections[1:-1:2]:   # exposed ribs standing up past the broken planking
+        for side in (0, -1):
+            px, py = pts[side][0], pts[side][1]
+            bd.box(fr, (px, py + 3.5, z0), (1.3, 8.0, 1.3), mix(hexc('#a88c62'), hexc('#7d6a48'), rnd.random()), 0.05)
+    bd.box(fr, (beam * 0.1, 11.0, -length * 0.12), (2.6, 22.0, 2.6), hexc('#6b5238'), 0.05)   # snapped mast stump
+    bd.box(fr, (beam * 0.1, 21.0, -length * 0.12), (1.2, 1.2, 12.0), hexc('#7d6a48'), 0.05)   # yard hanging off it
 
 
 def lathe(bd, x, z, profile, sides, color, lean=(0.0, 0.0)):
@@ -1015,6 +1082,9 @@ class IslandBuild:
         sand = self.style == 'sandstone'
         shader = sandstone_shader if (sand or self.rock == 'sandstone') else (darkrock_shader if self.rock == 'dark' else None)
         for k, f in enumerate(self.data['features']):
+            if f['type'] == 'sea_arch':
+                f['_top'] = rock_arch(bd, f['dx'], f['dz'], -f.get('heading', 0), f.get('inner', 26.0), f.get('rise', 36.0), f.get('thick', 16.0), seed=40 + k)
+                continue
             if f['type'] != 'boulder':
                 continue
             x, z, r, h = f['dx'], f['dz'], f['radius'], f['height']
@@ -1155,6 +1225,12 @@ class IslandBuild:
                     if g > 1.5:
                         palm(bd, px, pz, g - 0.5, int(px * 31 + pz * 17), 22 + rnd.random() * 9)
                 continue
+            if t == 'sea_arch' and '_top' in f:
+                watchtower(bd, Frame(f['dx'], f['dz'], f['_top'] - 5.0, -f.get('heading', 0), 1.8))
+                continue
+            if t == 'wreck_hull':
+                wreck_hull(bd, f['dx'], f['dz'], -f.get('heading', 0), f.get('length', 64.0), f.get('beam', 17.0), int(abs(f['dx']) + abs(f['dz'])))
+                continue
             if t == 'wreck_ribs':
                 wreck_ribs(bd, f['from'], f['to'], -1.6, int(abs(f['dx']) * 3 + abs(f['dz'])))
                 continue
@@ -1183,6 +1259,15 @@ class IslandBuild:
                 beacon(bd, f['dx'], f['dz'], min(max(lm.height(f['dx'], f['dz']), -1.6), 0.5) - 1.0)
                 continue
             if t not in ('tavern', 'shipwright', 'trading_post', 'lookout', 'merchant_stall', 'lantern_post'):
+                continue
+            if t == 'merchant_stall':   # open market stall: counter, awning and a couple of crates
+                gs = max(lm.height(f['dx'], f['dz']), 0.0)
+                fs = Frame(f['dx'], f['dz'], gs, -f.get('heading', 0), S)
+                bd.box(fs, (0, 2.0, -4.0), (12, 4, 3), PAL['plank_light'], 0.05)
+                for sx in (-5.6, 5.6):
+                    bd.box(fs, (sx, 4.5, -5.2), (0.7, 9, 0.7), PAL['timber_dark'], 0.03)
+                hipped_roof(bd, fs, 13, 8, 8.5, 2.4, hexc('#b5472f'), over=1.1)
+                crate(bd, fs, (-3.5, 0.7, 1.0)); barrel(bd, fs, (3.8, 0.7, 1.2))
                 continue
             g = max(lm.height(f['dx'], f['dz']), 0.0)
             fr = Frame(f['dx'], f['dz'], g, -f.get('heading', 0), S)

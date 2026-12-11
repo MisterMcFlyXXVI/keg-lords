@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { buildIsland } from './islandMesh.js';
+import { buildIsland, hideoutWings } from './islandMesh.js';
 import { buildIslandLife } from './islandLife.js';
 
 const BASE = `${import.meta.env?.BASE_URL || '/'}assets/generated/`;
@@ -139,12 +139,20 @@ export function buildIslandAuto(loc, region, opts = {}) {
   root.userData.update = (t, camWorld = null) => {
     if (camWorld) camLocal.copy(camWorld).sub(root.position);
     life.update(t, camWorld ? camLocal : null, R + 900);
+    const w = root.userData.wings;
+    if (w) w.traverse((o) => { if (o.userData.fire) o.userData.fire.scale.y = 1 + Math.sin(t * 6) * 0.15; if (o.userData.pet) o.userData.pet.userData.update?.(t); });
   };
   root.userData.ready = fetchBuffer(entry.file).then(parse).then((gltf) => {
     restyle(gltf.scene);
     root.add(gltf.scene);
     root.updateMatrixWorld(true);
     root.userData.glb = bind(gltf.scene, root);
+    if (loc.type === 'guild_hideout') { // upgradeable hideout wings stand on the model's own ground, at the blueprint's slots
+      const wings = hideoutWings(opts.hideout?.upgrades, opts.hideout?.pets || [], opts.hideout?.flameColor, loc.blueprint.wing_slots);
+      wings.children.forEach((w) => { w.position.y += Math.max(0, root.userData.glb.groundY(w.position.x, w.position.z) ?? 0); });
+      root.add(wings);
+      root.userData.wings = wings;
+    }
     return root;
   }).catch((err) => {
     console.warn(`[island] ${entry.file} failed (${err?.message || err}); using the procedural island`);

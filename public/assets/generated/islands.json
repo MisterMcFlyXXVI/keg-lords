@@ -68,6 +68,27 @@
       ],
       "triangles": 12180
     },
+    "k11": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_k11.glb",
+      "grid": "K-11",
+      "id": "guild_arena_k11",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "The Glorious Sea Dog Tavern",
+      "slips": [
+        "DockSlip_0",
+        "DockSlip_1"
+      ],
+      "triangles": 9223
+    },
     "m8": {
       "bakedFeatures": [
         "palm_grove"

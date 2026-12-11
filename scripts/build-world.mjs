@@ -119,7 +119,7 @@ function squareIsle(R) {
 // [grid, id|null, name, type, archetype?]
 const TABLE = [
   // Central crew hideout & special landmarks
-  ['K-11', 'guild_arena_k11', 'The Glorious Sea Dog Tavern', 'guild_hideout', 'hideout'],
+  ['K-11', 'guild_arena_k11', 'The Glorious Sea Dog Tavern', 'guild_hideout', 'crescent_haven'],
   ['I-12', 'blackchalice_keep', 'The Reaper\'s Chalice Hideout', 'landmark', 'chalice'],
   ['L-14', null, 'The Broken Crown Bastion', 'landmark', 'ruined_sea_fort'],
   ['K-9', 'uncharted_k9', 'Uncharted Islet (K-9)', 'uncharted', 'memorial'],
@@ -229,12 +229,62 @@ function blueprintFor(loc, rnd) {
   let extraIslets = null;
   let reefFlats = null;
   let ridges = null;
+  let wingSlots = null;
   let profile = null;
   let rough = 1;
   const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
   const dock = (r = R) => { const [x, z] = polar(dockHeading, r * 0.92); return feature('dock', x, z, dockHeading); };
 
   switch (loc.archetype) {
+    case 'crescent_haven': { // original layout: a crescent curled round a sheltered lagoon, harbour inside the curve, sea arch at the west tip
+      R = 430;
+      const C = [0, 40], RI = 170, RO = 290, A0 = 150;
+      const pol = (aDeg, r) => { const a = (aDeg * Math.PI) / 180; return [C[0] + r * Math.sin(a), C[1] - r * Math.cos(a)]; };
+      const jit = (pt, a) => [r1(pt[0] + (rnd() - 0.5) * a), r1(pt[1] + (rnd() - 0.5) * a)];
+      const shore = [];
+      for (let a = -A0; a <= A0; a += 10) shore.push(jit(pol(a, RO + Math.sin(a * 0.09) * 10), 8));
+      shore.push(jit(pol(A0 + 7, (RO + RI) / 2 + 16), 4));                 // rounded east tip
+      for (let a = A0; a >= -A0; a -= 10) shore.push(jit(pol(a, RI + Math.cos(a * 0.13) * 7), 6));
+      shore.push(jit(pol(-A0 - 7, (RO + RI) / 2 + 16), 4));                // rounded west tip
+      coastline = shore;
+      const oct = (cx, cz, rr) => Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU + 0.3; const q = rr * (0.85 + rnd() * 0.3); return [r1(cx + Math.cos(a) * q), r1(cz + Math.sin(a) * q)]; });
+      // the lagoon-mouth gate islets, and the rock that carries the far leg of the sea arch
+      extraIslets = [oct(-62, 322, 26), oct(62, 322, 26), oct(-195, 319, 32)];
+      reefFlats = [Array.from({ length: 28 }, (_, i) => { const t = (i / 28) * TAU; return [r1(285 * Math.cos(t) * (1 + 0.06 * Math.sin(3 * t))), r1(440 + 225 * Math.sin(t) * (1 + 0.05 * Math.cos(4 * t)))]; })];
+      peaks.push(peak(-140, 205, 60, 70), peak(0, -230, 40, 100));
+      const soft = (pts, h, w) => ({ pts: pts.map((q) => q.map(r1)), h, w, soft: true });
+      ridges = [
+        soft([pol(-148, 232), pol(-128, 232), pol(-110, 232)], [46, 44, 34], [60, 56, 48]),   // the rise under the arch
+        soft([-80, -40, 0, 40, 80].map((a) => pol(a, 250)), [34, 38, 36, 38, 34], [46, 46, 46, 46, 46]), // wooded outer rim
+      ];
+      const face = (p) => Math.atan2(C[0] - p[0], -(C[1] - p[1]));  // heading that turns a building's front toward the lagoon
+      const at = (a, r) => pol(a, r);
+      const shopRow = [[-105, 'trading_post'], [-72, 'merchant_stall'], [-40, 'trading_post'], [40, 'trading_post'], [72, 'merchant_stall'], [105, 'shipwright']];
+      for (const [a, type] of shopRow) { const p = at(a, 214); features.push(feature(type, ...p, face(p), type === 'trading_post' ? { small: true } : {})); }
+      // tavern on the rise, the sea arch + its lookout at the west tip, quay piers inside the curve
+      const tv = [-140, 200];
+      features.push(feature('tavern', ...tv, face(tv)));
+      features.push(feature('sea_arch', -152, 287, 2.498, { inner: 40, rise: 66, thick: 24 }));
+      features.push(feature('lantern_post', -88, 262, 0), feature('lantern_post', 106, 262, 0));
+      const quay = (x) => feature('pier', x, -71, Math.PI, { length: 82, from: [x, -112], to: [x, -30] });
+      features.push(quay(-22), quay(22));
+      // gate islets with one rope bridge between them and a half-sunk wreck beyond
+      features.push(feature('wood_bridge', 0, 322, Math.PI / 2, { length: 100, from: [-50, 322], to: [50, 322] }));
+      features.push(feature('wreck_hull', 6, 352, 1.35, { length: 64, beam: 17 }));
+      features.push(feature('boulder', -62, 322, 0, { radius: 9, height: 16 }), feature('boulder', 64, 318, 0, { radius: 8, height: 13 }));
+      // shallows and scattered rocks across the approach
+      for (let i = 0; i < 22; i++) {
+        const z = 380 + rnd() * 230, x = (rnd() - 0.5) * 460;
+        if (Math.abs(x - 40 * Math.sin(z / 60)) < 28) continue;   // keep a winding, tricky channel
+        features.push(feature('boulder', x, z, 0, { radius: r1(4 + rnd() * 6), height: r1(3 + rnd() * 9) }));
+      }
+      for (const [x, z, rr, hh] of [[-125, 335, 12, 17], [128, 325, 11, 15], [-210, 330, 10, 12], [210, 300, 9, 10], [-95, 400, 8, 8], [95, 405, 7, 8]]) features.push(feature('boulder', x, z, 0, { radius: rr, height: hh }));
+      for (const a of [-125, -88, -56, 56, 88, 125]) features.push(feature('palm_grove', ...at(a, 190), 0));
+      for (const a of [-60, -20, 20, 60]) features.push(feature('tree_grove', ...at(a, 262), 0, { count: 6, radius: 22 }));
+      wingSlots = { tavern: [-77, -198], armory: [-217, -85], menagerie: [217, -85], beacon: [0, -232], drydock: [118, 215] };
+      profile = 'tiered'; rough = 0.3;
+      break;
+    }
     case 'hideout': { // twin sheer spires over a reef ring, catwalks high, crescent harbor below
       R = 430;
       coastline = blob(rnd, R, { wobble: 0.5, pts: 28 });
@@ -903,6 +953,7 @@ function blueprintFor(loc, rnd) {
   if (extraIslets) bp.islets = extraIslets;
   if (reefFlats) bp.reef_flats = reefFlats;
   if (ridges) bp.ridges = ridges;
+  if (wingSlots) bp.wing_slots = wingSlots;
   if (profile) bp.profile = profile;
   if (rough !== 1) bp.rough = rough;
   return bp;
