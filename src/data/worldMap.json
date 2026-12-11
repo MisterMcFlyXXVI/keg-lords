@@ -115,6 +115,42 @@
   }
  ],
  "regions": {
+  "rimeglass_reach": {
+   "sky": {
+    "top": "#7fb4d8",
+    "horizon": "#e4f1f7",
+    "fog": "#cfe3ec",
+    "water_deep": "#14587a",
+    "water_shallow": "#7fe0e6",
+    "sun": "#f4fbff",
+    "ambient": "#bcd6e4"
+   },
+   "name": "The Rimeglass Reach",
+   "quadrant": "NE",
+   "bounds": {
+    "col": [
+     19,
+     25
+    ],
+    "row": [
+     0,
+     7
+    ]
+   },
+   "chart_tint": "rgba(150, 205, 235, 0.22)",
+   "label_color": "#2c5a74",
+   "palette": {
+    "sand": "#e9f1f5",
+    "grass": "#cfe0e6",
+    "foliage": "#6f8f90",
+    "rock": "#7d8a94",
+    "shallows": "#9fe6ee",
+    "deep": "#1b6a8e",
+    "accent": "#8fe9ff",
+    "ice": "#9fd3e6",
+    "snow": "#f3f8fb"
+   }
+  },
   "jadewater_shallows": {
    "sky": {
     "top": "#3f9fd8",
@@ -1609,6 +1645,876 @@
    }
   },
   {
+   "id": "frostgate_anchorage",
+   "name": "Frostgate Anchorage",
+   "type": "outpost",
+   "grid": "U-4",
+   "col": 20,
+   "row": 3,
+   "x": 20500,
+   "z": 3500,
+   "region": "rimeglass_reach",
+   "icon": "outpost_anchor",
+   "volcanic": false,
+   "tradeable": true,
+   "blueprint": {
+    "radius": 430,
+    "coastline": [
+     [
+      -170,
+      -250
+     ],
+     [
+      -60,
+      -300
+     ],
+     [
+      60,
+      -290
+     ],
+     [
+      170,
+      -240
+     ],
+     [
+      250,
+      -150
+     ],
+     [
+      272,
+      -30
+     ],
+     [
+      245,
+      70
+     ],
+     [
+      215,
+      150
+     ],
+     [
+      195,
+      250
+     ],
+     [
+      150,
+      290
+     ],
+     [
+      112,
+      252
+     ],
+     [
+      98,
+      170
+     ],
+     [
+      84,
+      92
+     ],
+     [
+      44,
+      40
+     ],
+     [
+      -8,
+      20
+     ],
+     [
+      -50,
+      50
+     ],
+     [
+      -86,
+      112
+     ],
+     [
+      -100,
+      192
+     ],
+     [
+      -122,
+      262
+     ],
+     [
+      -166,
+      292
+     ],
+     [
+      -216,
+      256
+     ],
+     [
+      -242,
+      170
+     ],
+     [
+      -266,
+      60
+     ],
+     [
+      -280,
+      -60
+     ],
+     [
+      -252,
+      -170
+     ],
+     [
+      -212,
+      -226
+     ]
+    ],
+    "peaks": [
+     {
+      "dx": 0,
+      "dz": -200,
+      "height": 150,
+      "radius": 100
+     },
+     {
+      "dx": 215,
+      "dz": -90,
+      "height": 70,
+      "radius": 60
+     }
+    ],
+    "features": [
+     {
+      "type": "tavern",
+      "dx": 176,
+      "dz": -5,
+      "heading": -1.571
+     },
+     {
+      "type": "shipwright",
+      "dx": -150,
+      "dz": 150,
+      "heading": 1.571
+     },
+     {
+      "type": "lookout",
+      "dx": -168,
+      "dz": 58,
+      "heading": 0
+     },
+     {
+      "type": "trading_post",
+      "dx": 142,
+      "dz": 105,
+      "heading": -1.571,
+      "small": true
+     },
+     {
+      "type": "trading_post",
+      "dx": 150,
+      "dz": 165,
+      "heading": -1.571,
+      "small": true
+     },
+     {
+      "type": "merchant_stall",
+      "dx": 128,
+      "dz": 215,
+      "heading": -1.571
+     },
+     {
+      "type": "lantern_post",
+      "dx": 124,
+      "dz": 262,
+      "heading": 0,
+      "beacon": true
+     },
+     {
+      "type": "lantern_post",
+      "dx": -124,
+      "dz": 268,
+      "heading": 0,
+      "beacon": true
+     },
+     {
+      "type": "pier",
+      "dx": 70,
+      "dz": 205,
+      "heading": -1.571,
+      "length": 84,
+      "from": [
+       112,
+       205
+      ],
+      "to": [
+       28,
+       205
+      ]
+     },
+     {
+      "type": "pier",
+      "dx": -82,
+      "dz": 232,
+      "heading": 1.571,
+      "length": 64,
+      "from": [
+       -114,
+       232
+      ],
+      "to": [
+       -50,
+       232
+      ]
+     },
+     {
+      "type": "cliff_path",
+      "dx": 138,
+      "dz": -10,
+      "heading": -2.85,
+      "length": 84,
+      "from": [
+       150,
+       30
+      ],
+      "to": [
+       126,
+       -50
+      ]
+     },
+     {
+      "type": "cliff_path",
+      "dx": 111,
+      "dz": -81,
+      "heading": -2.691,
+      "length": 69,
+      "from": [
+       126,
+       -50
+      ],
+      "to": [
+       96,
+       -112
+      ]
+     },
+     {
+      "type": "cave",
+      "dx": 0,
+      "dz": -135,
+      "heading": 0
+     },
+     {
+      "type": "hot_spring",
+      "dx": -98,
+      "dz": -58,
+      "heading": 0,
+      "radius": 13
+     },
+     {
+      "type": "whale_ribs",
+      "dx": -234,
+      "dz": 5,
+      "heading": 0,
+      "from": [
+       -232,
+       -42
+      ],
+      "to": [
+       -237,
+       52
+      ],
+      "count": 9
+     },
+     {
+      "type": "wreck_hull",
+      "dx": -40,
+      "dz": 338,
+      "heading": 0.5,
+      "length": 62,
+      "beam": 16
+     },
+     {
+      "type": "boulder",
+      "dx": 150,
+      "dz": -150,
+      "heading": 0,
+      "radius": 6,
+      "height": 34
+     },
+     {
+      "type": "boulder",
+      "dx": 186,
+      "dz": -115,
+      "heading": 0,
+      "radius": 6,
+      "height": 34
+     },
+     {
+      "type": "boulder",
+      "dx": 222,
+      "dz": -80,
+      "heading": 0,
+      "radius": 6,
+      "height": 34
+     },
+     {
+      "type": "boulder",
+      "dx": -232,
+      "dz": 332,
+      "heading": 0,
+      "radius": 30,
+      "height": 70
+     },
+     {
+      "type": "boulder",
+      "dx": 236,
+      "dz": 322,
+      "heading": 0,
+      "radius": 26,
+      "height": 58
+     },
+     {
+      "type": "boulder",
+      "dx": 0,
+      "dz": 428,
+      "heading": 0,
+      "radius": 22,
+      "height": 46
+     },
+     {
+      "type": "boulder",
+      "dx": -122,
+      "dz": 420,
+      "heading": 0,
+      "radius": 18,
+      "height": 34
+     },
+     {
+      "type": "boulder",
+      "dx": 150,
+      "dz": 412,
+      "heading": 0,
+      "radius": 16,
+      "height": 30
+     },
+     {
+      "type": "tree_grove",
+      "dx": -150,
+      "dz": -100,
+      "heading": 0,
+      "count": 5,
+      "radius": 20
+     },
+     {
+      "type": "tree_grove",
+      "dx": -195,
+      "dz": 20,
+      "heading": 0,
+      "count": 4,
+      "radius": 18
+     },
+     {
+      "type": "tree_grove",
+      "dx": 190,
+      "dz": 118,
+      "heading": 0,
+      "count": 4,
+      "radius": 18
+     },
+     {
+      "type": "boulder",
+      "dx": -43,
+      "dz": 390,
+      "heading": 0,
+      "radius": 6,
+      "height": 10
+     },
+     {
+      "type": "boulder",
+      "dx": -16,
+      "dz": 403,
+      "heading": 0,
+      "radius": 6,
+      "height": 5
+     },
+     {
+      "type": "boulder",
+      "dx": 149,
+      "dz": 388,
+      "heading": 0,
+      "radius": 9,
+      "height": 7
+     },
+     {
+      "type": "boulder",
+      "dx": 178,
+      "dz": 367,
+      "heading": 0,
+      "radius": 7,
+      "height": 5
+     },
+     {
+      "type": "boulder",
+      "dx": -48,
+      "dz": 318,
+      "heading": 0,
+      "radius": 7,
+      "height": 7
+     },
+     {
+      "type": "boulder",
+      "dx": 135,
+      "dz": 456,
+      "heading": 0,
+      "radius": 7,
+      "height": 5
+     },
+     {
+      "type": "boulder",
+      "dx": 60,
+      "dz": 428,
+      "heading": 0,
+      "radius": 6,
+      "height": 9
+     },
+     {
+      "type": "boulder",
+      "dx": -44,
+      "dz": 336,
+      "heading": 0,
+      "radius": 5,
+      "height": 9
+     },
+     {
+      "type": "boulder",
+      "dx": 103,
+      "dz": 452,
+      "heading": 0,
+      "radius": 8,
+      "height": 8
+     },
+     {
+      "type": "boulder",
+      "dx": 170,
+      "dz": 433,
+      "heading": 0,
+      "radius": 6,
+      "height": 7
+     },
+     {
+      "type": "boulder",
+      "dx": 171,
+      "dz": 305,
+      "heading": 0,
+      "radius": 8,
+      "height": 6
+     },
+     {
+      "type": "boulder",
+      "dx": -50,
+      "dz": 391,
+      "heading": 0,
+      "radius": 5,
+      "height": 6
+     }
+    ],
+    "islets": [
+     [
+      [
+       10,
+       348
+      ],
+      [
+       -10,
+       383
+      ],
+      [
+       -52,
+       395
+      ],
+      [
+       -84,
+       367
+      ],
+      [
+       -99,
+       326
+      ],
+      [
+       -71,
+       291
+      ],
+      [
+       -27,
+       273
+      ],
+      [
+       16,
+       301
+      ]
+     ],
+     [
+      [
+       139,
+       367
+      ],
+      [
+       125,
+       381
+      ],
+      [
+       106,
+       390
+      ],
+      [
+       94,
+       374
+      ],
+      [
+       84,
+       356
+      ],
+      [
+       100,
+       344
+      ],
+      [
+       117,
+       337
+      ],
+      [
+       133,
+       348
+      ]
+     ],
+     [
+      [
+       -134,
+       389
+      ],
+      [
+       -144,
+       408
+      ],
+      [
+       -165,
+       407
+      ],
+      [
+       -185,
+       400
+      ],
+      [
+       -183,
+       379
+      ],
+      [
+       -177,
+       358
+      ],
+      [
+       -155,
+       361
+      ],
+      [
+       -135,
+       367
+      ]
+     ],
+     [
+      [
+       230,
+       339
+      ],
+      [
+       217,
+       352
+      ],
+      [
+       200,
+       358
+      ],
+      [
+       190,
+       344
+      ],
+      [
+       181,
+       329
+      ],
+      [
+       195,
+       319
+      ],
+      [
+       210,
+       310
+      ],
+      [
+       222,
+       323
+      ]
+     ],
+     [
+      [
+       39,
+       438
+      ],
+      [
+       34,
+       452
+      ],
+      [
+       18,
+       452
+      ],
+      [
+       6,
+       445
+      ],
+      [
+       2,
+       430
+      ],
+      [
+       12,
+       419
+      ],
+      [
+       26,
+       416
+      ],
+      [
+       36,
+       425
+      ]
+     ]
+    ],
+    "reef_flats": [
+     [
+      [
+       300,
+       360
+      ],
+      [
+       290,
+       399
+      ],
+      [
+       260,
+       435
+      ],
+      [
+       212,
+       466
+      ],
+      [
+       150,
+       490
+      ],
+      [
+       78,
+       505
+      ],
+      [
+       0,
+       510
+      ],
+      [
+       -78,
+       505
+      ],
+      [
+       -150,
+       490
+      ],
+      [
+       -212,
+       466
+      ],
+      [
+       -260,
+       435
+      ],
+      [
+       -290,
+       399
+      ],
+      [
+       -300,
+       360
+      ],
+      [
+       -290,
+       321
+      ],
+      [
+       -260,
+       285
+      ],
+      [
+       -212,
+       254
+      ],
+      [
+       -150,
+       230
+      ],
+      [
+       -78,
+       215
+      ],
+      [
+       0,
+       210
+      ],
+      [
+       78,
+       215
+      ],
+      [
+       150,
+       230
+      ],
+      [
+       212,
+       254
+      ],
+      [
+       260,
+       285
+      ],
+      [
+       290,
+       321
+      ]
+     ]
+    ],
+    "ridges": [
+     {
+      "pts": [
+       [
+        -130,
+        -170
+       ],
+       [
+        -10,
+        -205
+       ],
+       [
+        110,
+        -175
+       ]
+      ],
+      "h": [
+       105,
+       150,
+       115
+      ],
+      "w": [
+       85,
+       105,
+       80
+      ]
+     },
+     {
+      "pts": [
+       [
+        200,
+        -125
+       ],
+       [
+        232,
+        -35
+       ]
+      ],
+      "h": [
+       62,
+       72
+      ],
+      "w": [
+       48,
+       48
+      ]
+     },
+     {
+      "pts": [
+       [
+        -195,
+        -35
+       ],
+       [
+        -205,
+        95
+       ]
+      ],
+      "h": [
+       22,
+       26
+      ],
+      "w": [
+       56,
+       56
+      ],
+      "soft": true
+     }
+    ],
+    "hooks": [
+     {
+      "id": "pillar_line",
+      "kind": "align",
+      "at": [
+       186,
+       -115
+      ],
+      "clue": "Three ice pillars stand in a row on the east shoulder. Sight along them, toward the glacier toe, and dig where the line meets the steaming water."
+     },
+     {
+      "id": "whale_count",
+      "kind": "count",
+      "at": [
+       -237,
+       52
+      ],
+      "clue": "Count the ribs of the beached leviathan. Pace out that many strides from its tail, inland, and dig."
+     },
+     {
+      "id": "frozen_wreck",
+      "kind": "dig",
+      "at": [
+       -40,
+       338
+      ],
+      "clue": "The bell-ship froze in the floe with her strongbox still aboard. Chip the ice under the listing hull."
+     },
+     {
+      "id": "glacier_cave",
+      "kind": "secret",
+      "at": [
+       0,
+       -95
+      ],
+      "clue": "Follow the cliff trail to the glacier toe; the ice cave mouth hides a ledge behind the first pillar of ice."
+     },
+     {
+      "id": "hot_spring",
+      "kind": "dig",
+      "at": [
+       -98,
+       -58
+      ],
+      "clue": "Where the snow will not lie, the ground gives up its warmth. Dig in the ring of dark stones."
+     },
+     {
+      "id": "aurora_beacons",
+      "kind": "align",
+      "at": [
+       0,
+       265
+      ],
+      "clue": "Two cold flames mark the fjord lips. Midway between them, in line with the lookout, the old harbourmaster buried his strongbox."
+     }
+    ],
+    "profile": "tiered",
+    "rough": 0.3
+   }
+  },
+  {
    "id": "gull_rock_cay",
    "name": "Gull Rock Cay",
    "type": "small_island",
@@ -2937,8 +3843,8 @@
    "grid": "F-7",
    "col": 5,
    "row": 6,
-   "x": 5500,
-   "z": 6500,
+   "x": 5330,
+   "z": 6630,
    "region": "jadewater_shallows",
    "icon": "outpost_anchor",
    "volcanic": false,
@@ -4524,8 +5430,8 @@
    "grid": "M-8",
    "col": 12,
    "row": 7,
-   "x": 12500,
-   "z": 7500,
+   "x": 12710,
+   "z": 7610,
    "region": "jadewater_shallows",
    "icon": "outpost_anchor",
    "volcanic": false,
@@ -6184,8 +7090,8 @@
    "grid": "D-10",
    "col": 3,
    "row": 9,
-   "x": 3500,
-   "z": 9500,
+   "x": 3650,
+   "z": 9670,
    "region": "jadewater_shallows",
    "icon": "outpost_anchor",
    "volcanic": false,
@@ -8189,8 +9095,8 @@
    "grid": "K-11",
    "col": 10,
    "row": 10,
-   "x": 10500,
-   "z": 10500,
+   "x": 10690,
+   "z": 10350,
    "region": "jadewater_shallows",
    "icon": "twin_spire_arch",
    "volcanic": false,
@@ -9204,6 +10110,53 @@
       215
      ]
     },
+    "hooks": [
+     {
+      "id": "arch_shadow",
+      "kind": "align",
+      "at": [
+       -92,
+       200
+      ],
+      "clue": "When the low sun threads the sea arch, the lookout's shadow falls across the inner beach. Dig where the shadow of its roof ends."
+     },
+     {
+      "id": "wreck_ribs",
+      "kind": "count",
+      "at": [
+       6,
+       352
+      ],
+      "clue": "Eight ribs still stand in the half-sunk wreck between the gate islets. Walk that many planks west along the bridge and look below the deck."
+     },
+     {
+      "id": "gate_islets",
+      "kind": "dig",
+      "at": [
+       62,
+       322
+      ],
+      "clue": "Two gates guard the lagoon, but only the eastern one remembers. Its rock hides what the western one forgot."
+     },
+     {
+      "id": "quay_pair",
+      "kind": "align",
+      "at": [
+       0,
+       -60
+      ],
+      "clue": "Between the twin quays, in line with the arch and the far tip lantern, the harbourmaster sank his strongbox in the shallows."
+     },
+     {
+      "id": "shop_row",
+      "kind": "riddle",
+      "at": [
+       160,
+       10
+      ],
+      "clue": "Six doors face the water. Count from the tavern side; the fourth shopkeeper keeps a spade behind the palm."
+     }
+    ],
     "profile": "tiered",
     "rough": 0.3
    }
@@ -14051,8 +15004,8 @@
    "grid": "J-18",
    "col": 9,
    "row": 17,
-   "x": 9500,
-   "z": 17500,
+   "x": 9370,
+   "z": 17330,
    "region": "mossback_isles",
    "icon": "outpost_anchor",
    "volcanic": false,

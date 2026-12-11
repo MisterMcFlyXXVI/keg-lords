@@ -109,6 +109,24 @@
         "DockSlip_1"
       ],
       "triangles": 9622
+    },
+    "u4": {
+      "file": "island_u4.glb",
+      "grid": "U-4",
+      "id": "frostgate_anchorage",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Frostgate Anchorage",
+      "slips": [
+        "DockSlip_0",
+        "DockSlip_1"
+      ],
+      "triangles": 8933
     }
   }
 }

@@ -32,7 +32,7 @@ const TAU = Math.PI * 2;
 export const LIFE_TIME = { value: 0 };
 export const tickLife = (t) => { LIFE_TIME.value = t; };
 
-const BIOMES = { jadewater_shallows: 'tropic', mossback_isles: 'jungle', ochre_wilds: 'wilds', cinder_reach: 'ash' };
+const BIOMES = { jadewater_shallows: 'tropic', mossback_isles: 'jungle', ochre_wilds: 'wilds', cinder_reach: 'ash', rimeglass_reach: 'ash' };
 export const biomeOf = (loc) => (loc.volcanic ? 'ash' : BIOMES[loc.region] || 'tropic');
 
 // ───────────────────────────── merged, swaying batches ─────────────────────────────

@@ -59,7 +59,8 @@ PAL = {k: hexc(v) for k, v in dict(
     moss='#58853a', grass='#7aa146', timber='#8b6a43', timber_dark='#573d26', weathered='#9a8b70',
     plank_light='#a68459', roof='#8d3a29', roof_dark='#672a1f', iron='#34383e', whitewash='#d8cfb8',
     shoal='#8de3d0', shoal_deep='#4db5ad', sea='#2e8ba3', lantern='#ffcf7a',
-    sandstone='#cdb38a', sandstone_dark='#a98a5a', sandstone_pale='#dfcba1', scrub='#93a257', palm_trunk='#7b5a3a', frond='#4f8a3a', frond_light='#6aa845').items()}
+    sandstone='#cdb38a', sandstone_dark='#a98a5a', sandstone_pale='#dfcba1', scrub='#93a257', palm_trunk='#7b5a3a', frond='#4f8a3a', frond_light='#6aa845',
+    snow='#f3f8fb', snow_shade='#cfe0ea', ice='#9fd3e6', ice_deep='#5aa9cc', ice_pale='#d6f0f8', rime='#b9cdd8', frost_rock='#5c6670', slush='#6f8896', bone='#e8dcc0', spring='#6fe0d0').items()}
 
 
 def _hash01(x, z, seed=0):
@@ -81,6 +82,13 @@ def noise2(x, z, seed=0, scale=0.05):
 def ground_shader(h, dshore, nz, x, z, style='lawn'):
     """Terrain colour: wet dark sand at the waterline, golden beach, dry dune sand, mossy grass lawns, bare rock on steep faces."""
     n = noise2(x, z, 3, 0.04)
+    if style == 'snow':   # packed snow and glazed ice; slush at the waterline
+        if nz < 0.72:
+            return mix(PAL['frost_rock'], PAL['rime'], noise2(x, z, 9, 0.09))
+        if h < 0.55 or dshore < 4:
+            return mix(PAL['slush'], PAL['rime'], dshore / 4)
+        c = mix(PAL['snow_shade'], PAL['snow'], 0.45 + (n - 0.5) * 1.2)
+        return mix(c, PAL['ice_pale'], max(0.0, noise2(x, z, 6, 0.06) - 0.66) * 2.2)
     if nz < 0.72:  # steep: bare stratified rock
         return mix(PAL['cliff_grey'], PAL['ochre'], noise2(x, z, 9, 0.09) + 0.1)
     if h < 0.55 or dshore < 4:
@@ -123,10 +131,23 @@ def darkrock_shader(layer, nz, y01, rnd):
     return band
 
 
-def massif_shader(h, nz, x, z, rnd, warm=False):
+def iceberg_shader(layer, nz, y01, rnd):
+    """Glacial ice: pale / aqua / deep-blue bands on the faces, snow on every upward-facing top."""
+    band = [PAL['ice'], PAL['ice_pale'], PAL['ice_deep']][layer % 3]
+    if nz > 0.55:
+        return mix(PAL['snow'], PAL['ice_pale'], 0.25 * rnd)
+    return shade(mix(band, PAL['rime'], 0.2 * rnd), 0.75 + 0.3 * y01)
+
+
+def massif_shader(h, nz, x, z, rnd, warm=False, ice=False):
     """Unified-terrain rock colour by slope and height: banded slate risers with rust streaks, mossy low ledges that
     fade to bare grey rock higher up. No snow caps."""
     band = [PAL['cliff_grey'], mix(PAL['cliff_grey'], PAL['ochre_dark'], 0.35), mix(PAL['cliff_grey'], (0.08, 0.07, 0.08), 0.4)][int(h // 7) % 3]
+    if ice:   # glacier: banded blue-white faces, snow on the ledges
+        if nz < 0.62:
+            band = [PAL['ice'], PAL['ice_pale'], PAL['ice_deep']][int(h // 9) % 3]
+            return shade(mix(band, PAL['rime'], noise2(x, z, 5, 0.1) * 0.4), 0.7 + 0.25 * rnd + min(h, 160) / 160 * 0.12)
+        return shade(mix(PAL['snow'], PAL['snow_shade'], noise2(x, z, 7, 0.08)), 0.92 + 0.12 * rnd)
     if warm:   # tan / honey sandstone massif
         band = mix([PAL['sandstone'], PAL['sandstone_dark'], PAL['sandstone_pale']][int(h // 7) % 3], PAL['cliff_grey'], 0.25)
     if nz < 0.62:
@@ -510,7 +531,7 @@ def crag(bd, x, z, base, radius, height, seed, shader=None, sides=9, rings=5):
             k = (j + 1) % sides
             bd.face([P[i][j], P[i][k], P[i + 1][k], P[i + 1][j]], shader(i, 0.2, (i + 1) / rings, rnd.random()),
                     away=(x, -z, base + height * (i + 0.5) / rings))
-    bd.face(P[rings], shade(darkrock_shader(rings, 0.9, 0.6, rnd.random()), 1.15), up=True)
+    bd.face(P[rings], shade(shader(rings, 0.9, 0.9, rnd.random()), 1.08), up=True)
 
 
 def rock_arch(bd, x, z, theta, inner_w=26.0, rise=36.0, thick=16.0, depth=56.0, base=-3.0, seed=1):
@@ -577,6 +598,47 @@ def wreck_hull(bd, x, z, theta, length=64.0, beam=17.0, seed=3):
     bd.box(fr, (beam * 0.1, 21.0, -length * 0.12), (1.2, 1.2, 12.0), hexc('#7d6a48'), 0.05)   # yard hanging off it
 
 
+def whale_ribs(bd, a, b, count, ground_fn, seed=5):
+    """A beached whale's skeleton: a row of curved ribs leaning in over a spine of vertebrae. Countable on purpose."""
+    rnd = random.Random(seed)
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dz) or 1
+    ux, uz, nx, nz = dx / ln, dz / ln, -dz / ln, dx / ln
+    bone = lambda r: mix(PAL['bone'], hexc('#c9b88f'), r)  # noqa: E731
+    for i in range(count):
+        t = i / max(1, count - 1)
+        px, pz = a[0] + dx * t, a[1] + dz * t
+        g = ground_fn(px, pz)
+        rh = 20.0 * (1.0 - 0.55 * abs(t - 0.4) / 0.6) * (0.9 + 0.2 * rnd.random())   # biggest ribs mid-body
+        prev = None
+        for sgm in range(6):
+            ph = sgm / 5 * 1.35
+            u, y = (1 - math.cos(ph)) * rh * 0.8, math.sin(ph) * rh
+            q = (px + nx * u, pz + nz * u, g + y)
+            if prev:
+                fr = Frame((q[0] + prev[0]) / 2, (q[1] + prev[1]) / 2, 0.0, math.atan2(nx, nz), 1.0)
+                bd.box(fr, (0, (q[2] + prev[2]) / 2, 0), (2.0, abs(q[2] - prev[2]) + 1.2, 2.4), bone(rnd.random()), 0.05)
+            prev = q
+        fr = Frame(px, pz, g, math.atan2(ux, uz), 1.0)
+        bd.box(fr, (0, 1.6, 0), (3.2, 3.2, 3.6), bone(rnd.random()), 0.06)   # vertebra
+
+
+def hot_spring(bd, x, z, ground, radius=14.0, seed=2):
+    """Steaming pool ringed with dark stones, set into the snow."""
+    rnd = random.Random(seed)
+    n = 10
+    ring = [(x + math.cos(i / n * math.tau) * radius, -(z + math.sin(i / n * math.tau) * radius), ground + 0.5) for i in range(n)]
+    bd.face(ring, mix(PAL['spring'], PAL['ice_deep'], 0.25), up=True)
+    for i in range(n):
+        a = i / n * math.tau
+        fr = Frame(x + math.cos(a) * (radius + 2.5), z + math.sin(a) * (radius + 2.5), ground, a, 1.0)
+        bd.box(fr, (0, 1.6, 0), (4.6 + rnd.random() * 2, 3.2 + rnd.random() * 2, 4.0), mix(PAL['frost_rock'], PAL['cliff_dark'], rnd.random()), 0.08)
+    for k in range(3):   # steam columns
+        a = k / 3 * math.tau + 0.5
+        lathe(bd, x + math.cos(a) * radius * 0.4, z + math.sin(a) * radius * 0.4, [(ground + 1, 3.0), (ground + 9, 4.4), (ground + 17, 2.2), (ground + 24, 0.0)],
+              5, lambda i, r: mix(PAL['snow'], PAL['ice_pale'], r))
+
+
 def lathe(bd, x, z, profile, sides, color, lean=(0.0, 0.0)):
     """Surface of revolution: profile = [(y, r), ...] bottom to top; color(i, rnd) per band. lean shifts the top ring."""
     rnd = bd.rnd
@@ -593,7 +655,7 @@ def lathe(bd, x, z, profile, sides, color, lean=(0.0, 0.0)):
         bd.face(rings[-1], bd.vary(color(len(rings) - 1, rnd.random()), 0.05), up=True)
 
 
-def beacon(bd, x, z, base):
+def beacon(bd, x, z, base, cold=False):
     """Tall timber fire-brazier tower on a stone base, topped with a glowing amber fire basket."""
     stone = lambda i, r: shade(mix(PAL['cliff_grey'], PAL['cliff_dark'], 0.4), 0.8 + 0.25 * r)  # noqa: E731
     y0 = base
@@ -608,7 +670,7 @@ def beacon(bd, x, z, base):
     top = pole + 40
     bd.box(fr, (0, top + 0.6, 0), (7.6, 1.2, 7.6), PAL['timber_dark'], 0.05)
     lathe(bd, x, z, [(top + 1.2, 3.0), (top + 4.5, 5.2), (top + 8.0, 5.8)], 6, lambda i, r: PAL['iron'])
-    ember, flame, core = hexc('#ff7a1c'), hexc('#ffb02e'), hexc('#fff0a0')
+    ember, flame, core = (hexc('#3fb8d8'), hexc('#7ff0e0'), hexc('#e8fffb')) if cold else (hexc('#ff7a1c'), hexc('#ffb02e'), hexc('#fff0a0'))
     lathe(bd, x, z, [(top + 4.5, 5.4), (top + 10.0, 5.2), (top + 18.0, 2.4), (top + 26.0, 0.0)], 6,
           lambda i, r: (ember, flame, core)[min(i, 2)], lean=(0.8, 0.0))
 
@@ -1035,7 +1097,7 @@ class IslandBuild:
                 add(p['dx'], p['dz'])
             vo, _, fo, _, _, _ = geometry.delaunay_2d_cdt([Vector((x, z)) for x, z in pts], [(i, (i + 1) % nb) for i in range(nb)], [], 1, 1e-3)
             hs = [lm.height(v.x, v.y) for v in vo]
-            gstyle = 'sand' if self.style == 'sandstone' else 'lawn'
+            gstyle = 'sand' if self.style == 'sandstone' else ('snow' if self.style == 'snow' else 'lawn')
             for f in fo:
                 P = [(vo[i].x, -vo[i].y, max(hs[i], -0.35)) for i in f]
                 if len(P) < 3:
@@ -1048,7 +1110,7 @@ class IslandBuild:
                 cx, cz = sum(p[0] for p in P) / 3, -sum(p[1] for p in P) / 3
                 hm = sum(p[2] for p in P) / 3
                 if lm.ridges and hm > 9.0:
-                    col = massif_shader(hm, abs(nrm.z), cx, cz, bd.rnd.random(), warm=(self.rock == 'sandstone' or self.style == 'sandstone'))
+                    col = massif_shader(hm, abs(nrm.z), cx, cz, bd.rnd.random(), warm=(self.rock == 'sandstone' or self.style == 'sandstone'), ice=(self.rock == 'ice'))
                     (self.rock_bd if abs(nrm.z) < 0.62 else bd).face(P, col, up=True)
                     continue
                 col = ground_shader(hm, lm.dist(cx, cz, idx), abs(nrm.z), cx, cz, gstyle)
@@ -1080,7 +1142,7 @@ class IslandBuild:
         lm = self.lm
         bd = self.rock_bd or Builder('Cliffs_Obstacle', seed=21)
         sand = self.style == 'sandstone'
-        shader = sandstone_shader if (sand or self.rock == 'sandstone') else (darkrock_shader if self.rock == 'dark' else None)
+        shader = sandstone_shader if (sand or self.rock == 'sandstone') else (iceberg_shader if self.rock == 'ice' else (darkrock_shader if self.rock == 'dark' else None))
         for k, f in enumerate(self.data['features']):
             if f['type'] == 'sea_arch':
                 f['_top'] = rock_arch(bd, f['dx'], f['dz'], -f.get('heading', 0), f.get('inner', 26.0), f.get('rise', 36.0), f.get('thick', 16.0), seed=40 + k)
@@ -1215,6 +1277,8 @@ class IslandBuild:
         lm = self.lm
         bd = Builder('Props_Structures', seed=41)
         S = 2.5  # outposts draw their buildings at 2.5x, same as islandMesh.js
+        snow = self.style == 'snow'
+        ROOF, ROOF2, AWN = (hexc('#e4eef3'), hexc('#c3d3dc'), hexc('#3f86ad')) if snow else (PAL['roof'], PAL['roof_dark'], hexc('#b5472f'))
         for f in self.data['features']:
             t = f['type']
             if t == 'palm_grove' and self.palms:
@@ -1227,6 +1291,12 @@ class IslandBuild:
                 continue
             if t == 'sea_arch' and '_top' in f:
                 watchtower(bd, Frame(f['dx'], f['dz'], f['_top'] - 5.0, -f.get('heading', 0), 1.8))
+                continue
+            if t == 'whale_ribs':
+                whale_ribs(bd, f['from'], f['to'], f.get('count', 9), lambda px, pz: max(lm.height(px, pz), 0.0), int(abs(f['dx']) + 3))
+                continue
+            if t == 'hot_spring':
+                hot_spring(bd, f['dx'], f['dz'], max(lm.height(f['dx'], f['dz']), 0.0), f.get('radius', 14.0))
                 continue
             if t == 'wreck_hull':
                 wreck_hull(bd, f['dx'], f['dz'], -f.get('heading', 0), f.get('length', 64.0), f.get('beam', 17.0), int(abs(f['dx']) + abs(f['dz'])))
@@ -1256,7 +1326,7 @@ class IslandBuild:
                     prev = cur
                 continue
             if t == 'lantern_post' and f.get('beacon'):
-                beacon(bd, f['dx'], f['dz'], min(max(lm.height(f['dx'], f['dz']), -1.6), 0.5) - 1.0)
+                beacon(bd, f['dx'], f['dz'], min(max(lm.height(f['dx'], f['dz']), -1.6), 0.5) - 1.0, cold=self.style == 'snow')
                 continue
             if t not in ('tavern', 'shipwright', 'trading_post', 'lookout', 'merchant_stall', 'lantern_post'):
                 continue
@@ -1266,23 +1336,23 @@ class IslandBuild:
                 bd.box(fs, (0, 2.0, -4.0), (12, 4, 3), PAL['plank_light'], 0.05)
                 for sx in (-5.6, 5.6):
                     bd.box(fs, (sx, 4.5, -5.2), (0.7, 9, 0.7), PAL['timber_dark'], 0.03)
-                hipped_roof(bd, fs, 13, 8, 8.5, 2.4, hexc('#b5472f'), over=1.1)
+                hipped_roof(bd, fs, 13, 8, 8.5, 2.4, AWN, over=1.1)
                 crate(bd, fs, (-3.5, 0.7, 1.0)); barrel(bd, fs, (3.8, 0.7, 1.2))
                 continue
             g = max(lm.height(f['dx'], f['dz']), 0.0)
             fr = Frame(f['dx'], f['dz'], g, -f.get('heading', 0), S)
             if t == 'tavern':
-                timber_building(bd, fr, 30, 22, 12, 9, hexc('#b08a5e'), PAL['roof'], chimney=True)
+                timber_building(bd, fr, 30, 22, 12, 9, hexc('#b08a5e'), ROOF, chimney=True)
                 lantern_post(bd, fr, (18, 0.7, -14))
                 crate(bd, fr, (-17, 0.7, -14)); barrel(bd, fr, (-12.5, 0.7, -15.5)); barrel(bd, fr, (-9.5, 0.7, -14.5), r=1.4, h=3)
             elif t == 'shipwright':
-                timber_building(bd, fr, 28, 20, 12, 8, hexc('#9a7a54'), PAL['roof_dark'], chimney=True)
+                timber_building(bd, fr, 28, 20, 12, 8, hexc('#9a7a54'), ROOF2, chimney=True)
                 bd.box(fr, (24, 1.0, 0), (10, 1, 40), PAL['plank_light'], 0.06)
                 for i in range(3):
                     bd.box(fr, (24, 3.2 + i * 0.1, -12 + i * 12), (4.5, 2.6, 4.5), PAL['timber_dark'], 0.08)
             elif t == 'trading_post':
                 k = 0.8 if f.get('small') else 1.0
-                timber_building(bd, fr, 24 * k, 18 * k, 10 * k, 7 * k, hexc('#a67e52'), PAL['roof'], porch=True)
+                timber_building(bd, fr, 24 * k, 18 * k, 10 * k, 7 * k, hexc('#a67e52'), ROOF, porch=True)
                 for i in range(3):
                     crate(bd, fr, (-8 + i * 4.2, 0.7, -19 * k - 1))
                 barrel(bd, fr, (9 * k, 0.7, -19 * k - 1))

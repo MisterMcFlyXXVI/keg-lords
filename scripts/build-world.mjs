@@ -32,6 +32,12 @@ const polar = (h, r) => [Math.sin(h) * r, -Math.cos(h) * r];
 
 // ───────────────────────────── Regions ─────────────────────────────
 const REGIONS = {
+  rimeglass_reach: {
+    sky: { top: '#7fb4d8', horizon: '#e4f1f7', fog: '#cfe3ec', water_deep: '#14587a', water_shallow: '#7fe0e6', sun: '#f4fbff', ambient: '#bcd6e4' },
+    name: 'The Rimeglass Reach', quadrant: 'NE', bounds: { col: [19, 25], row: [0, 7] },
+    chart_tint: 'rgba(150, 205, 235, 0.22)', label_color: '#2c5a74',
+    palette: { sand: '#e9f1f5', grass: '#cfe0e6', foliage: '#6f8f90', rock: '#7d8a94', shallows: '#9fe6ee', deep: '#1b6a8e', accent: '#8fe9ff', ice: '#9fd3e6', snow: '#f3f8fb' },
+  },
   jadewater_shallows: {
     sky: { top: '#3f9fd8', horizon: '#bfe8ef', fog: '#b4e1e6', water_deep: '#13708a', water_shallow: '#3fd0c0', sun: '#fff3d0', ambient: '#9fd6e0' },
     name: 'Shores of Bounty', quadrant: 'NW', bounds: { col: [0, 12], row: [0, 12] },
@@ -57,7 +63,7 @@ const REGIONS = {
     palette: { sand: '#4a403a', grass: '#6a5a3a', foliage: '#3c3a2a', rock: '#3a3230', shallows: '#8a9a96', deep: '#3a2f2c', accent: '#ff5a1f', lava: '#ff5a1f', ash: '#8a8480' },
   },
 };
-const regionAt = (col, row) => (col < 13 ? (row < 13 ? 'jadewater_shallows' : 'mossback_isles') : (row < 13 ? 'ochre_wilds' : 'cinder_reach'));
+const regionAt = (col, row) => (col >= 19 && row <= 7 ? 'rimeglass_reach' : col < 13 ? (row < 13 ? 'jadewater_shallows' : 'mossback_isles') : (row < 13 ? 'ochre_wilds' : 'cinder_reach'));
 
 // ───────────────────────────── Shape archetypes ─────────────────────────────
 function blob(rnd, R, { elong = 1, rot = 0, pts = 22, wobble = 1 } = {}) {
@@ -126,6 +132,8 @@ const TABLE = [
   // Outposts
   ['D-10', 'port_halyard', 'Gilded Sands Outpost', 'outpost', 'gilded_sands'], ['F-7', 'tallow_harbor', 'Sanctuary Cove', 'outpost', 'sanctuary_cove'],
   ['J-18', 'brasswick_landing', 'Plunderer\'s Outpost', 'outpost', 'plunderers_peak'],
+  // The Rimeglass Reach (ice region, built island by island)
+  ['U-4', 'frostgate_anchorage', 'Frostgate Anchorage', 'outpost', 'frostgate'],
   ['Q-17', 'saltmarrow_port', 'Elder Spire Outpost', 'outpost', 'twin_spires_outpost'], ['R-8', 'grimtide_haven', 'Galleon\'s Rest', 'outpost', 'galleon_perch'],
   ['M-8', 'lanternmoor', 'Daggerfang Outpost', 'outpost', 'daggerfang_ridge'],
   ['V-17', 'ember_quay', 'Morrow\'s Crest Outpost', 'outpost', 'basalt_island'],
@@ -230,12 +238,61 @@ function blueprintFor(loc, rnd) {
   let reefFlats = null;
   let ridges = null;
   let wingSlots = null;
+  let hooks = null;
   let profile = null;
   let rough = 1;
   const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
   const dock = (r = R) => { const [x, z] = polar(dockHeading, r * 0.92); return feature('dock', x, z, dockHeading); };
 
   switch (loc.archetype) {
+    case 'frostgate': { // original ice-region outpost: a glacier-capped fjord island, harbour deep in the fjord, puzzle landmarks all round
+      R = 430;
+      coastline = [[-170, -250], [-60, -300], [60, -290], [170, -240], [250, -150], [272, -30], [245, 70], [215, 150], [195, 250], [150, 290], [112, 252], [98, 170],
+        [84, 92], [44, 40], [-8, 20], [-50, 50], [-86, 112], [-100, 192], [-122, 262], [-166, 292], [-216, 256], [-242, 170], [-266, 60], [-280, -60], [-252, -170], [-212, -226]];
+      const octa = (cx, cz, rr) => Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU + 0.2; const q = rr * (0.8 + rnd() * 0.4); return [r1(cx + Math.cos(a) * q), r1(cz + Math.sin(a) * q)]; });
+      // drifting pack-ice floes across the fjord mouth; the biggest carries the frozen wreck
+      extraIslets = [octa(-40, 338, 56), octa(112, 362, 24), octa(-160, 384, 28), octa(205, 334, 21), octa(22, 434, 18)];
+      reefFlats = [Array.from({ length: 24 }, (_, i) => { const t = (i / 24) * TAU; return [r1(300 * Math.cos(t)), r1(360 + 150 * Math.sin(t))]; })];
+      peaks.push(peak(0, -200, 150, 100), peak(215, -90, 70, 60));
+      const ice = (pts, h, w, soft) => ({ pts: pts.map((q) => q.map(r1)), h, w, ...(soft ? { soft: true } : {}) });
+      ridges = [
+        ice([[-130, -170], [-10, -205], [110, -175]], [105, 150, 115], [85, 105, 80]),           // the glacier tongue (terraced ice)
+        ice([[200, -125], [232, -35]], [62, 72], [48, 48]),                                      // snow shoulder to the east
+        ice([[-195, -35], [-205, 95]], [22, 26], [56, 56], true),                                // rolling drifts on the west beach side
+      ];
+      const span = (type, x1, z1, x2, z2, extra = {}) => feature(type, (x1 + x2) / 2, (z1 + z2) / 2, Math.atan2(x2 - x1, z2 - z1), { length: r1(Math.hypot(x2 - x1, z2 - z1)), from: [x1, z1], to: [x2, z2], ...extra });
+      const west = Math.PI / 2 * -1, east = Math.PI / 2;
+      features.push(
+        feature('tavern', 176, -5, west), feature('shipwright', -150, 150, east), feature('lookout', -168, 58, 0),
+        feature('trading_post', 142, 105, west, { small: true }), feature('trading_post', 150, 165, west, { small: true }), feature('merchant_stall', 128, 215, west),
+        feature('lantern_post', 124, 262, 0, { beacon: true }), feature('lantern_post', -124, 268, 0, { beacon: true }),   // aurora beacons at the fjord lips
+        span('pier', 112, 205, 28, 205), span('pier', -114, 232, -50, 232),
+        span('cliff_path', 150, 30, 126, -50), span('cliff_path', 126, -50, 96, -112),
+        feature('cave', 0, -135, 0),                                                              // ice-cave mouth in the glacier toe
+        feature('hot_spring', -98, -58, 0, { radius: 13 }),
+        feature('whale_ribs', -234, 5, 0, { from: [-232, -42], to: [-237, 52], count: 9 }),
+        feature('wreck_hull', -40, 338, 0.5, { length: 62, beam: 16 }),
+        feature('boulder', 150, -150, 0, { radius: 6, height: 34 }), feature('boulder', 186, -115, 0, { radius: 6, height: 34 }), feature('boulder', 222, -80, 0, { radius: 6, height: 34 }), // three standing ice pillars, in line
+        feature('boulder', -232, 332, 0, { radius: 30, height: 70 }), feature('boulder', 236, 322, 0, { radius: 26, height: 58 }), feature('boulder', 0, 428, 0, { radius: 22, height: 46 }),
+        feature('boulder', -122, 420, 0, { radius: 18, height: 34 }), feature('boulder', 150, 412, 0, { radius: 16, height: 30 }),
+        feature('tree_grove', -150, -100, 0, { count: 5, radius: 20 }), feature('tree_grove', -195, 20, 0, { count: 4, radius: 18 }), feature('tree_grove', 190, 118, 0, { count: 4, radius: 18 }),
+      );
+      for (let i = 0; i < 14; i++) { // loose ice chunks in the mouth: a nervous last approach
+        const x = (rnd() - 0.5) * 380, z = 300 + rnd() * 170;
+        if (Math.abs(x - 22 * Math.sin(z / 50)) < 30) continue;
+        features.push(feature('boulder', x, z, 0, { radius: r1(4 + rnd() * 5), height: r1(4 + rnd() * 8) }));
+      }
+      hooks = [
+        { id: 'pillar_line', kind: 'align', at: [186, -115], clue: 'Three ice pillars stand in a row on the east shoulder. Sight along them, toward the glacier toe, and dig where the line meets the steaming water.' },
+        { id: 'whale_count', kind: 'count', at: [-237, 52], clue: 'Count the ribs of the beached leviathan. Pace out that many strides from its tail, inland, and dig.' },
+        { id: 'frozen_wreck', kind: 'dig', at: [-40, 338], clue: 'The bell-ship froze in the floe with her strongbox still aboard. Chip the ice under the listing hull.' },
+        { id: 'glacier_cave', kind: 'secret', at: [0, -95], clue: 'Follow the cliff trail to the glacier toe; the ice cave mouth hides a ledge behind the first pillar of ice.' },
+        { id: 'hot_spring', kind: 'dig', at: [-98, -58], clue: 'Where the snow will not lie, the ground gives up its warmth. Dig in the ring of dark stones.' },
+        { id: 'aurora_beacons', kind: 'align', at: [0, 265], clue: 'Two cold flames mark the fjord lips. Midway between them, in line with the lookout, the old harbourmaster buried his strongbox.' },
+      ];
+      profile = 'tiered'; rough = 0.3;
+      break;
+    }
     case 'crescent_haven': { // original layout: a crescent curled round a sheltered lagoon, harbour inside the curve, sea arch at the west tip
       R = 430;
       const C = [0, 40], RI = 170, RO = 290, A0 = 150;
@@ -281,6 +338,13 @@ function blueprintFor(loc, rnd) {
       for (const [x, z, rr, hh] of [[-125, 335, 12, 17], [128, 325, 11, 15], [-210, 330, 10, 12], [210, 300, 9, 10], [-95, 400, 8, 8], [95, 405, 7, 8]]) features.push(feature('boulder', x, z, 0, { radius: rr, height: hh }));
       for (const a of [-125, -88, -56, 56, 88, 125]) features.push(feature('palm_grove', ...at(a, 190), 0));
       for (const a of [-60, -20, 20, 60]) features.push(feature('tree_grove', ...at(a, 262), 0, { count: 6, radius: 22 }));
+      hooks = [
+        { id: 'arch_shadow', kind: 'align', at: [-92, 200], clue: 'When the low sun threads the sea arch, the lookout\'s shadow falls across the inner beach. Dig where the shadow of its roof ends.' },
+        { id: 'wreck_ribs', kind: 'count', at: [6, 352], clue: 'Eight ribs still stand in the half-sunk wreck between the gate islets. Walk that many planks west along the bridge and look below the deck.' },
+        { id: 'gate_islets', kind: 'dig', at: [62, 322], clue: 'Two gates guard the lagoon, but only the eastern one remembers. Its rock hides what the western one forgot.' },
+        { id: 'quay_pair', kind: 'align', at: [0, -60], clue: 'Between the twin quays, in line with the arch and the far tip lantern, the harbourmaster sank his strongbox in the shallows.' },
+        { id: 'shop_row', kind: 'riddle', at: [160, 10], clue: 'Six doors face the water. Count from the tavern side; the fourth shopkeeper keeps a spade behind the palm.' },
+      ];
       wingSlots = { tavern: [-77, -198], armory: [-217, -85], menagerie: [217, -85], beacon: [0, -232], drydock: [118, 215] };
       profile = 'tiered'; rough = 0.3;
       break;
@@ -954,6 +1018,7 @@ function blueprintFor(loc, rnd) {
   if (reefFlats) bp.reef_flats = reefFlats;
   if (ridges) bp.ridges = ridges;
   if (wingSlots) bp.wing_slots = wingSlots;
+  if (hooks) bp.hooks = hooks;
   if (profile) bp.profile = profile;
   if (rough !== 1) bp.rough = rough;
   return bp;
@@ -996,6 +1061,9 @@ for (const [grid, fixedId, name, type, archetype] of TABLE) {
     blueprint: bp,
   });
 }
+// Redesigned islands are nudged off their cell centres so the chart layout changes too (kept well inside the cell).
+const MOVES = { 'K-11': [190, -150], 'F-7': [-170, 130], 'D-10': [150, 170], 'J-18': [-130, -170], 'M-8': [210, 110] };
+for (const l of locations) { const m = MOVES[l.grid]; if (m) { l.x += m[0]; l.z += m[1]; } }
 locations.sort((a, b) => a.row - b.row || a.col - b.col);
 
 const world = {

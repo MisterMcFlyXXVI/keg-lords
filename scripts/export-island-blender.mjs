@@ -22,7 +22,7 @@ const out = {
   id: loc.id, grid: loc.grid, name: loc.name, type: loc.type, region: loc.region, x: loc.x, z: loc.z,
   radius: bp.radius, rough: bp.rough ?? 1, profile: bp.profile || null,
   coastlines: allCoastlines(loc).map((c) => c.map(([x, z]) => [r2(x), r2(z)])), // [0] main landmass, rest islets
-  peaks: bp.peaks, features: bp.features, reef_flats: bp.reef_flats || [], ridges: bp.ridges || null,
+  peaks: bp.peaks, features: bp.features, reef_flats: bp.reef_flats || [], ridges: bp.ridges || null, hooks: bp.hooks || null,
 };
 const file = path.join(here, 'blender/data', `island_${slug}.json`);
 fs.mkdirSync(path.dirname(file), { recursive: true });
