@@ -1127,6 +1127,255 @@ def shrine_gate(bd, x, z, ground, theta, seed, gold=False):
     bd.box(fr, (0, 14.2, -2.4), (5.2, 1.2, 0.5), glow, 0.02)
 
 
+# ------------------------------------------------------------------ signature structures for wild islands (never towns)
+THATCH = '#b99a52'
+
+
+def _foot(bd, fr, w, d, drop=3.0, col=None):
+    """Stone footing that runs from `drop` below the frame's floor up to just above it (keeps small props off the air)."""
+    bd.box(fr, (0, -drop / 2 + 0.15, 0), (w, drop + 0.3, d), col or PAL['weathered'], 0.07)
+
+
+def graveyard(bd, x, z, gfn, seed, count=15, theta=0.0):
+    """Walled burial ground: rows of leaning headstones and crosses, a crypt with a pitched roof, a dead tree, a gate."""
+    rnd = random.Random(seed)
+    W, D = 46.0, 34.0
+    base = Frame(x, z, 0.0, theta, 1.0)
+    gs = [gfn(*base.xz(i * W / 6 - W / 2, j * D / 4 - D / 2)) for i in range(7) for j in range(5)]
+    g0 = max(gs)
+    fr = Frame(x, z, g0, theta, 1.0)
+    bd.box(fr, (0, -(g0 - min(gs)) / 2 - 0.4, 0), (W + 4, g0 - min(gs) + 1.2, D + 4), shade(PAL['moss'], 0.7), 0.04)   # raised yard
+    for sx in (-1, 1):
+        for i in range(8):
+            px = -W / 2 + i * W / 7
+            bd.box(fr, (px, 2.2, sx * D / 2), (1.0, 4.4, 1.0), PAL['iron'], 0.03)
+    for sz in (-1, 1):
+        for i in range(5):
+            if sz == -1 and i == 2:
+                continue   # the gate
+            bd.box(fr, (sz * W / 2, 2.2, -D / 2 + i * D / 4), (1.0, 4.4, 1.0), PAL['iron'], 0.03)
+    bd.box(fr, (0, 3.6, -D / 2), (W, 0.4, 0.4), PAL['iron'], 0.02)
+    for n in range(count):
+        row, col = divmod(n, 5)
+        px, pz = -W / 2 + 7 + col * 8 + (rnd.random() - 0.5) * 1.6, -D / 2 + 7 + row * 8 + (rnd.random() - 0.5) * 1.6
+        tf = Frame(*fr.xz(px, pz), g0 + 0.2, theta + (rnd.random() - 0.5) * 0.35, 1.0)
+        if rnd.random() < 0.4:   # wooden cross
+            bd.box(tf, (0, 3.0, 0), (0.7, 6.0, 0.7), PAL['timber_dark'], 0.05)
+            bd.box(tf, (0, 4.4, 0), (3.2, 0.7, 0.7), PAL['timber_dark'], 0.05)
+        else:                      # stone
+            h = 3.2 + rnd.random() * 2.2
+            bd.box(tf, (0, h / 2, 0), (2.6, h, 0.9), _stone(rnd), 0.07)
+            bd.box(tf, (0, h + 0.3, 0), (2.9, 0.6, 1.0), _stone(rnd, 1.1), 0.05)
+        bd.box(tf, (0, 0.2, 2.0), (2.0, 0.4, 3.6), shade(PAL['moss'], 0.6), 0.1)   # grave mound
+    cf = Frame(*fr.xz(W / 2 - 8, D / 2 - 7), g0, theta + math.pi, 1.0)   # crypt
+    bd.box(cf, (0, 3.5, 0), (11, 7, 9), _stone(rnd, 0.8), 0.05)
+    hipped_roof(bd, cf, 11, 9, 7, 3.6, shade(PAL['roof_dark'], 0.7))
+    bd.box(cf, (0, 2.4, -4.6), (3.4, 4.8, 0.5), PAL['iron'], 0.02)
+    tt = Frame(*fr.xz(-W / 2 + 6, D / 2 - 6), g0, 0.0, 1.0)   # dead tree
+    bd.box(tt, (0, 6, 0), (1.6, 12, 1.6), shade(PAL['timber_dark'], 0.6), 0.05)
+    for a in range(3):
+        ang = a * 2.1 + 0.4
+        bd.box(Frame(*tt.xz(0, 0), g0 + 8 + a, ang, 1.0), (3, 0, 0), (6.5, 0.7, 0.7), shade(PAL['timber_dark'], 0.55), 0.05)
+
+
+def pirate_camp(bd, x, z, gfn, seed, theta=0.0, tents=3):
+    """Abandoned camp: ragged canvas tents, a cold fire ring with log seats, rum casks, a drawn-up rowboat and a tattered flag."""
+    rnd = random.Random(seed)
+    base = Frame(x, z, 0.0, theta, 1.0)
+    for i in range(tents):
+        a = (i / tents) * math.tau + 0.5
+        px, pz = math.cos(a) * 17, math.sin(a) * 17
+        wx, wz = base.xz(px, pz)
+        g = gfn(wx, wz)
+        tf = Frame(wx, wz, g, theta + a + math.pi / 2, 1.0)
+        _foot(bd, tf, 11, 9, 2.0)
+        for sx in (-1, 1):
+            bd.box(tf, (sx * 5.2, 3.2, 0), (0.6, 6.4, 0.6), PAL['timber_dark'], 0.03)
+        hipped_roof(bd, tf, 11, 9, 5.5, 4.6, mix(hexc('#cdbf9a'), hexc('#8d4a35'), (i % 2) * 0.6), over=1.04)
+        crate(bd, tf, (-3.8, 0.4, -5.8), s=2.4)
+    g0 = gfn(x, z)
+    ff = Frame(x, z, g0, theta, 1.0)
+    for k in range(9):
+        a = k / 9 * math.tau
+        bd.box(Frame(*ff.xz(math.cos(a) * 3.6, math.sin(a) * 3.6), g0, a, 1.0), (0, 0.7, 0), (1.6, 1.4, 1.6), _stone(rnd, 0.7), 0.06)
+    bd.box(ff, (0, 0.5, 0), (3.2, 0.5, 3.2), hexc('#2a2420'), 0.04)
+    for a in (0.6, 2.4, 4.0):
+        bd.box(Frame(*ff.xz(math.cos(a) * 7, math.sin(a) * 7), g0, a, 1.0), (0, 0.9, 0), (5.2, 1.8, 1.4), PAL['timber'], 0.07)
+    bx, bz = base.xz(-6, 14)
+    for i in range(3):
+        barrel(bd, Frame(bx + i * 3.2, bz, gfn(bx + i * 3.2, bz), 0.0, 1.0), (0, 0, 0))
+    px, pz = base.xz(2, -20)
+    pg = gfn(px, pz)
+    pf = Frame(px, pz, pg, theta, 1.0)
+    bd.box(pf, (0, 18, 0), (0.9, 36, 0.9), PAL['timber_dark'], 0.03)
+    bd.box(pf, (3.8, 32, 0), (7.5, 5.2, 0.35), hexc('#17171b'), 0.03)
+    bd.box(pf, (2.2, 32, 0.25), (1.6, 1.6, 0.2), PAL['bone'], 0.02)
+    rx, rz = base.xz(0, 28)
+    rf = Frame(rx, rz, gfn(rx, rz), theta + 0.5, 1.0)   # beached rowboat, bottom-up
+    bd.box(rf, (0, 1.4, 0), (5.2, 2.2, 12), PAL['timber'], 0.08)
+    bd.box(rf, (0, 2.7, 0), (3.6, 0.5, 9.5), PAL['timber_dark'], 0.05)
+
+
+def tribal_village(bd, x, z, gfn, seed, theta=0.0, huts=5):
+    """Hill village: round thatched huts on stilted plinths, a ringed fire pit, a carved totem pole and drying racks."""
+    rnd = random.Random(seed)
+    base = Frame(x, z, 0.0, theta, 1.0)
+    for i in range(huts):
+        a = i / huts * math.tau + rnd.random() * 0.4
+        d = 16 + rnd.random() * 9
+        wx, wz = base.xz(math.cos(a) * d, math.sin(a) * d)
+        g = max(gfn(wx + dx, wz + dz) for dx in (-6, 6) for dz in (-6, 6))
+        lo = min(gfn(wx + dx, wz + dz) for dx in (-6, 6) for dz in (-6, 6))
+        r = 6.0 + rnd.random() * 1.6
+        hf = Frame(wx, wz, g, theta, 1.0)
+        bd.box(hf, (0, -(g - lo) / 2 - 1.0, 0), (r * 2.3, g - lo + 2.4, r * 2.3), PAL['weathered'], 0.08)   # footing down to the ground
+        lathe(bd, wx, wz, [(g, r), (g + 4.8, r * 0.96)], 10, lambda i_, rr: mix(hexc('#a07a4a'), hexc('#7d5a38'), rr), (0, 0))
+        lathe(bd, wx, wz, [(g + 4.6, r * 1.28), (g + 5.2, r * 1.2), (g + 10.6, 0.0)], 10, lambda i_, rr: mix(hexc(THATCH), hexc('#8f7a3c'), rr), (0, 0))
+        bd.box(Frame(wx, wz, g, -a - math.pi / 2 + theta, 1.0), (0, 1.8, -r - 0.1), (2.2, 3.6, 0.4), PAL['timber_dark'], 0.03)
+    g0 = gfn(x, z)
+    ff = Frame(x, z, g0, theta, 1.0)
+    for k in range(8):
+        a = k / 8 * math.tau
+        bd.box(Frame(*ff.xz(math.cos(a) * 3.4, math.sin(a) * 3.4), g0, a, 1.0), (0, 0.6, 0), (1.5, 1.2, 1.5), _stone(rnd, 0.7), 0.06)
+    bd.box(ff, (0, 0.4, 0), (3.0, 0.5, 3.0), hexc('#2a2420'), 0.04)
+    tx, tz = base.xz(-4, -22)
+    tg = gfn(tx, tz)
+    tf = Frame(tx, tz, tg, theta, 1.0)
+    cols = [hexc('#7d3b2a'), hexc('#d8b45a'), hexc('#2f6e6a'), hexc('#a8332a'), hexc('#d8c8a0')]
+    for i in range(5):   # carved totem: stacked faces, wings out at the second tier
+        bd.box(tf, (0, 2.6 + i * 5.0, 0), (3.6 - i * 0.2, 5.0, 3.6 - i * 0.2), cols[i % 5], 0.04)
+        bd.box(tf, (0, 3.2 + i * 5.0, -1.9), (2.2, 1.0, 0.3), hexc('#1c1713'), 0.02)
+    bd.box(tf, (0, 17.5, 0), (11, 1.4, 1.2), cols[1], 0.03)
+    for sx in (-1, 1):
+        rx, rz = base.xz(sx * 14, 20)
+        rf = Frame(rx, rz, gfn(rx, rz), theta, 1.0)
+        for p in (-3, 3):
+            bd.box(rf, (p, 2.6, 0), (0.6, 5.2, 0.6), PAL['timber_dark'], 0.03)
+        bd.box(rf, (0, 5.0, 0), (7.4, 0.5, 0.5), PAL['timber'], 0.03)
+
+
+def waterfall(bd, x, z, dirx, dirz, gfn, seed, width=8.0):
+    """White-and-blue ribbon sliding down the cliff along the terrain surface, with a foam plunge pool at its foot."""
+    pts = []
+    px, pz = x, z
+    ln = math.hypot(dirx, dirz) or 1
+    dx, dz = dirx / ln, dirz / ln
+    for _ in range(120):
+        g = gfn(px, pz)
+        if g < 1.2 and pts:
+            break
+        pts.append((px, pz, g))
+        px += dx * 2.4
+        pz += dz * 2.4
+    if len(pts) < 4:
+        return None
+    nx, nz = -dz, dx
+    prev = None
+    for i, (qx, qz, g) in enumerate(pts):
+        y = g + 0.9
+        w = width * (0.75 + 0.35 * i / len(pts))
+        cur = [(qx + nx * w / 2, -(qz + nz * w / 2), y), (qx - nx * w / 2, -(qz - nz * w / 2), y)]
+        if prev:
+            c = mix(hexc('#cfeff7'), hexc('#5fb7d6'), (i % 3) / 3)
+            bd.face([prev[0], prev[1], cur[1], cur[0]], bd.vary(c, 0.05), up=True)
+        prev = cur
+    qx, qz, g = pts[-1]
+    for k in range(10):
+        a0, a1 = k / 10 * math.tau, (k + 1) / 10 * math.tau
+        R = width * 1.15
+        bd.face([(qx, -qz, 0.5), (qx + math.cos(a0) * R, -(qz + math.sin(a0) * R), 0.5), (qx + math.cos(a1) * R, -(qz + math.sin(a1) * R), 0.5)],
+                hexc('#e9fbff') if k % 2 else hexc('#7fd3e8'), up=True)
+    return pts[0]
+
+
+def skull_rock(bd, x, z, ground, theta, seed, size=1.0):
+    """A cliff carved by nature (and a little help) into a giant skull facing the sea: cranium, brow, eye sockets, nose, jaw, teeth."""
+    rnd = random.Random(seed)
+    k = size
+    fr = Frame(x, z, ground - 1.0, theta, k)
+    bone = mix(PAL['bone'], PAL['cliff_grey'], 0.35)
+    bd.box(fr, (0, 14, 2), (34, 20, 30), shade(bone, 0.95), 0.05)       # cranium
+    bd.box(fr, (0, 25, 2), (28, 6, 24), shade(bone, 1.06), 0.05)
+    bd.box(fr, (0, 6, -2), (28, 12, 24), shade(bone, 0.88), 0.05)       # face
+    for sx in (-1, 1):
+        bd.box(fr, (sx * 8.5, 14, -14.4), (9, 8, 3), hexc('#0d0d10'), 0.02)           # eye sockets
+        bd.box(fr, (sx * 8.5, 17.6, -13.8), (11, 2.2, 3.6), shade(bone, 1.1), 0.04)   # brow
+        bd.box(fr, (sx * 8.5, 14, -13.2), (3.4, 3.4, 1.4), hexc('#e8b83a') if rnd.random() < 0.5 else hexc('#7fe8d0'), 0.02)   # glinting gems
+    bd.box(fr, (0, 8, -14.4), (4.2, 5.0, 3), hexc('#0d0d10'), 0.02)         # nose
+    bd.box(fr, (0, 1.6, -4), (24, 4, 22), shade(bone, 0.8), 0.05)            # jaw
+    for i in range(7):
+        bd.box(fr, (-10.5 + i * 3.5, 3.6, -15.4), (2.4, 3.6, 1.8), shade(bone, 1.12), 0.03)
+    bd.box(fr, (0, -2.5, 0), (40, 6, 36), shade(PAL['weathered'], 0.9), 0.05)
+
+
+def lighthouse_ruin(bd, x, z, ground, seed, tiers=9, lit=False):
+    """Broken striped lighthouse: tapering tiers, one wall sheared away, a bent lantern cage and rubble round the foot."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, ground - 1.0, rnd.random() * 3, 1.0)
+    bd.box(fr, (0, 0.5, 0), (20, 3.4, 20), _stone(rnd, 0.8), 0.04)
+    h = 0.0
+    for i in range(tiers):
+        w = 14.0 - i * 1.0
+        th = 6.2
+        col = hexc('#d9d3c4') if i % 2 == 0 else hexc('#a8442f')
+        if i >= tiers - 2:   # sheared top: only half of the last tiers stand
+            bd.box(fr, (w * 0.22, 3.0 + h + th / 2, 0), (w * 0.56, th * (1 - 0.3 * (i - tiers + 2)), w), shade(col, 0.9), 0.05)
+        else:
+            bd.box(fr, (0, 3.0 + h + th / 2, 0), (w, th, w), shade(col, 0.95 + 0.08 * rnd.random()), 0.03)
+        h += th
+    bd.box(fr, (0, 3.0 + h + 0.4, 0), (10, 0.8, 10), PAL['iron'], 0.02)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            bd.box(fr, (sx * 4.2 + (1.2 if sx > 0 else 0), 3.0 + h + 3, sz * 4.2), (0.5, 5.6, 0.5), PAL['iron'], 0.02)
+    if lit:
+        bd.box(fr, (0, 3.0 + h + 3, 0), (3, 3, 3), PAL['lantern'], 0.02)
+    for i in range(7):
+        a = rnd.random() * math.tau
+        r = 13 + rnd.random() * 8
+        bd.box(Frame(*fr.xz(math.cos(a) * r, math.sin(a) * r), ground - 0.6, a, 1.0), (0, 1.0, 0), (3.4, 2.2, 3.4), _stone(rnd, 0.9), 0.07)
+
+
+def cannon_battery(bd, x, z, gfn, theta, seed, n=4):
+    """Seaward-facing gun line: stone parapet with embrasures, iron cannons on wooden carriages, shot piles."""
+    rnd = random.Random(seed)
+    L = 9.0 * n
+    base = Frame(x, z, 0.0, theta, 1.0)
+    gs = [gfn(*base.xz(-L / 2 + i * L / 8, j)) for i in range(9) for j in (-6, 0, 6)]
+    g0 = max(gs)
+    fr = Frame(x, z, g0, theta, 1.0)
+    bd.box(fr, (0, -(g0 - min(gs)) / 2 - 0.5, 0), (L + 6, g0 - min(gs) + 1.6, 16), PAL['weathered'], 0.06)
+    for i in range(n * 2 + 1):
+        if i % 2 == 0:
+            bd.box(fr, (-L / 2 + i * L / (n * 2), 3.2, -7), (L / (n * 2) + 0.2, 6.4, 2.4), _stone(rnd, 0.85), 0.05)
+    bd.box(fr, (0, 1.0, -7), (L, 2.0, 2.4), _stone(rnd, 0.8), 0.05)
+    for i in range(n):
+        cx = -L / 2 + (i + 0.5) * L / n
+        bd.box(fr, (cx, 1.4, -3.4), (3.0, 1.6, 5.2), PAL['timber'], 0.06)
+        bd.box(fr, (cx, 2.5, -5.0), (1.9, 1.9, 8.0), PAL['iron'], 0.03)
+        bd.box(fr, (cx, 2.5, -9.4), (2.5, 2.5, 1.0), PAL['iron'], 0.03)
+    for i in range(3):
+        for j in range(3 - i):
+            bd.box(fr, (L / 2 - 1.5 + j * 1.8 + i * 0.9, 1.0 + i * 1.6, 4.2), (1.5, 1.5, 1.5), PAL['iron'], 0.03)
+
+
+def mast_wreck(bd, x, z, ground, seed, theta=0.0):
+    """A ship's mainmast driven into the headland: yard, shredded sail, trailing shrouds, hull planks strewn about."""
+    rnd = random.Random(seed)
+    fr = Frame(x, z, ground - 1.0, theta, 1.0)
+    bd.box(fr, (0, 1.0, 0), (9, 2.2, 9), _stone(rnd, 0.8), 0.04)
+    bd.box(fr, (0, 21, 0), (2.0, 42, 2.0), PAL['timber'], 0.04)
+    bd.box(fr, (0, 33, 0), (22, 1.2, 1.2), PAL['timber_dark'], 0.04)
+    bd.box(fr, (-2, 27, 0.2), (14, 10, 0.3), mix(hexc('#cdbf9a'), hexc('#7a6a58'), 0.3), 0.05)
+    bd.box(fr, (6, 24, 0.2), (4, 4.5, 0.3), mix(hexc('#cdbf9a'), hexc('#7a6a58'), 0.5), 0.05)
+    for sx in (-1, 1):
+        bd.box(Frame(*fr.xz(sx * 5.4, 0), ground + 8, 0.0, 1.0), (0, 0, 0), (0.35, 22, 0.35), PAL['iron'], 0.02)
+    for i in range(8):
+        a = rnd.random() * math.tau
+        r = 8 + rnd.random() * 18
+        pf = Frame(*fr.xz(math.cos(a) * r, math.sin(a) * r), ground - 0.8, a + 0.6, 1.0)
+        bd.box(pf, (0, 0.8 + rnd.random() * 1.4, 0), (1.2, 0.7, 7 + rnd.random() * 6), PAL['timber'], 0.08)
+
+
 # ================================================================== palms
 def palm(bd, x, z, ground, seed, height=26.0):
     """Low-poly coastal palm: a leaning five-sided banded trunk and a crown of drooping, tapered fronds."""
@@ -1193,6 +1442,7 @@ class IslandBuild:
         self.rock_bd = None
         self.deck_top, self.deck_w = 3.4, 10.4
         self.slips, self.deco = [], []
+        self.seated = []
         self.tag = f'[island_{slug}]'
 
     # ---- terrain
@@ -1433,6 +1683,45 @@ class IslandBuild:
         return bd
 
     # ---- structures
+    def seat(self, bd, cx, cz, theta, lx0, lx1, lz0, lz1, k, drop=2.5):
+        """Seat a building on the terrain: returns the floor height (the highest ground under its footprint) and adds a
+        stone plinth from `drop` below the lowest ground up to that floor, so nothing ever hangs in the air on a slope.
+        lx/lz are the footprint extents in frame units (scaled by k); the footprint is recorded for the final check."""
+        fr = Frame(cx, cz, 0.0, theta, k)
+        hs = []
+        n = 10
+        for i in range(n + 1):
+            for j in range(n + 1):
+                x, z = fr.xz(lx0 + (lx1 - lx0) * i / n, lz0 + (lz1 - lz0) * j / n)
+                hs.append(max(self.lm.height(x, z), 0.0))
+        gmax, gmin = max(hs), min(hs)
+        bottom = gmin - drop
+        fr = Frame(cx, cz, gmax, theta, k)
+        h = (gmax - bottom + 0.4) / k
+        bd.box(fr, ((lx0 + lx1) / 2, -(gmax - bottom) / k / 2 + 0.2 / k, (lz0 + lz1) / 2), ((lx1 - lx0) + 1.6, h, (lz1 - lz0) + 1.6), PAL['weathered'], 0.07)
+        self.seated.append(dict(cx=cx, cz=cz, theta=theta, k=k, ext=(lx0, lx1, lz0, lz1), bottom=bottom, floor=gmax))
+        return gmax
+
+    def check_seated(self):
+        """Fail the build if any seated footprint has ground below its plinth bottom or above its floor (a floating or buried building)."""
+        bad = []
+        for b in self.seated:
+            fr = Frame(b['cx'], b['cz'], 0.0, b['theta'], b['k'])
+            lx0, lx1, lz0, lz1 = b['ext']
+            for i in range(15):
+                for j in range(15):
+                    x, z = fr.xz(lx0 + (lx1 - lx0) * i / 14, lz0 + (lz1 - lz0) * j / 14)
+                    g = max(self.lm.height(x, z), 0.0)
+                    if g < b['bottom'] - 0.01 or g > b['floor'] + 1.8:
+                        bad.append((round(b['cx']), round(b['cz']), round(g, 1), round(b['bottom'], 1), round(b['floor'], 1)))
+                        break
+                else:
+                    continue
+                break
+        if bad:
+            sys.exit(f'{self.tag} buildings not seated on the ground: {bad[:4]}')
+        print(self.tag, 'seated buildings:', len(self.seated))
+
     def build_props(self):
         lm = self.lm
         bd = Builder('Props_Structures', seed=41)
@@ -1490,6 +1779,33 @@ class IslandBuild:
                 continue
             gfn = lambda px, pz: max(lm.height(px, pz), 0.0)   # noqa: E731
             sd = int(abs(f['dx']) * 3 + abs(f['dz']) * 7 + 1)
+            if t == 'graveyard':
+                graveyard(bd, f['dx'], f['dz'], gfn, sd, f.get('count', 15), -f.get('heading', 0))
+                continue
+            if t == 'pirate_camp':
+                pirate_camp(bd, f['dx'], f['dz'], gfn, sd, -f.get('heading', 0), f.get('tents', 3))
+                continue
+            if t == 'tribal_village':
+                tribal_village(bd, f['dx'], f['dz'], gfn, sd, -f.get('heading', 0), f.get('huts', 5))
+                continue
+            if t == 'waterfall' and 'dir' in f:
+                waterfall(bd, f['dx'], f['dz'], f['dir'][0], f['dir'][1], gfn, sd, f.get('width', 8.0))
+                continue
+            if t == 'skull_rock':
+                gs_ = self.seat(bd, f['dx'], f['dz'], -f.get('heading', 0), -22, 22, -20, 20, f.get('size', 1.0), drop=4.0)
+                skull_rock(bd, f['dx'], f['dz'], gs_, -f.get('heading', 0), sd, f.get('size', 1.0))
+                continue
+            if t == 'lighthouse_ruin':
+                gl_ = self.seat(bd, f['dx'], f['dz'], 0.0, -12, 12, -12, 12, 1.0)
+                lighthouse_ruin(bd, f['dx'], f['dz'], gl_, sd, lit=f.get('lit', False))
+                continue
+            if t == 'cannon_battery':
+                cannon_battery(bd, f['dx'], f['dz'], gfn, -f.get('heading', 0), sd, f.get('count', 4))
+                continue
+            if t == 'mast_wreck':
+                gm_ = self.seat(bd, f['dx'], f['dz'], 0.0, -6, 6, -6, 6, 1.0)
+                mast_wreck(bd, f['dx'], f['dz'], gm_, sd, -f.get('heading', 0))
+                continue
             if t == 'stone_ring':
                 stone_ring(bd, f['dx'], f['dz'], gfn, f.get('radius', 36.0), f.get('count', 9), sd, columns=f.get('columns', False))
                 continue
@@ -1500,18 +1816,21 @@ class IslandBuild:
                 obelisk(bd, f['dx'], f['dz'], gfn(f['dx'], f['dz']), f.get('height', 34.0), sd)
                 continue
             if t == 'fort_keep':
-                fort_keep(bd, f['dx'], f['dz'], gfn(f['dx'], f['dz']), f.get('radius', 46.0), -f.get('heading', 0), sd, towers=f.get('towers', 4))
+                fr_ = f.get('radius', 46.0)
+                gf = self.seat(bd, f['dx'], f['dz'], -f.get('heading', 0), -fr_ - 8, fr_ + 8, -fr_ - 8, fr_ + 8, 1.0, drop=3.0)
+                fort_keep(bd, f['dx'], f['dz'], gf, fr_, -f.get('heading', 0), sd, towers=f.get('towers', 4))
                 continue
             if t == 'stilt_platform':
                 stilt_platform(bd, f['dx'], f['dz'], f.get('w', 46.0), f.get('d', 34.0), -f.get('heading', 0), sd, tower=f.get('tower', True), battlements=f.get('battlements', True))
                 continue
             if t == 'shrine_gate':
-                shrine_gate(bd, f['dx'], f['dz'], max(gfn(f['dx'], f['dz']), 0.0), -f.get('heading', 0), sd, gold=f.get('gold', False))
+                gg = self.seat(bd, f['dx'], f['dz'], -f.get('heading', 0), -10, 10, -9, 3, 1.0)
+                shrine_gate(bd, f['dx'], f['dz'], gg, -f.get('heading', 0), sd, gold=f.get('gold', False))
                 continue
             if t not in ('tavern', 'shipwright', 'trading_post', 'lookout', 'merchant_stall', 'lantern_post'):
                 continue
             if t == 'merchant_stall':   # open market stall: counter, awning and a couple of crates
-                gs = max(lm.height(f['dx'], f['dz']), 0.0)
+                gs = self.seat(bd, f['dx'], f['dz'], -f.get('heading', 0), -7.5, 7.5, -7, 6, S)
                 fs = Frame(f['dx'], f['dz'], gs, -f.get('heading', 0), S)
                 bd.box(fs, (0, 2.0, -4.0), (12, 4, 3), PAL['plank_light'], 0.05)
                 for sx in (-5.6, 5.6):
@@ -1519,8 +1838,14 @@ class IslandBuild:
                 hipped_roof(bd, fs, 13, 8, 8.5, 2.4, AWN, over=1.1)
                 crate(bd, fs, (-3.5, 0.7, 1.0)); barrel(bd, fs, (3.8, 0.7, 1.2))
                 continue
-            g = max(lm.height(f['dx'], f['dz']), 0.0)
-            fr = Frame(f['dx'], f['dz'], g, -f.get('heading', 0), S)
+            if t == 'lantern_post':
+                lantern_post(bd, Frame(f['dx'], f['dz'], max(lm.height(f['dx'], f['dz']), 0.0), -f.get('heading', 0), S), (0, 0, 0))
+                continue
+            th = -f.get('heading', 0)
+            kk = 0.8 if f.get('small') else 1.0
+            ext = {'tavern': (-19, 20, -17, 12), 'shipwright': (-15, 30, -20, 20), 'trading_post': (-12 * kk - 1, 12 * kk + 1, -19 * kk - 3, 9 * kk + 1), 'lookout': (-6.5, 6.5, -7, 6.5)}[t]
+            g = self.seat(bd, f['dx'], f['dz'], th, *ext, S)
+            fr = Frame(f['dx'], f['dz'], g, th, S)
             if t == 'tavern':
                 timber_building(bd, fr, 30, 22, 12, 9, hexc('#b08a5e'), ROOF, chimney=True)
                 lantern_post(bd, fr, (18, 0.7, -14))
@@ -1558,6 +1883,7 @@ class IslandBuild:
         builders = [(self.build_terrain(), mat_solid, 'ground'), (self.build_cliffs(), mat_solid, 'obstacle'),
                     (docks, mat_solid, 'dock'), (self.build_props(), mat_solid, 'props'), (self.build_shoals(), mat_water, 'water')]
         objs = [bd.to_object(m, kind=k) for bd, m, k in builders]
+        self.check_seated()
         tris = count_tris(objs)
         print(self.tag, 'triangles:', {o.name: len(o.data.loop_triangles) for o in objs}, 'total', tris)
         if tris >= self.budget:
@@ -1573,7 +1899,20 @@ class IslandBuild:
             empties.append(e)
         export_glb(OUT / f'island_{self.slug}.glb', objs + empties)
         print(self.tag, 'wrote', OUT / f'island_{self.slug}.glb')
-        meta = dict(file=f'island_{self.slug}.glb', id=data['id'], grid=data['grid'], name=data['name'], triangles=tris,
+        # coarse baked height map (1 byte per cell, 0 = water): the loader puts flora, camps and wildlife on the real terrain
+        xs_ = [p[0] for c in data['coastlines'] for p in c]
+        zs_ = [p[1] for c in data['coastlines'] for p in c]
+        step = 14.0
+        x0, z0 = math.floor((min(xs_) - 42) / step) * step, math.floor((min(zs_) - 42) / step) * step
+        nx, nz = int((max(xs_) + 42 - x0) / step) + 2, int((max(zs_) + 42 - z0) / step) + 2
+        q = bytearray()
+        for j in range(nz):
+            for i in range(nx):
+                h = self.lm.height(x0 + i * step, z0 + j * step)
+                q.append(0 if h < 0.4 else min(255, int(round(h)) + 1))
+        import base64
+        (OUT / f'island_{self.slug}.hmap.json').write_text(json.dumps(dict(x0=x0, z0=z0, step=step, nx=nx, nz=nz, q=base64.b64encode(bytes(q)).decode())))
+        meta = dict(hmap=f'island_{self.slug}.hmap.json', file=f'island_{self.slug}.glb', id=data['id'], grid=data['grid'], name=data['name'], triangles=tris,
                     meshes=['Terrain_Ground', 'Cliffs_Obstacle', 'Dock_Pier', 'Props_Structures', 'Shoals_Water'],
                     slips=[s['name'] for s in self.slips])
         if self.palms:

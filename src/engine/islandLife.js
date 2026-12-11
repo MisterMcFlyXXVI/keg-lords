@@ -22,7 +22,7 @@
 
 import * as THREE from 'three';
 import { mulberry32, hashString, clamp } from '../core/mathUtil.js';
-import { allCoastlines, heightAt } from '../core/islandShape.js';
+import { allCoastlines, heightAt as blueprintHeightAt } from '../core/islandShape.js';
 import { mat, glow, box, cyl, cone, ball, mesh, canvasTexture } from './lowpoly.js';
 import { buildPet } from './petMesh.js';
 
@@ -787,7 +787,7 @@ export class Life {
 
 // ───────────────────────────── whole-island dressing ─────────────────────────────
 
-const KEEP_CLEAR = { dock: 70, tavern: 55, merchant_stall: 55, shipwright: 55, trading_post: 50, fort_battlement: 95, dark_fortress: 140, arena_arch: 100, sea_spire: 60, sky_bridge: 0, skull_tower: 30, lantern_tower: 30, memorial_statue: 40, chalice_beacon: 40, caldera: 80, lava_flow: 40, giant_skull: 45, giant_ribcage: 80, beached_galleon: 60, cave: 40, smuggler_cave: 40, ruins: 40, lookout: 25, canyon: 90, hollow: 50, stone_arch: 45, sea_arch: 0, collapsed_tower: 40, ruined_battlement: 70, fallen_lantern: 40, geyser: 20, waterfall: 30 };
+const KEEP_CLEAR = { dock: 70, tavern: 55, merchant_stall: 55, shipwright: 55, trading_post: 50, fort_battlement: 95, dark_fortress: 140, arena_arch: 100, sea_spire: 60, sky_bridge: 0, skull_tower: 30, lantern_tower: 30, memorial_statue: 40, chalice_beacon: 40, caldera: 80, lava_flow: 40, giant_skull: 45, giant_ribcage: 80, beached_galleon: 60, cave: 40, smuggler_cave: 40, ruins: 40, lookout: 25, canyon: 90, hollow: 50, stone_arch: 45, sea_arch: 0, collapsed_tower: 40, ruined_battlement: 70, fallen_lantern: 40, geyser: 20, waterfall: 30, graveyard: 50, pirate_camp: 45, tribal_village: 55, skull_rock: 50, lighthouse_ruin: 30, cannon_battery: 40, mast_wreck: 30, stone_ring: 45, fort_keep: 95, stilt_platform: 50, obelisk: 20, shrine_gate: 30, ruin_wall: 20, wreck_hull: 40, whale_ribs: 40 };
 const TOWNISH = new Set(['outpost', 'seapost', 'fort', 'sea_fort', 'guild_hideout', 'landmark']);
 
 /**
@@ -797,7 +797,9 @@ const TOWNISH = new Set(['outpost', 'seapost', 'fort', 'sea_fort', 'guild_hideou
  * @param {{washup?:{kind:string,x:number,z:number}|null, maxH:number}} o
  * @returns {Life}
  */
-export function buildIslandLife(loc, region, { washup = null, maxH = 60 } = {}) {
+export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightFn = null } = {}) {
+  // GLB islands pass the baked terrain height so flora, camps and wildlife sit on the real (ridged) ground
+  const heightAt = heightFn ? (_l, x, z) => heightFn(x, z) : blueprintHeightAt;
   const rnd = mulberry32(hashString(loc.id) ^ 0x11fe);
   const R = loc.blueprint.radius || 300;
   const pal = region.palette;
@@ -842,8 +844,8 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60 } = {}) 
   if (!town) {
     // waterfalls: every blueprint waterfall, plus the odd high cliff
     const main = allCoastlines(loc)[0];
-    const falls = feats.filter((f) => f.type === 'waterfall').map((f) => Math.atan2(f.dz, f.dx));
-    if (biome !== 'ash' && maxH >= 90 && rnd() < 0.4) falls.push(rnd() * TAU);
+    const falls = feats.filter((f) => f.type === 'waterfall' && !f.dir).map((f) => Math.atan2(f.dz, f.dx));
+    if (biome !== 'ash' && maxH >= 90 && rnd() < 0.4 && !feats.some((f) => f.type === 'waterfall')) falls.push(rnd() * TAU);
     for (const ang of falls) {
       let best = main[0], bd = -Infinity;
       for (const [x, z] of main) { const d = Math.cos(ang) * x + Math.sin(ang) * z; if (d > bd) { bd = d; best = [x, z]; } }
@@ -852,7 +854,7 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60 } = {}) 
       const fall = cascade(best[0] + ux * 6, best[1] + uz * 6, H, pal.rock || STONE, rnd); life.group.add(fall); life.anim(fall);
     }
     // totems / idols, cliff painting, camp, wreck
-    const nTot = biome === 'jungle' ? 2 : biome === 'ash' ? 0 : 1;
+    const nTot = feats.some((f) => f.type === 'tribal_village') ? 0 : biome === 'jungle' ? 2 : biome === 'ash' ? 0 : 1;
     for (let i = 0; i < nTot; i++) {
       const p = spot(8, maxH * 0.6, 10); if (!p) continue;
       const fl = [];
@@ -864,7 +866,7 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60 } = {}) 
       const p = spot(9, maxH * 0.7, 10);
       if (p) life.prop(paintedBoulder(rnd, 1.6), p.x, p.z, Math.atan2(p.x, p.z) + Math.PI, -1);
     }
-    if (rnd() < 0.55) {
+    if (rnd() < 0.55 && !feats.some((f) => f.type === 'pirate_camp')) {
       const p = spot(6, 14, 15);
       if (p) { const fl = []; life.prop(pirateCamp(rnd, 1.3, fl), p.x, p.z, Math.atan2(p.x, p.z) + Math.PI); fl.forEach((f) => life.addFlame(f)); }
     }

@@ -269,6 +269,22 @@ const EXTRA_HOOKS = {
     { id: 'steps_cave', kind: 'secret', at: [0, 0], clue: 'Follow the trail to the second switchback. A cleft in the rock hides a shelf where the plunderers kept their share.' },
   ],
 };
+const SIG = {
+  // Jadewater
+  'F-3': 'graveyard', 'C-4': 'waterfall', 'M-4': 'lighthouse_ruin', 'H-6': 'waterfall', 'G-10': 'pirate_camp', 'M-10': 'graveyard', 'B-9': 'waterfall', 'F-12': 'tribal_village', 'B-13': 'skull_rock',
+  'D-5': 'pirate_camp', 'G-8': 'tribal_village', 'D-8': 'mast_wreck', 'H-9': 'cannon_battery', 'H-11': 'graveyard', 'G-5': 'lighthouse_ruin', 'G-3': 'skull_rock', 'I-4': 'tribal_village', 'D-12': 'cannon_battery',
+  'C-11': 'mast_wreck', 'K-9': 'pirate_camp', 'I-12': 'skull_rock',
+  // Ochre
+  'Q-3': 'lighthouse_ruin', 'O-11': 'graveyard', 'R-12': 'skull_rock', 'V-12': 'tribal_village', 'O-3': 'mast_wreck', 'R-5': 'pirate_camp', 'N-6': 'cannon_battery', 'O-9': 'tribal_village', 'S-11': 'graveyard',
+  'X-11': 'lighthouse_ruin', 'Y-13': 'pirate_camp',
+  // Mossback
+  'G-16': 'waterfall', 'K-16': 'tribal_village', 'M-16': 'waterfall', 'H-19': 'mast_wreck', 'L-20': 'lighthouse_ruin', 'I-14': 'waterfall', 'K-14': 'graveyard', 'I-16': 'pirate_camp', 'L-17': 'tribal_village', 'M-18': 'waterfall', 'I-20': 'cannon_battery',
+  // Cinder
+  'Q-17': 'lighthouse_ruin', 'W-14': 'tribal_village', 'Y-16': 'skull_rock', 'P-19': 'cannon_battery', 'W-21': 'graveyard', 'V-23': 'pirate_camp', 'U-14': 'mast_wreck', 'O-15': 'skull_rock', 'U-16': 'graveyard',
+  'X-18': 'tribal_village', 'Z-18': 'pirate_camp', 'N-19': 'lighthouse_ruin', 'Y-20': 'cannon_battery', 'U-21': 'mast_wreck',
+  // forts keep a second landmark
+  'C-6': 'graveyard', 'L-6': 'cannon_battery', 'I-8': 'skull_rock', 'P-5': 'graveyard', 'P-9': 'mast_wreck', 'Z-11': 'cannon_battery', 'E-14': 'graveyard', 'H-17': 'pirate_camp', 'O-17': 'skull_rock',
+};
 const designer = makeDesigner({ feature, peak, polar, blob });
 
 function blueprintFor(loc, rnd) {
@@ -281,6 +297,7 @@ function blueprintFor(loc, rnd) {
   let ridges = null;
   let wingSlots = null;
   let hooks = null;
+  let signature = null;
   let profile = null;
   let rough = 1;
   const dockHeading = Math.floor(rnd() * 8) * (TAU / 8);
@@ -289,10 +306,10 @@ function blueprintFor(loc, rnd) {
   const dkind = loc.archetype && loc.archetype.startsWith('d:') ? loc.archetype.slice(2) : null;
   switch (dkind ? '__design' : loc.archetype) {
     case '__design': {
-      const d = designer(dkind, R, rnd);
+      const d = designer(dkind, R, rnd, 1, SIG[loc.grid]);
       if (!d) throw new Error(`unknown design kind ${dkind} for ${loc.id}`);
       R = d.R; coastline = d.coastline; extraIslets = d.extraIslets; reefFlats = d.reefFlats; ridges = d.ridges;
-      peaks.push(...d.peaks); features.push(...d.features); hooks = d.hooks; profile = d.profile; rough = d.rough;
+      peaks.push(...d.peaks); features.push(...d.features); hooks = d.hooks; profile = d.profile; rough = d.rough; signature = d.signature;
       break;
     }
     case 'frostgate': { // original ice-region outpost: a glacier-capped fjord island, harbour deep in the fjord, puzzle landmarks all round
@@ -1080,6 +1097,7 @@ function blueprintFor(loc, rnd) {
   if (ridges) bp.ridges = ridges;
   if (wingSlots) bp.wing_slots = wingSlots;
   if (hooks) bp.hooks = hooks;
+  if (signature) bp.signature = signature;
   if (profile) bp.profile = profile;
   if (rough !== 1) bp.rough = rough;
   return bp;
@@ -1111,7 +1129,7 @@ for (const [grid, fixedId, name, type, archetype0] of TABLE) {
   const region = regionAt(col, row);
   let arch = archetype;
   if (!arch && region === 'cinder_reach' && type === 'small_island') arch = 'volcanic_small';
-  const loc = { id, name, type, region, archetype: arch };
+  const loc = { id, name, type, region, archetype: arch, grid };
   const rnd = mulberry32(hashString(id));
   const bp = blueprintFor(loc, rnd);
   locations.push({

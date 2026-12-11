@@ -928,6 +928,13 @@
       "heading": 0,
       "radius": 12,
       "height": 15
+     },
+     {
+      "type": "graveyard",
+      "dx": -86,
+      "dz": 77,
+      "heading": 7.121,
+      "count": 13
      }
     ],
     "reef_flats": [
@@ -1069,6 +1076,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -86,
+       77
+      ],
+      "clue": "Count the headstones in the burial ground (13). The one that leans the other way marks the grave; dig at its foot, 6 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -86,
+       77
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "lone_stack",
       "kind": "dig",
       "at": [
@@ -1096,6 +1121,7 @@
       "clue": "Stand on the high dune and sight along the horns; where the line meets the stack, the chest is a stride to the left."
      }
     ],
+    "signature": "burial ground",
     "profile": "dome",
     "rough": 0.9
    }
@@ -1326,6 +1352,13 @@
       "heading": 0,
       "radius": 11,
       "height": 14
+     },
+     {
+      "type": "skull_rock",
+      "dx": -51,
+      "dz": -14,
+      "heading": 8.132,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -1463,9 +1496,41 @@
        52.821525826165455
       ],
       "soft": true
+     },
+     {
+      "pts": [
+       [
+        -51,
+        -14
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       -51,
+       -14
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       -51,
+       -14
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "rib_count",
       "kind": "count",
@@ -1494,6 +1559,7 @@
       "clue": "Sight from the first rib through the stack at the tail. The line crosses the dunes at the buried keg."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "low",
     "rough": 0.8
    }
@@ -2139,6 +2205,12 @@
       "heading": 0,
       "count": 5,
       "radius": 18
+     },
+     {
+      "type": "mast_wreck",
+      "dx": -71,
+      "dz": -77,
+      "heading": 0
      }
     ],
     "islets": [
@@ -2323,6 +2395,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       -71,
+       -77
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       -71,
+       -77
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "arch_shadow",
       "kind": "align",
       "at": [
@@ -2350,6 +2440,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -2613,6 +2704,12 @@
       "heading": 0,
       "radius": 10,
       "height": 15
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": -113,
+      "dz": -99,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -2759,6 +2856,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       -113,
+       -99
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       -113,
+       -99
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "spire_shadow",
       "kind": "align",
       "at": [
@@ -2786,6 +2901,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "spire",
     "rough": 1.3
    }
@@ -3093,6 +3209,17 @@
       "heading": 0,
       "radius": 9,
       "height": 9
+     },
+     {
+      "type": "waterfall",
+      "dx": -63,
+      "dz": 74,
+      "heading": 0,
+      "dir": [
+       -0.6451342566934056,
+       0.7640692317065562
+      ],
+      "width": 8
      }
     ],
     "reef_flats": [
@@ -3229,9 +3356,47 @@
        144.5411308255978,
        114.11141907284036
       ]
+     },
+     {
+      "pts": [
+       [
+        -28,
+        33
+       ],
+       [
+        -78,
+        92
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       85.97382826305623,
+       74.51065116131541
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       -148,
+       175
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       -148,
+       175
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "column_count",
       "kind": "count",
@@ -3260,6 +3425,7 @@
       "clue": "The south wall hides a fallen lintel. Treasure is buried under the stone that carries the carved eye."
      }
     ],
+    "signature": "waterfall",
     "profile": "tiered",
     "rough": 0.9
    }
@@ -3440,6 +3606,13 @@
       "heading": 0,
       "radius": 12,
       "height": 10
+     },
+     {
+      "type": "tribal_village",
+      "dx": -15,
+      "dz": -51,
+      "heading": 5.989,
+      "huts": 5
      }
     ],
     "islets": [
@@ -3642,6 +3815,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       -15,
+       -51
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       -15,
+       -51
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "bridge_planks",
       "kind": "count",
       "at": [
@@ -3669,6 +3860,7 @@
       "clue": "The stone ring on the high hill sights across the bridge to the cave. The strongbox is on that line, on the shore."
      }
     ],
+    "signature": "tribal village",
     "profile": "tiered"
    }
   },
@@ -3940,6 +4132,12 @@
       "heading": 0,
       "count": 4,
       "radius": 18
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": 306,
+      "dz": 42,
+      "heading": 0
      }
     ],
     "islets": [
@@ -4124,6 +4322,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       306,
+       42
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       306,
+       42
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "arch_shadow",
       "kind": "align",
       "at": [
@@ -4151,6 +4367,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -5446,6 +5663,13 @@
       "heading": 0,
       "radius": 16,
       "height": 40
+     },
+     {
+      "type": "pirate_camp",
+      "dx": 21,
+      "dz": -47,
+      "heading": 0.431,
+      "tents": 3
      }
     ],
     "islets": [
@@ -5745,6 +5969,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       21,
+       -47
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       21,
+       -47
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "chain_count",
       "kind": "count",
       "at": [
@@ -5772,6 +6014,7 @@
       "clue": "The two end rocks and the highest dune stand in line only from one place on the shoal. Dig there."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "low",
     "rough": 0.7
    }
@@ -6009,6 +6252,12 @@
       "heading": 0,
       "radius": 15,
       "height": 16
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": 18,
+      "dz": 103,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -6150,6 +6399,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       18,
+       103
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       18,
+       103
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "lone_stack",
       "kind": "dig",
       "at": [
@@ -6177,6 +6444,7 @@
       "clue": "Stand on the high dune and sight along the horns; where the line meets the stack, the chest is a stride to the left."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "dome",
     "rough": 0.9
    }
@@ -6824,6 +7092,13 @@
       "heading": 0,
       "radius": 14,
       "height": 15
+     },
+     {
+      "type": "graveyard",
+      "dx": -11,
+      "dz": 90,
+      "heading": 6.405,
+      "count": 15
      }
     ],
     "reef_flats": [
@@ -6964,6 +7239,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -11,
+       90
+      ],
+      "clue": "Count the headstones in the burial ground (15). The one that leans the other way marks the grave; dig at its foot, 8 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -11,
+       90
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -6991,6 +7284,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "burial ground",
     "profile": "tiered"
    }
   },
@@ -7600,6 +7894,13 @@
       "heading": 0,
       "radius": 10,
       "height": 19
+     },
+     {
+      "type": "pirate_camp",
+      "dx": -112,
+      "dz": -19,
+      "heading": 4.877,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -7734,6 +8035,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       -112,
+       -19
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       -112,
+       -19
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "stone_count",
       "kind": "count",
       "at": [
@@ -7761,6 +8080,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "dome",
     "rough": 0.9
    }
@@ -8042,6 +8362,13 @@
       "heading": 0,
       "radius": 14,
       "height": 17
+     },
+     {
+      "type": "graveyard",
+      "dx": 102,
+      "dz": -7,
+      "heading": 4.641,
+      "count": 12
      }
     ],
     "reef_flats": [
@@ -8182,6 +8509,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       102,
+       -7
+      ],
+      "clue": "Count the headstones in the burial ground (12). The one that leans the other way marks the grave; dig at its foot, 5 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       102,
+       -7
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -8209,6 +8554,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "burial ground",
     "profile": "tiered"
    }
   },
@@ -8452,6 +8798,17 @@
       "heading": 0,
       "radius": 9,
       "height": 10
+     },
+     {
+      "type": "waterfall",
+      "dx": 87,
+      "dz": -42,
+      "heading": 0,
+      "dir": [
+       0.8997938844340059,
+       -0.4363152135041396
+      ],
+      "width": 8
      }
     ],
     "reef_flats": [
@@ -8582,9 +8939,47 @@
        240.03844416886568,
        120.01922208443284
       ]
+     },
+     {
+      "pts": [
+       [
+        38,
+        -19
+       ],
+       [
+        107,
+        -52
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       85.21161291923403,
+       73.85006453000283
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       204,
+       -99
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       204,
+       -99
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "stone_count",
       "kind": "count",
@@ -8613,6 +9008,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "waterfall",
     "profile": "dome",
     "rough": 0.9
    }
@@ -9196,6 +9592,13 @@
       "heading": 0,
       "radius": 12,
       "height": 16
+     },
+     {
+      "type": "cannon_battery",
+      "dx": -45,
+      "dz": -93,
+      "heading": 5.831,
+      "count": 4
      }
     ],
     "reef_flats": [
@@ -9336,6 +9739,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       -45,
+       -93
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       -45,
+       -93
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -9363,6 +9784,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "cannon battery",
     "profile": "tiered"
    }
   },
@@ -9472,6 +9894,13 @@
       "heading": 0,
       "radius": 16,
       "height": 40
+     },
+     {
+      "type": "cannon_battery",
+      "dx": 46,
+      "dz": 4,
+      "heading": 1.651,
+      "count": 4
      }
     ],
     "islets": [
@@ -9771,6 +10200,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       46,
+       4
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       46,
+       4
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "chain_count",
       "kind": "count",
       "at": [
@@ -9798,6 +10245,7 @@
       "clue": "The two end rocks and the highest dune stand in line only from one place on the shoal. Dig there."
      }
     ],
+    "signature": "cannon battery",
     "profile": "low",
     "rough": 0.7
    }
@@ -12367,6 +12815,12 @@
       "heading": 0,
       "count": 6,
       "radius": 18
+     },
+     {
+      "type": "mast_wreck",
+      "dx": -18,
+      "dz": -62,
+      "heading": 0
      }
     ],
     "islets": [
@@ -12551,6 +13005,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       -18,
+       -62
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       -18,
+       -62
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "arch_shadow",
       "kind": "align",
       "at": [
@@ -12578,6 +13050,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -13425,6 +13898,13 @@
       "heading": 0,
       "radius": 16,
       "height": 19
+     },
+     {
+      "type": "skull_rock",
+      "dx": 2,
+      "dz": 120,
+      "heading": 6.267,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -13561,9 +14041,41 @@
        94.78488951483742,
        81.24419101271778
       ]
+     },
+     {
+      "pts": [
+       [
+        2,
+        120
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       2,
+       120
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       2,
+       120
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "banner_line",
       "kind": "align",
@@ -13592,6 +14104,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "tiered"
    }
   },
@@ -15155,6 +15668,17 @@
       "heading": 0,
       "radius": 13,
       "height": 19
+     },
+     {
+      "type": "waterfall",
+      "dx": -64,
+      "dz": -80,
+      "heading": 0,
+      "dir": [
+       -0.6239845142262123,
+       -0.7814367063338385
+      ],
+      "width": 8
      }
     ],
     "reef_flats": [
@@ -15291,9 +15815,47 @@
        133.04426839239898,
        117.39200152270496
       ]
+     },
+     {
+      "pts": [
+       [
+        -28,
+        -35
+       ],
+       [
+        -79,
+        -99
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       90.7389061079,
+       78.64038529351333
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       -151,
+       -189
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       -151,
+       -189
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "gorge_end",
       "kind": "secret",
@@ -15322,6 +15884,7 @@
       "clue": "A crag on each side of the gorge faces its twin. A chest lies where their shadows meet at noon."
      }
     ],
+    "signature": "waterfall",
     "profile": "tiered"
    }
   },
@@ -15584,6 +16147,13 @@
       "heading": 0,
       "radius": 16,
       "height": 13
+     },
+     {
+      "type": "cannon_battery",
+      "dx": -14,
+      "dz": -86,
+      "heading": 6.124,
+      "count": 4
      }
     ],
     "reef_flats": [
@@ -15730,6 +16300,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       -14,
+       -86
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       -14,
+       -86
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "spire_shadow",
       "kind": "align",
       "at": [
@@ -15757,6 +16345,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "cannon battery",
     "profile": "spire",
     "rough": 1.3
    }
@@ -16001,6 +16590,13 @@
       "heading": 0,
       "radius": 13,
       "height": 11
+     },
+     {
+      "type": "pirate_camp",
+      "dx": -128,
+      "dz": 83,
+      "heading": 4.136,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -16135,6 +16731,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       -128,
+       83
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       -128,
+       83
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "stone_count",
       "kind": "count",
       "at": [
@@ -16162,6 +16776,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "dome",
     "rough": 0.9
    }
@@ -16425,6 +17040,13 @@
       "heading": 0,
       "radius": 6,
       "height": 9
+     },
+     {
+      "type": "tribal_village",
+      "dx": -47,
+      "dz": 40,
+      "heading": 4.013,
+      "huts": 5
      }
     ],
     "reef_flats": [
@@ -16571,6 +17193,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       -47,
+       40
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       -47,
+       40
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "spire_shadow",
       "kind": "align",
       "at": [
@@ -16598,6 +17238,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "tribal village",
     "profile": "spire",
     "rough": 1.3
    }
@@ -16879,6 +17520,12 @@
       "heading": 0,
       "radius": 8,
       "height": 12
+     },
+     {
+      "type": "mast_wreck",
+      "dx": 111,
+      "dz": 19,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -17019,6 +17666,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       111,
+       19
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       111,
+       19
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -17046,6 +17711,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "tiered"
    }
   },
@@ -18505,6 +19171,13 @@
       "radius": 18,
       "height": 64,
       "crag": true
+     },
+     {
+      "type": "pirate_camp",
+      "dx": 203,
+      "dz": 48,
+      "heading": 1.805,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -18654,6 +19327,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       203,
+       48
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       203,
+       48
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "hull_chest",
       "kind": "dig",
       "at": [
@@ -18681,6 +19372,7 @@
       "clue": "At the lowest tide a flat stone shows in the cove. Lift it."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "dome"
    }
   },
@@ -19255,6 +19947,13 @@
       "radius": 18,
       "height": 64,
       "crag": true
+     },
+     {
+      "type": "graveyard",
+      "dx": 112,
+      "dz": -72,
+      "heading": 4.141,
+      "count": 14
      }
     ],
     "reef_flats": [
@@ -19404,6 +20103,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       112,
+       -72
+      ],
+      "clue": "Count the headstones in the burial ground (14). The one that leans the other way marks the grave; dig at its foot, 7 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       112,
+       -72
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "hull_chest",
       "kind": "dig",
       "at": [
@@ -19431,6 +20148,7 @@
       "clue": "At the lowest tide a flat stone shows in the cove. Lift it."
      }
     ],
+    "signature": "burial ground",
     "profile": "dome"
    }
   },
@@ -20205,6 +20923,12 @@
       "heading": 0,
       "radius": 6,
       "height": 10
+     },
+     {
+      "type": "mast_wreck",
+      "dx": -17,
+      "dz": -102,
+      "heading": 0
      }
     ],
     "islets": [
@@ -20586,6 +21310,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       -17,
+       -102
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       -17,
+       -102
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "islet_count",
       "kind": "count",
       "at": [
@@ -20613,6 +21355,7 @@
       "clue": "The ring of stones on the hill islet points at its twin across the lagoon. Dig between them."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "low",
     "rough": 0.7
    }
@@ -20857,6 +21600,13 @@
       "heading": 0,
       "radius": 13,
       "height": 14
+     },
+     {
+      "type": "graveyard",
+      "dx": -80,
+      "dz": -24,
+      "heading": 8.147,
+      "count": 15
      }
     ],
     "reef_flats": [
@@ -20991,6 +21741,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -80,
+       -24
+      ],
+      "clue": "Count the headstones in the burial ground (15). The one that leans the other way marks the grave; dig at its foot, 8 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -80,
+       -24
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "stone_count",
       "kind": "count",
       "at": [
@@ -21018,6 +21786,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "burial ground",
     "profile": "dome",
     "rough": 0.9
    }
@@ -22398,6 +23167,13 @@
       "heading": 0,
       "radius": 13,
       "height": 22
+     },
+     {
+      "type": "graveyard",
+      "dx": -122,
+      "dz": -79,
+      "heading": 8.43,
+      "count": 16
      }
     ],
     "reef_flats": [
@@ -22538,6 +23314,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -122,
+       -79
+      ],
+      "clue": "Count the headstones in the burial ground (16). The one that leans the other way marks the grave; dig at its foot, 9 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -122,
+       -79
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "column_count",
       "kind": "count",
       "at": [
@@ -22565,6 +23359,7 @@
       "clue": "The south wall hides a fallen lintel. Treasure is buried under the stone that carries the carved eye."
      }
     ],
+    "signature": "burial ground",
     "profile": "tiered",
     "rough": 0.9
    }
@@ -22825,6 +23620,13 @@
       "radius": 18,
       "height": 64,
       "crag": true
+     },
+     {
+      "type": "graveyard",
+      "dx": -53,
+      "dz": -64,
+      "heading": 8.738,
+      "count": 16
      }
     ],
     "reef_flats": [
@@ -22974,6 +23776,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -53,
+       -64
+      ],
+      "clue": "Count the headstones in the burial ground (16). The one that leans the other way marks the grave; dig at its foot, 9 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -53,
+       -64
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "hull_chest",
       "kind": "dig",
       "at": [
@@ -23001,6 +23821,7 @@
       "clue": "At the lowest tide a flat stone shows in the cove. Lift it."
      }
     ],
+    "signature": "burial ground",
     "profile": "dome"
    }
   },
@@ -23307,6 +24128,12 @@
       "heading": 0,
       "radius": 16,
       "height": 31
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": -163,
+      "dz": -56,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -23447,6 +24274,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       -163,
+       -56
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       -163,
+       -56
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "column_count",
       "kind": "count",
       "at": [
@@ -23474,6 +24319,7 @@
       "clue": "The south wall hides a fallen lintel. Treasure is buried under the stone that carries the carved eye."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "tiered",
     "rough": 0.9
    }
@@ -23755,6 +24601,13 @@
       "heading": 0,
       "radius": 11,
       "height": 19
+     },
+     {
+      "type": "cannon_battery",
+      "dx": 75,
+      "dz": -130,
+      "heading": 0.522,
+      "count": 4
      }
     ],
     "reef_flats": [
@@ -23895,6 +24748,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       75,
+       -130
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       75,
+       -130
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -23922,6 +24793,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "cannon battery",
     "profile": "tiered"
    }
   },
@@ -24181,6 +25053,13 @@
       "radius": 18,
       "height": 64,
       "crag": true
+     },
+     {
+      "type": "cannon_battery",
+      "dx": 87,
+      "dz": 29,
+      "heading": 1.89,
+      "count": 4
      }
     ],
     "reef_flats": [
@@ -24330,6 +25209,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       87,
+       29
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       87,
+       29
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "hull_chest",
       "kind": "dig",
       "at": [
@@ -24357,6 +25254,7 @@
       "clue": "At the lowest tide a flat stone shows in the cove. Lift it."
      }
     ],
+    "signature": "cannon battery",
     "profile": "dome"
    }
   },
@@ -24600,6 +25498,13 @@
       "heading": 0,
       "radius": 9,
       "height": 12
+     },
+     {
+      "type": "tribal_village",
+      "dx": 97,
+      "dz": 0,
+      "heading": 1.571,
+      "huts": 5
      }
     ],
     "reef_flats": [
@@ -24734,6 +25639,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       97,
+       0
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       97,
+       0
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "stone_count",
       "kind": "count",
       "at": [
@@ -24761,6 +25684,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "tribal village",
     "profile": "dome",
     "rough": 0.9
    }
@@ -25033,6 +25957,13 @@
       "heading": 0,
       "count": 6,
       "radius": 18
+     },
+     {
+      "type": "skull_rock",
+      "dx": -99,
+      "dz": -87,
+      "heading": 8.573,
+      "size": 1
      }
     ],
     "islets": [
@@ -25213,9 +26144,41 @@
        120.4767507892102,
        93.70413950271904
       ]
+     },
+     {
+      "pts": [
+       [
+        -99,
+        -87
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       -99,
+       -87
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       -99,
+       -87
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "arch_shadow",
       "kind": "align",
@@ -25244,6 +26207,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -25840,6 +26804,13 @@
       "heading": 0,
       "radius": 7,
       "height": 9
+     },
+     {
+      "type": "skull_rock",
+      "dx": 93,
+      "dz": 121,
+      "heading": 5.629,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -25977,9 +26948,41 @@
        106.96095751104876
       ],
       "soft": true
+     },
+     {
+      "pts": [
+       [
+        93,
+        121
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       93,
+       121
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       93,
+       121
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "rib_count",
       "kind": "count",
@@ -26008,6 +27011,7 @@
       "clue": "Sight from the first rib through the stack at the tail. The line crosses the dunes at the buried keg."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "low",
     "rough": 0.8
    }
@@ -26252,6 +27256,13 @@
       "heading": 0,
       "radius": 13,
       "height": 23
+     },
+     {
+      "type": "tribal_village",
+      "dx": -47,
+      "dz": -70,
+      "heading": 5.688,
+      "huts": 5
      }
     ],
     "reef_flats": [
@@ -26392,6 +27403,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       -47,
+       -70
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       -47,
+       -70
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "gorge_end",
       "kind": "secret",
       "at": [
@@ -26419,6 +27448,7 @@
       "clue": "A crag on each side of the gorge faces its twin. A chest lies where their shadows meet at noon."
      }
     ],
+    "signature": "tribal village",
     "profile": "tiered"
    }
   },
@@ -26996,6 +28026,13 @@
       "heading": 0,
       "radius": 16,
       "height": 19
+     },
+     {
+      "type": "skull_rock",
+      "dx": -73,
+      "dz": -164,
+      "heading": 9.006,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -27138,9 +28175,41 @@
        39.6,
        44
       ]
+     },
+     {
+      "pts": [
+       [
+        -73,
+        -164
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       -73,
+       -164
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       -73,
+       -164
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "spire_shadow",
       "kind": "align",
@@ -27169,6 +28238,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "spire",
     "rough": 1.3
    }
@@ -27406,6 +28476,13 @@
       "heading": 0,
       "radius": 14,
       "height": 17
+     },
+     {
+      "type": "pirate_camp",
+      "dx": -51,
+      "dz": 96,
+      "heading": 3.633,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -27547,6 +28624,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       -51,
+       96
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       -51,
+       96
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "lone_stack",
       "kind": "dig",
       "at": [
@@ -27574,6 +28669,7 @@
       "clue": "Stand on the high dune and sight along the horns; where the line meets the stack, the chest is a stride to the left."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "dome",
     "rough": 0.9
    }
@@ -28221,6 +29317,13 @@
       "heading": 0,
       "radius": 12,
       "height": 12
+     },
+     {
+      "type": "graveyard",
+      "dx": 2,
+      "dz": 98,
+      "heading": 6.264,
+      "count": 17
      }
     ],
     "reef_flats": [
@@ -28361,6 +29464,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       2,
+       98
+      ],
+      "clue": "Count the headstones in the burial ground (17). The one that leans the other way marks the grave; dig at its foot, 10 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       2,
+       98
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -28388,6 +29509,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "burial ground",
     "profile": "tiered"
    }
   },
@@ -28631,6 +29753,17 @@
       "heading": 0,
       "radius": 9,
       "height": 15
+     },
+     {
+      "type": "waterfall",
+      "dx": -11,
+      "dz": -60,
+      "heading": 0,
+      "dir": [
+       -0.18365992257198316,
+       -0.9829898437119547
+      ],
+      "width": 8
      }
     ],
     "reef_flats": [
@@ -28761,9 +29894,47 @@
        114.37858988111839,
        57.18929494055919
       ]
+     },
+     {
+      "pts": [
+       [
+        -5,
+        -26
+       ],
+       [
+        -14,
+        -74
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       53.48609529877503,
+       46.354615925605025
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       -26,
+       -140
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       -26,
+       -140
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "stone_count",
       "kind": "count",
@@ -28792,6 +29963,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "waterfall",
     "profile": "dome",
     "rough": 0.9
    }
@@ -28894,6 +30066,13 @@
       "heading": 0,
       "radius": 14,
       "height": 34
+     },
+     {
+      "type": "graveyard",
+      "dx": -5,
+      "dz": -1,
+      "heading": 7.964,
+      "count": 12
      }
     ],
     "islets": [
@@ -29151,6 +30330,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -5,
+       -1
+      ],
+      "clue": "Count the headstones in the burial ground (12). The one that leans the other way marks the grave; dig at its foot, 5 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -5,
+       -1
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "chain_count",
       "kind": "count",
       "at": [
@@ -29178,6 +30375,7 @@
       "clue": "The two end rocks and the highest dune stand in line only from one place on the shoal. Dig there."
      }
     ],
+    "signature": "burial ground",
     "profile": "low",
     "rough": 0.7
    }
@@ -30023,6 +31221,12 @@
       "heading": 0,
       "radius": 7,
       "height": 12
+     },
+     {
+      "type": "mast_wreck",
+      "dx": 57,
+      "dz": -87,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -30187,6 +31391,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       57,
+       -87
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       57,
+       -87
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "vent_triangle",
       "kind": "align",
       "at": [
@@ -30214,6 +31436,7 @@
       "clue": "Black glass lines the cave floor. A chest sits under the largest slab, cooked but unopened."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "cone",
     "rough": 1.1
    }
@@ -30455,6 +31678,13 @@
       "heading": 0,
       "radius": 13,
       "height": 13
+     },
+     {
+      "type": "tribal_village",
+      "dx": -41,
+      "dz": -116,
+      "heading": 5.942,
+      "huts": 5
      }
     ],
     "reef_flats": [
@@ -30619,6 +31849,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       -41,
+       -116
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       -41,
+       -116
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "vent_triangle",
       "kind": "align",
       "at": [
@@ -30646,6 +31894,7 @@
       "clue": "Black glass lines the cave floor. A chest sits under the largest slab, cooked but unopened."
      }
     ],
+    "signature": "tribal village",
     "profile": "cone",
     "rough": 1.1
    }
@@ -31597,6 +32846,13 @@
       "heading": 0,
       "radius": 17,
       "height": 27
+     },
+     {
+      "type": "skull_rock",
+      "dx": 21,
+      "dz": 62,
+      "heading": 5.955,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -31739,9 +32995,41 @@
        39.6,
        44
       ]
+     },
+     {
+      "pts": [
+       [
+        21,
+        62
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       21,
+       62
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       21,
+       62
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "spire_shadow",
       "kind": "align",
@@ -31770,6 +33058,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "spire",
     "rough": 1.3
    }
@@ -32014,6 +33303,17 @@
       "heading": 0,
       "radius": 7,
       "height": 12
+     },
+     {
+      "type": "waterfall",
+      "dx": 128,
+      "dz": -34,
+      "heading": 0,
+      "dir": [
+       0.9665232218349489,
+       -0.25657915280433474
+      ],
+      "width": 8
      }
     ],
     "reef_flats": [
@@ -32150,9 +33450,47 @@
        138.80405821008608,
        122.47416900889948
       ]
+     },
+     {
+      "pts": [
+       [
+        56,
+        -15
+       ],
+       [
+        158,
+        -42
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       116.73228537863774,
+       101.16798066148604
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       301,
+       -80
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       301,
+       -80
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "gorge_end",
       "kind": "secret",
@@ -32181,6 +33519,7 @@
       "clue": "A crag on each side of the gorge faces its twin. A chest lies where their shadows meet at noon."
      }
     ],
+    "signature": "waterfall",
     "profile": "tiered"
    }
   },
@@ -32360,6 +33699,13 @@
       "heading": 0,
       "radius": 15,
       "height": 18
+     },
+     {
+      "type": "pirate_camp",
+      "dx": -45,
+      "dz": 113,
+      "heading": 3.52,
+      "tents": 3
      }
     ],
     "islets": [
@@ -32562,6 +33908,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       -45,
+       113
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       -45,
+       113
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "bridge_planks",
       "kind": "count",
       "at": [
@@ -32589,6 +33953,7 @@
       "clue": "The stone ring on the high hill sights across the bridge to the cave. The strongbox is on that line, on the shore."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "tiered"
    }
   },
@@ -32848,6 +34213,13 @@
       "radius": 18,
       "height": 64,
       "crag": true
+     },
+     {
+      "type": "tribal_village",
+      "dx": 75,
+      "dz": -125,
+      "heading": 0.543,
+      "huts": 5
      }
     ],
     "reef_flats": [
@@ -32997,6 +34369,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       75,
+       -125
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       75,
+       -125
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "hull_chest",
       "kind": "dig",
       "at": [
@@ -33024,6 +34414,7 @@
       "clue": "At the lowest tide a flat stone shows in the cove. Lift it."
      }
     ],
+    "signature": "tribal village",
     "profile": "dome"
    }
   },
@@ -33295,6 +34686,17 @@
       "heading": 0,
       "count": 4,
       "radius": 18
+     },
+     {
+      "type": "waterfall",
+      "dx": 46,
+      "dz": -112,
+      "heading": 0,
+      "dir": [
+       0.38319935233828945,
+       -0.9236656626547917
+      ],
+      "width": 8
      }
     ],
     "islets": [
@@ -33475,9 +34877,47 @@
        182.53177319420502,
        141.96915692882612
       ]
+     },
+     {
+      "pts": [
+       [
+        20,
+        -49
+       ],
+       [
+        57,
+        -138
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       106.79192904429193,
+       92.55300517171969
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       109,
+       -263
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       109,
+       -263
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "arch_shadow",
       "kind": "align",
@@ -33506,6 +34946,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "waterfall",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -33608,6 +35049,13 @@
       "heading": 0,
       "radius": 14,
       "height": 34
+     },
+     {
+      "type": "graveyard",
+      "dx": -19,
+      "dz": 14,
+      "heading": 7.243,
+      "count": 13
      }
     ],
     "islets": [
@@ -33865,6 +35313,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -19,
+       14
+      ],
+      "clue": "Count the headstones in the burial ground (13). The one that leans the other way marks the grave; dig at its foot, 6 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -19,
+       14
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "chain_count",
       "kind": "count",
       "at": [
@@ -33892,6 +35358,7 @@
       "clue": "The two end rocks and the highest dune stand in line only from one place on the shoal. Dig there."
      }
     ],
+    "signature": "burial ground",
     "profile": "low",
     "rough": 0.7
    }
@@ -34133,6 +35600,13 @@
       "heading": 0,
       "radius": 6,
       "height": 11
+     },
+     {
+      "type": "skull_rock",
+      "dx": -83,
+      "dz": 172,
+      "heading": 6.734,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -34293,9 +35767,41 @@
        80.96617924049497,
        80.96617924049497
       ]
+     },
+     {
+      "pts": [
+       [
+        -83,
+        172
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       -83,
+       172
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       -83,
+       172
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "vent_triangle",
       "kind": "align",
@@ -34324,6 +35830,7 @@
       "clue": "Black glass lines the cave floor. A chest sits under the largest slab, cooked but unopened."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "cone",
     "rough": 1.1
    }
@@ -35421,6 +36928,13 @@
       "heading": 0,
       "radius": 9,
       "height": 10
+     },
+     {
+      "type": "pirate_camp",
+      "dx": -79,
+      "dz": 97,
+      "heading": 3.823,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -35561,6 +37075,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       -79,
+       97
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       -79,
+       97
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "banner_line",
       "kind": "align",
       "at": [
@@ -35588,6 +37120,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "tiered"
    }
   },
@@ -36376,6 +37909,13 @@
       "heading": 0,
       "radius": 11,
       "height": 18
+     },
+     {
+      "type": "skull_rock",
+      "dx": -95,
+      "dz": 85,
+      "heading": 7.124,
+      "size": 1
      }
     ],
     "reef_flats": [
@@ -36512,9 +38052,41 @@
        98.28430250992533,
        84.24368786565027
       ]
+     },
+     {
+      "pts": [
+       [
+        -95,
+        85
+       ]
+      ],
+      "h": [
+       58
+      ],
+      "w": [
+       46
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "skull_gaze",
+      "kind": "align",
+      "at": [
+       -95,
+       85
+      ],
+      "clue": "The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it."
+     },
+     {
+      "id": "skull_gems",
+      "kind": "secret",
+      "at": [
+       -95,
+       85
+      ],
+      "clue": "One eye socket holds a gem, the other holds a dark. Only the dark one opens."
+     },
      {
       "id": "banner_line",
       "kind": "align",
@@ -36543,6 +38115,7 @@
       "clue": "Four towers guard the yard. Count the steps of the steepest path to the gate; that many paces inside the north wall, dig."
      }
     ],
+    "signature": "giant skull rock",
     "profile": "tiered"
    }
   },
@@ -36805,6 +38378,12 @@
       "heading": 0,
       "radius": 10,
       "height": 18
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": -60,
+      "dz": 245,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -36951,6 +38530,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       -60,
+       245
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       -60,
+       245
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "spire_shadow",
       "kind": "align",
       "at": [
@@ -36978,6 +38575,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "spire",
     "rough": 1.3
    }
@@ -38987,6 +40585,17 @@
       "heading": 0,
       "radius": 10,
       "height": 13
+     },
+     {
+      "type": "waterfall",
+      "dx": -3,
+      "dz": 28,
+      "heading": 0,
+      "dir": [
+       -0.11936385676188159,
+       0.9928505777300676
+      ],
+      "width": 8
      }
     ],
     "reef_flats": [
@@ -39129,9 +40738,47 @@
        39.6,
        44
       ]
+     },
+     {
+      "pts": [
+       [
+        -1,
+        12
+       ],
+       [
+        -4,
+        34
+       ]
+      ],
+      "h": [
+       84,
+       70
+      ],
+      "w": [
+       24.63510965456319,
+       21.3504283672881
+      ]
      }
     ],
     "hooks": [
+     {
+      "id": "behind_falls",
+      "kind": "secret",
+      "at": [
+       -8,
+       65
+      ],
+      "clue": "The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide."
+     },
+     {
+      "id": "pool_stones",
+      "kind": "count",
+      "at": [
+       -8,
+       65
+      ],
+      "clue": "Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow."
+     },
      {
       "id": "spire_shadow",
       "kind": "align",
@@ -39160,6 +40807,7 @@
       "clue": "Count the spires, then the rocks in the surf. Subtract: that is how many strides west of the shortest spire."
      }
     ],
+    "signature": "waterfall",
     "profile": "spire",
     "rough": 1.3
    }
@@ -39404,6 +41052,13 @@
       "heading": 0,
       "radius": 12,
       "height": 19
+     },
+     {
+      "type": "tribal_village",
+      "dx": 60,
+      "dz": -27,
+      "heading": 1.152,
+      "huts": 5
      }
     ],
     "reef_flats": [
@@ -39538,6 +41193,24 @@
     ],
     "hooks": [
      {
+      "id": "totem_faces",
+      "kind": "align",
+      "at": [
+       60,
+       -27
+      ],
+      "clue": "The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone."
+     },
+     {
+      "id": "hut_count",
+      "kind": "count",
+      "at": [
+       60,
+       -27
+      ],
+      "clue": "The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor."
+     },
+     {
       "id": "stone_count",
       "kind": "count",
       "at": [
@@ -39565,6 +41238,7 @@
       "clue": "The cave faces the open sea, not the shore. Wade in at low tide to find the dry ledge."
      }
     ],
+    "signature": "tribal village",
     "profile": "dome",
     "rough": 0.9
    }
@@ -39806,6 +41480,13 @@
       "heading": 0,
       "radius": 10,
       "height": 13
+     },
+     {
+      "type": "pirate_camp",
+      "dx": 84,
+      "dz": -82,
+      "heading": 0.799,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -39970,6 +41651,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       84,
+       -82
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       84,
+       -82
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "vent_triangle",
       "kind": "align",
       "at": [
@@ -39997,6 +41696,7 @@
       "clue": "Black glass lines the cave floor. A chest sits under the largest slab, cooked but unopened."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "cone",
     "rough": 1.1
    }
@@ -40147,6 +41847,12 @@
       "heading": 0,
       "radius": 8,
       "height": 12
+     },
+     {
+      "type": "mast_wreck",
+      "dx": -10,
+      "dz": -212,
+      "heading": 0
      }
     ],
     "islets": [
@@ -40478,6 +42184,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       -10,
+       -212
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       -10,
+       -212
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "islet_count",
       "kind": "count",
       "at": [
@@ -40505,6 +42229,7 @@
       "clue": "The ring of stones on the hill islet points at its twin across the lagoon. Dig between them."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "low",
     "rough": 0.7
    }
@@ -40735,6 +42460,12 @@
       "heading": 0,
       "radius": 7,
       "height": 10
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": 44,
+      "dz": -18,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -40876,6 +42607,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       44,
+       -18
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       44,
+       -18
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "rib_count",
       "kind": "count",
       "at": [
@@ -40903,6 +42652,7 @@
       "clue": "Sight from the first rib through the stack at the tail. The line crosses the dunes at the buried keg."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "low",
     "rough": 0.8
    }
@@ -41175,6 +42925,13 @@
       "heading": 0,
       "count": 6,
       "radius": 18
+     },
+     {
+      "type": "cannon_battery",
+      "dx": 141,
+      "dz": -198,
+      "heading": 0.618,
+      "count": 4
      }
     ],
     "islets": [
@@ -41359,6 +43116,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       141,
+       -198
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       141,
+       -198
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "arch_shadow",
       "kind": "align",
       "at": [
@@ -41386,6 +43161,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "cannon battery",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -41616,6 +43392,13 @@
       "heading": 0,
       "radius": 6,
       "height": 12
+     },
+     {
+      "type": "cannon_battery",
+      "dx": 42,
+      "dz": 49,
+      "heading": 2.432,
+      "count": 4
      }
     ],
     "reef_flats": [
@@ -41757,6 +43540,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       42,
+       49
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       42,
+       49
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "rib_count",
       "kind": "count",
       "at": [
@@ -41784,6 +43585,7 @@
       "clue": "Sight from the first rib through the stack at the tail. The line crosses the dunes at the buried keg."
      }
     ],
+    "signature": "cannon battery",
     "profile": "low",
     "rough": 0.8
    }
@@ -42021,6 +43823,12 @@
       "heading": 0,
       "radius": 16,
       "height": 31
+     },
+     {
+      "type": "lighthouse_ruin",
+      "dx": 172,
+      "dz": -194,
+      "heading": 0
      }
     ],
     "reef_flats": [
@@ -42162,6 +43970,24 @@
     ],
     "hooks": [
      {
+      "id": "dead_beam",
+      "kind": "align",
+      "at": [
+       172,
+       -194
+      ],
+      "clue": "The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side."
+     },
+     {
+      "id": "keeper_cellar",
+      "kind": "dig",
+      "at": [
+       172,
+       -194
+      ],
+      "clue": "The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not."
+     },
+     {
       "id": "lone_stack",
       "kind": "dig",
       "at": [
@@ -42189,6 +44015,7 @@
       "clue": "Stand on the high dune and sight along the horns; where the line meets the stack, the chest is a stride to the left."
      }
     ],
+    "signature": "ruined lighthouse",
     "profile": "dome",
     "rough": 0.9
    }
@@ -43114,6 +44941,13 @@
       "heading": 0,
       "radius": 11,
       "height": 15
+     },
+     {
+      "type": "cannon_battery",
+      "dx": 86,
+      "dz": -23,
+      "heading": 1.31,
+      "count": 4
      }
     ],
     "reef_flats": [
@@ -43254,6 +45088,24 @@
     ],
     "hooks": [
      {
+      "id": "gun_line",
+      "kind": "align",
+      "at": [
+       86,
+       -23
+      ],
+      "clue": "Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing."
+     },
+     {
+      "id": "shot_pile",
+      "kind": "dig",
+      "at": [
+       86,
+       -23
+      ],
+      "clue": "Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet."
+     },
+     {
       "id": "gorge_end",
       "kind": "secret",
       "at": [
@@ -43281,6 +45133,7 @@
       "clue": "A crag on each side of the gorge faces its twin. A chest lies where their shadows meet at noon."
      }
     ],
+    "signature": "cannon battery",
     "profile": "tiered"
    }
   },
@@ -44156,6 +46009,12 @@
       "heading": 0,
       "count": 5,
       "radius": 18
+     },
+     {
+      "type": "mast_wreck",
+      "dx": -88,
+      "dz": 26,
+      "heading": 0
      }
     ],
     "islets": [
@@ -44340,6 +46199,24 @@
     ],
     "hooks": [
      {
+      "id": "mast_shadow",
+      "kind": "align",
+      "at": [
+       -88,
+       26
+      ],
+      "clue": "The mast was driven in by a storm. At noon its shadow touches the buried hatch cover."
+     },
+     {
+      "id": "torn_sail",
+      "kind": "secret",
+      "at": [
+       -88,
+       26
+      ],
+      "clue": "Read the shredded sail: the stitched marks are a route, not rot."
+     },
+     {
       "id": "arch_shadow",
       "kind": "align",
       "at": [
@@ -44367,6 +46244,7 @@
       "clue": "A cave mouth faces away from the sea. You only see it from the top of the ridge."
      }
     ],
+    "signature": "wrecked mast on the headland",
     "profile": "tiered",
     "rough": 1.1
    }
@@ -44608,6 +46486,13 @@
       "heading": 0,
       "radius": 10,
       "height": 19
+     },
+     {
+      "type": "graveyard",
+      "dx": -128,
+      "dz": 65,
+      "heading": 7.385,
+      "count": 17
      }
     ],
     "reef_flats": [
@@ -44772,6 +46657,24 @@
     ],
     "hooks": [
      {
+      "id": "epitaph_count",
+      "kind": "count",
+      "at": [
+       -128,
+       65
+      ],
+      "clue": "Count the headstones in the burial ground (17). The one that leans the other way marks the grave; dig at its foot, 10 paces from the crypt door."
+     },
+     {
+      "id": "crypt_door",
+      "kind": "secret",
+      "at": [
+       -128,
+       65
+      ],
+      "clue": "The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it."
+     },
+     {
       "id": "vent_triangle",
       "kind": "align",
       "at": [
@@ -44799,6 +46702,7 @@
       "clue": "Black glass lines the cave floor. A chest sits under the largest slab, cooked but unopened."
      }
     ],
+    "signature": "burial ground",
     "profile": "cone",
     "rough": 1.1
    }
@@ -45106,6 +47010,13 @@
       "heading": 0,
       "radius": 16,
       "height": 18
+     },
+     {
+      "type": "pirate_camp",
+      "dx": 189,
+      "dz": 41,
+      "heading": 1.785,
+      "tents": 3
      }
     ],
     "reef_flats": [
@@ -45246,6 +47157,24 @@
     ],
     "hooks": [
      {
+      "id": "cold_fire",
+      "kind": "dig",
+      "at": [
+       189,
+       41
+      ],
+      "clue": "The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share."
+     },
+     {
+      "id": "rum_casks",
+      "kind": "count",
+      "at": [
+       189,
+       41
+      ],
+      "clue": "Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest."
+     },
+     {
       "id": "column_count",
       "kind": "count",
       "at": [
@@ -45273,6 +47202,7 @@
       "clue": "The south wall hides a fallen lintel. Treasure is buried under the stone that carries the carved eye."
      }
     ],
+    "signature": "abandoned pirate camp",
     "profile": "tiered",
     "rough": 0.9
    }

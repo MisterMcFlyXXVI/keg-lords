@@ -55,6 +55,21 @@ function restyle(scene) {
   });
 }
 
+/** Bilinear terrain height from a baked grid { x0, z0, step, nx, nz, q } (q: base64 bytes, 0 = open water, else height + 1). */
+function heightFnFrom(hm) {
+  const raw = atob(hm.q), q = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) q[i] = raw.charCodeAt(i);
+  const at = (i, j) => { const v = q[Math.max(0, Math.min(hm.nz - 1, j)) * hm.nx + Math.max(0, Math.min(hm.nx - 1, i))]; return v === 0 ? -1 : v - 1; };
+  return (x, z) => {
+    const fx = (x - hm.x0) / hm.step, fz = (z - hm.z0) / hm.step;
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
+    const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
+    if (a < 0 && b < 0 && c < 0 && d < 0) return -1;
+    const h = (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+    return h < 0.4 ? -1 : h;
+  };
+}
+
 function bind(scene, root) {
   const part = (n) => scene.getObjectByName(n);
   const ground = part('Terrain_Ground'), cliffs = part('Cliffs_Obstacle'), dock = part('Dock_Pier');
@@ -131,18 +146,21 @@ export function buildIslandAuto(loc, region, opts = {}) {
   // features the model already contains (e.g. baked palms) are dropped so the procedural flora doesn't double them
   const baked = new Set(entry.bakedFeatures || []);
   const lifeLoc = baked.size ? { ...loc, blueprint: { ...loc.blueprint, features: loc.blueprint.features.filter((f) => !baked.has(f.type)) } } : loc;
-  const life = buildIslandLife(lifeLoc, region, { washup: opts.washup || null, maxH }); // flora, wildlife, camps, wreckage
-  root.add(life.finish());
-  root.userData.life = life;
+  let life = null;
   const R = loc.blueprint.radius || 300;
   const camLocal = new THREE.Vector3();
   root.userData.update = (t, camWorld = null) => {
     if (camWorld) camLocal.copy(camWorld).sub(root.position);
-    life.update(t, camWorld ? camLocal : null, R + 900);
+    life?.update(t, camWorld ? camLocal : null, R + 900);
     const w = root.userData.wings;
     if (w) w.traverse((o) => { if (o.userData.fire) o.userData.fire.scale.y = 1 + Math.sin(t * 6) * 0.15; if (o.userData.pet) o.userData.pet.userData.update?.(t); });
   };
-  root.userData.ready = fetchBuffer(entry.file).then(parse).then((gltf) => {
+  const hmapP = entry.hmap ? fetch(`${BASE}${entry.hmap}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+  root.userData.ready = Promise.all([fetchBuffer(entry.file).then(parse), hmapP]).then(([gltf, hm]) => {
+    // flora, wildlife, camps and wreckage are placed on the model's own terrain (baked height map), once it exists
+    life = buildIslandLife(lifeLoc, region, { washup: opts.washup || null, maxH, heightFn: hm ? heightFnFrom(hm) : null });
+    root.add(life.finish());
+    root.userData.life = life;
     restyle(gltf.scene);
     root.add(gltf.scene);
     root.updateMatrixWorld(true);

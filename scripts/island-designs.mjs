@@ -449,14 +449,108 @@ export function makeDesigner(H) {
     return { coast, islets: null, ridges, peaks: [peak(rise[0], rise[1], 80, R * 0.45)], reef: reefAround(R, 1.3, ...polar(bay, R * 0.4)), features: feats, hooks, profile: 'tiered', rough: 1 };
   };
 
+
+  // ───────────────────────── signature structures (the headline of each wild island; never a town) ─────────────────────────
+  /** A dry spot inside the coast, away from every placed feature, at fraction [lo,hi] of the shore radius. */
+  function freeSpot(rnd, coast, feats, lo, hi, clear = 55, avoid = null) {
+    let best = null, bestD = -1;
+    for (let i = 0; i < 80; i++) {
+      const h = rnd() * TAU, e = polyRadius(coast, h), r = e * (lo + (hi - lo) * rnd());
+      const p = polar(h, r);
+      if (!pip(p[0], p[1], coast)) continue;
+      const d = Math.min(1e9, ...feats.filter((f) => f.dx !== undefined).map((f) => Math.hypot(p[0] - f.dx, p[1] - f.dz) - (f.radius || 0)));
+      if (avoid && Math.hypot(p[0] - avoid[0], p[1] - avoid[1]) < 70) continue;
+      if (d > clear) return { p, h, e };
+      if (d > bestD) { bestD = d; best = { p, h, e }; }
+    }
+    return best;
+  }
+  const SIGS = {
+    graveyard(rnd, coast, d) {
+      const s = freeSpot(rnd, coast, d.features, 0.25, 0.5, 70); if (!s) return;
+      const n = 12 + Math.floor(rnd() * 6);
+      d.features.push(feature('graveyard', s.p[0], s.p[1], s.h + Math.PI, { count: n }));
+      d.hooks.unshift(
+        hook('epitaph_count', 'count', s.p, `Count the headstones in the burial ground (${n}). The one that leans the other way marks the grave; dig at its foot, ${Math.max(3, n - 7)} paces from the crypt door.`),
+        hook('crypt_door', 'secret', s.p, 'The crypt door is iron, the lock is rust. Behind it, a coffin with the wrong name carved on it.'));
+      return 'burial ground';
+    },
+    pirate_camp(rnd, coast, d) {
+      const s = freeSpot(rnd, coast, d.features, 0.52, 0.72, 60); if (!s) return;
+      d.features.push(feature('pirate_camp', s.p[0], s.p[1], s.h, { tents: 3 }));
+      d.hooks.unshift(
+        hook('cold_fire', 'dig', s.p, 'The fire ring is cold, but the ash is not what it seems. Dig under the ring, between the log seats, where the crew hid its share.'),
+        hook('rum_casks', 'count', s.p, 'Three casks stand by the tents. Only one is full; the other two sit on the loot. Tap the heaviest.'));
+      return 'abandoned pirate camp';
+    },
+    tribal_village(rnd, coast, d) {
+      const s = freeSpot(rnd, coast, d.features, 0.2, 0.42, 70); if (!s) return;
+      d.features.push(feature('tribal_village', s.p[0], s.p[1], s.h, { huts: 5 }));
+      d.hooks.unshift(
+        hook('totem_faces', 'align', s.p, 'The totem carries five faces, bottom to top. Turn each hut door toward its face in order; the last door points at the offering stone.'),
+        hook('hut_count', 'count', s.p, 'The village keeps a hut for each season of their calendar. The empty hut is the one with its thatch unburned: look under its floor.'));
+      return 'tribal village';
+    },
+    waterfall(rnd, coast, d) {
+      const h = rnd() * TAU, e = polyRadius(coast, h);
+      const top = polar(h, e * 0.34), toward = polar(h, 1);
+      d.ridges = [...(d.ridges || []), { pts: [polar(h, e * 0.15), polar(h, e * 0.42)].map((q) => q.map(r1)), h: [84, 70], w: [e * 0.3, e * 0.26] }];
+      d.features.push(feature('waterfall', top[0], top[1], 0, { dir: [toward[0], toward[1]], width: 8 }));
+      const foot = polar(h, e * 0.8);
+      d.hooks.unshift(
+        hook('behind_falls', 'secret', foot, 'The water hides a ledge. Row to the plunge pool and look behind the white curtain at low tide.'),
+        hook('pool_stones', 'count', foot, 'Count the foam rings at the foot of the falls. That many strides along the stream bed, upstream, is the dry hollow.'));
+      return 'waterfall';
+    },
+    skull_rock(rnd, coast, d) {
+      const h = rnd() * TAU, e = polyRadius(coast, h);
+      const p = polar(h, e * 0.62);
+      d.ridges = [...(d.ridges || []), { pts: [p.map(r1)], h: [58], w: [46] }];
+      d.features.push(feature('skull_rock', p[0], p[1], h + Math.PI, { size: 1.0 }));
+      d.hooks.unshift(
+        hook('skull_gaze', 'align', p, 'The skull stares at one point of the sea. Row along its line of sight to where the water turns pale: that is the wreck of the ship that made it.'),
+        hook('skull_gems', 'secret', p, 'One eye socket holds a gem, the other holds a dark. Only the dark one opens.'));
+      return 'giant skull rock';
+    },
+    lighthouse_ruin(rnd, coast, d) {
+      const h = rnd() * TAU, e = polyRadius(coast, h);
+      const p = polar(h, e * 0.8);
+      d.features.push(feature('lighthouse_ruin', p[0], p[1], 0, {}));
+      d.hooks.unshift(
+        hook('dead_beam', 'align', p, 'The sheared lantern points at a gap in the reef. Follow it out to the third rock and dig into its shadow side.'),
+        hook('keeper_cellar', 'dig', p, 'The keeper dug a cellar under the lamp house; the stair collapsed but the cellar did not.'));
+      return 'ruined lighthouse';
+    },
+    cannon_battery(rnd, coast, d) {
+      const h = rnd() * TAU, e = polyRadius(coast, h);
+      const p = polar(h, e * 0.7);
+      d.features.push(feature('cannon_battery', p[0], p[1], h, { count: 4 }));
+      d.hooks.unshift(
+        hook('gun_line', 'align', p, 'Four old guns aim at the same patch of sea. The ship they sank still holds its strongbox; the guns keep the bearing.'),
+        hook('shot_pile', 'dig', p, 'Count the cannonballs in the shot pile; the powder store is that many paces behind the parapet.'));
+      return 'cannon battery';
+    },
+    mast_wreck(rnd, coast, d) {
+      const s = freeSpot(rnd, coast, d.features, 0.4, 0.62, 60); if (!s) return;
+      d.features.push(feature('mast_wreck', s.p[0], s.p[1], 0, {}));
+      d.hooks.unshift(
+        hook('mast_shadow', 'align', s.p, 'The mast was driven in by a storm. At noon its shadow touches the buried hatch cover.'),
+        hook('torn_sail', 'secret', s.p, 'Read the shredded sail: the stitched marks are a route, not rot.'));
+      return 'wrecked mast on the headland';
+    },
+  };
+
   const KINDS = { ...WILD, fort: FORT, seafort: SEAFORT, seapost: SEAPOST, shrine: (r, R, c) => SHRINE(r, R, c, false), treasury: (r, R, c) => SHRINE(r, R, c, true), outpost: (r, R, c) => OUTPOST(r, R, c, 'bay'), outpost_wide: (r, R, c) => OUTPOST(r, R, c, 'wide'), outpost_tree: (r, R, c) => OUTPOST(r, R, c, 'tree') };
 
   /** @returns {{R:number, coastline, extraIslets, reefFlats, ridges, peaks, features, hooks, profile, rough} | null} */
-  return function design(kind, R, rnd, climate = 1) {
+  return function design(kind, R, rnd, climate = 1, sig = null) {
     const f = KINDS[kind];
     if (!f) return null;
     const d = f(rnd, R, climate);
+    d.hooks = d.hooks || [];
+    const signature = sig && SIGS[sig] ? SIGS[sig](rnd, d.coast, d) : null;
     return {
+      signature: signature || null,
       R: d.radiusOverride || R, coastline: d.coast, extraIslets: d.islets || null, reefFlats: d.reef || null, ridges: d.ridges || null,
       peaks: d.peaks || [], features: d.features, hooks: d.hooks || null, profile: d.profile || null, rough: d.rough ?? 1,
     };
