@@ -36,7 +36,7 @@
       ],
       "name": "Greywake Bastion",
       "slips": [],
-      "triangles": 1393
+      "triangles": 1505
     },
     "b13": {
       "bakedFeatures": [
@@ -55,7 +55,7 @@
       ],
       "name": "Windlass Point",
       "slips": [],
-      "triangles": 4271
+      "triangles": 7054
     },
     "b7": {
       "bakedFeatures": [
@@ -76,7 +76,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1170
+      "triangles": 1284
     },
     "b9": {
       "bakedFeatures": [
@@ -95,7 +95,7 @@
       ],
       "name": "Smuggler's Bay",
       "slips": [],
-      "triangles": 6252
+      "triangles": 9904
     },
     "c11": {
       "bakedFeatures": [
@@ -114,7 +114,7 @@
       ],
       "name": "Starfish Shoal",
       "slips": [],
-      "triangles": 2010
+      "triangles": 2120
     },
     "c4": {
       "bakedFeatures": [
@@ -133,7 +133,7 @@
       ],
       "name": "Wanderers' Refuge",
       "slips": [],
-      "triangles": 5484
+      "triangles": 7674
     },
     "c6": {
       "bakedFeatures": [
@@ -154,7 +154,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4382
+      "triangles": 5690
     },
     "d10": {
       "bakedFeatures": [
@@ -181,7 +181,7 @@
         "DockSlip_5",
         "DockSlip_6"
       ],
-      "triangles": 10367
+      "triangles": 10511
     },
     "d12": {
       "bakedFeatures": [
@@ -200,7 +200,7 @@
       ],
       "name": "Driftwood Key",
       "slips": [],
-      "triangles": 2894
+      "triangles": 3628
     },
     "d14": {
       "bakedFeatures": [
@@ -219,7 +219,7 @@
       ],
       "name": "Shrine of Echoes",
       "slips": [],
-      "triangles": 1356
+      "triangles": 1674
     },
     "d3": {
       "bakedFeatures": [
@@ -257,7 +257,7 @@
       ],
       "name": "Gull Rock Cay",
       "slips": [],
-      "triangles": 1844
+      "triangles": 2016
     },
     "d8": {
       "bakedFeatures": [
@@ -276,7 +276,7 @@
       ],
       "name": "Tumbledown Cay",
       "slips": [],
-      "triangles": 3151
+      "triangles": 4183
     },
     "e14": {
       "bakedFeatures": [
@@ -297,7 +297,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4415
+      "triangles": 5659
     },
     "e17": {
       "bakedFeatures": [
@@ -338,7 +338,7 @@
       ],
       "name": "Mosswood Isle",
       "slips": [],
-      "triangles": 7037
+      "triangles": 10427
     },
     "f17": {
       "bakedFeatures": [
@@ -397,7 +397,7 @@
       ],
       "name": "Crescent Lagoon",
       "slips": [],
-      "triangles": 8623
+      "triangles": 12619
     },
     "f7": {
       "file": "island_f7.glb",
@@ -419,7 +419,7 @@
         "DockSlip_3",
         "DockSlip_4"
       ],
-      "triangles": 11429
+      "triangles": 12586
     },
     "g10": {
       "bakedFeatures": [
@@ -438,7 +438,7 @@
       ],
       "name": "Cannonball Cove",
       "slips": [],
-      "triangles": 7087
+      "triangles": 10367
     },
     "g16": {
       "bakedFeatures": [
@@ -495,7 +495,7 @@
       ],
       "name": "Pelican Spit",
       "slips": [],
-      "triangles": 2215
+      "triangles": 2635
     },
     "g5": {
       "bakedFeatures": [
@@ -514,7 +514,7 @@
       ],
       "name": "Crabclaw Cay",
       "slips": [],
-      "triangles": 2886
+      "triangles": 3584
     },
     "g8": {
       "bakedFeatures": [
@@ -533,7 +533,7 @@
       ],
       "name": "Biscuit Isle",
       "slips": [],
-      "triangles": 2060
+      "triangles": 2196
     },
     "h10": {
       "bakedFeatures": [
@@ -554,7 +554,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1160
+      "triangles": 1290
     },
     "h11": {
       "bakedFeatures": [
@@ -573,7 +573,7 @@
       ],
       "name": "Lantern Key",
       "slips": [],
-      "triangles": 3624
+      "triangles": 4588
     },
     "h15": {
       "bakedFeatures": [
@@ -651,7 +651,7 @@
       ],
       "name": "Shrine of Pearls",
       "slips": [],
-      "triangles": 1306
+      "triangles": 1510
     },
     "h6": {
       "bakedFeatures": [
@@ -670,7 +670,7 @@
       ],
       "name": "Old Faithful Isle",
       "slips": [],
-      "triangles": 7122
+      "triangles": 10940
     },
     "h9": {
       "bakedFeatures": [
@@ -689,7 +689,7 @@
       ],
       "name": "Parley Rock",
       "slips": [],
-      "triangles": 2589
+      "triangles": 3972
     },
     "i12": {
       "bakedFeatures": [
@@ -708,7 +708,7 @@
       ],
       "name": "The Reaper's Chalice Hideout",
       "slips": [],
-      "triangles": 4251
+      "triangles": 6027
     },
     "i14": {
       "bakedFeatures": [
@@ -727,7 +727,7 @@
       ],
       "name": "Coconut Cay",
       "slips": [],
-      "triangles": 3030
+      "triangles": 4012
     },
     "i16": {
       "bakedFeatures": [
@@ -784,7 +784,7 @@
       ],
       "name": "Grog Isle",
       "slips": [],
-      "triangles": 2551
+      "triangles": 3245
     },
     "i8": {
       "bakedFeatures": [
@@ -805,7 +805,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 3991
+      "triangles": 5247
     },
     "j18": {
       "bakedFeatures": [
@@ -868,7 +868,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 9293
+      "triangles": 9509
     },
     "k14": {
       "bakedFeatures": [
@@ -887,7 +887,7 @@
       ],
       "name": "Marooner's Cay",
       "slips": [],
-      "triangles": 1732
+      "triangles": 1854
     },
     "k16": {
       "bakedFeatures": [
@@ -925,7 +925,7 @@
       ],
       "name": "Uncharted Islet (K-9)",
       "slips": [],
-      "triangles": 4291
+      "triangles": 5939
     },
     "l14": {
       "bakedFeatures": [
@@ -944,7 +944,7 @@
       ],
       "name": "The Broken Crown Bastion",
       "slips": [],
-      "triangles": 2555
+      "triangles": 3365
     },
     "l15": {
       "bakedFeatures": [
@@ -1022,7 +1022,7 @@
       ],
       "name": "Treasury of the Wild Tide",
       "slips": [],
-      "triangles": 1560
+      "triangles": 1942
     },
     "l6": {
       "bakedFeatures": [
@@ -1043,7 +1043,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 3624
+      "triangles": 4660
     },
     "m10": {
       "bakedFeatures": [
@@ -1062,7 +1062,7 @@
       ],
       "name": "Wreckage Bay",
       "slips": [],
-      "triangles": 7026
+      "triangles": 10146
     },
     "m16": {
       "bakedFeatures": [
@@ -1119,7 +1119,7 @@
       ],
       "name": "Marauder's Arch",
       "slips": [],
-      "triangles": 6955
+      "triangles": 10693
     },
     "m8": {
       "bakedFeatures": [
@@ -1138,7 +1138,7 @@
       ],
       "name": "Daggerfang Ridge",
       "slips": [],
-      "triangles": 6792
+      "triangles": 6940
     },
     "n12": {
       "file": "island_n12.glb",
@@ -1154,7 +1154,7 @@
       ],
       "name": "Shrine of Drowned Lanterns",
       "slips": [],
-      "triangles": 1338
+      "triangles": 1566
     },
     "n19": {
       "file": "island_n19.glb",
@@ -1202,7 +1202,7 @@
       ],
       "name": "Kettle Rock",
       "slips": [],
-      "triangles": 1273
+      "triangles": 1415
     },
     "o11": {
       "file": "island_o11.glb",
@@ -1218,7 +1218,7 @@
       ],
       "name": "Cursed Hollow",
       "slips": [],
-      "triangles": 6382
+      "triangles": 8648
     },
     "o15": {
       "file": "island_o15.glb",
@@ -1268,7 +1268,7 @@
       ],
       "name": "Scupper Cay",
       "slips": [],
-      "triangles": 3259
+      "triangles": 4221
     },
     "o4": {
       "file": "island_o4.glb",
@@ -1286,7 +1286,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1146
+      "triangles": 1268
     },
     "o9": {
       "file": "island_o9.glb",
@@ -1302,7 +1302,7 @@
       ],
       "name": "Doubloon Cay",
       "slips": [],
-      "triangles": 3916
+      "triangles": 3918
     },
     "p14": {
       "file": "island_p14.glb",
@@ -1352,7 +1352,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 5165
+      "triangles": 5191
     },
     "p7": {
       "file": "island_p7.glb",
@@ -1371,7 +1371,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 6343
+      "triangles": 8517
     },
     "p9": {
       "file": "island_p9.glb",
@@ -1389,7 +1389,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 3387
+      "triangles": 4251
     },
     "q17": {
       "file": "island_q17.glb",
@@ -1421,7 +1421,7 @@
       ],
       "name": "Black Water Ridge",
       "slips": [],
-      "triangles": 4267
+      "triangles": 6976
     },
     "q5": {
       "file": "island_q5.glb",
@@ -1437,7 +1437,7 @@
       ],
       "name": "Shrine of the Hungry Deep",
       "slips": [],
-      "triangles": 1378
+      "triangles": 1642
     },
     "r12": {
       "file": "island_r12.glb",
@@ -1453,7 +1453,7 @@
       ],
       "name": "Kraken's Fall",
       "slips": [],
-      "triangles": 3866
+      "triangles": 5514
     },
     "r5": {
       "file": "island_r5.glb",
@@ -1469,7 +1469,7 @@
       ],
       "name": "Sabre Isle",
       "slips": [],
-      "triangles": 2952
+      "triangles": 4160
     },
     "r8": {
       "file": "island_r8.glb",
@@ -1488,7 +1488,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 6280
+      "triangles": 8422
     },
     "s10": {
       "file": "island_s10.glb",
@@ -1506,7 +1506,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1156
+      "triangles": 1256
     },
     "s11": {
       "file": "island_s11.glb",
@@ -1522,7 +1522,7 @@
       ],
       "name": "Squall Isle",
       "slips": [],
-      "triangles": 3226
+      "triangles": 4116
     },
     "s6": {
       "file": "island_s6.glb",
@@ -1538,7 +1538,7 @@
       ],
       "name": "Drowned Crown Bastion",
       "slips": [],
-      "triangles": 1365
+      "triangles": 1453
     },
     "u14": {
       "file": "island_u14.glb",
@@ -1623,7 +1623,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 9157
+      "triangles": 9147
     },
     "v12": {
       "file": "island_v12.glb",
@@ -1639,7 +1639,7 @@
       ],
       "name": "The Sunken Grove",
       "slips": [],
-      "triangles": 6456
+      "triangles": 9912
     },
     "v17": {
       "file": "island_v17.glb",
@@ -1722,7 +1722,7 @@
       ],
       "name": "Gallows Cay",
       "slips": [],
-      "triangles": 2830
+      "triangles": 3430
     },
     "x18": {
       "file": "island_x18.glb",
@@ -1756,7 +1756,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1162
+      "triangles": 1296
     },
     "y13": {
       "file": "island_y13.glb",
@@ -1772,7 +1772,7 @@
       ],
       "name": "Ashfall Key",
       "slips": [],
-      "triangles": 3180
+      "triangles": 4272
     },
     "y16": {
       "file": "island_y16.glb",
@@ -1822,7 +1822,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 3838
+      "triangles": 4908
     },
     "z18": {
       "file": "island_z18.glb",
