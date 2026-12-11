@@ -6,6 +6,7 @@
       ],
       "file": "island_b13.glb",
       "grid": "B-13",
+      "hmap": "island_b13.hmap.json",
       "id": "windlass_point",
       "meshes": [
         "Terrain_Ground",
@@ -16,7 +17,7 @@
       ],
       "name": "Windlass Point",
       "slips": [],
-      "triangles": 3103
+      "triangles": 3411
     },
     "b9": {
       "bakedFeatures": [
@@ -42,6 +43,7 @@
       ],
       "file": "island_c4.glb",
       "grid": "C-4",
+      "hmap": "island_c4.hmap.json",
       "id": "saltpine_isle",
       "meshes": [
         "Terrain_Ground",
@@ -52,7 +54,28 @@
       ],
       "name": "Wanderers' Refuge",
       "slips": [],
-      "triangles": 5138
+      "triangles": 5462
+    },
+    "c6": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_c6.glb",
+      "grid": "C-6",
+      "hmap": "island_c6.hmap.json",
+      "id": "fort_gallowmere",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Fort Gallowmere",
+      "slips": [
+        "DockSlip_0"
+      ],
+      "triangles": 4368
     },
     "d10": {
       "bakedFeatures": [
@@ -78,7 +101,7 @@
         "DockSlip_5",
         "DockSlip_6"
       ],
-      "triangles": 10317
+      "triangles": 10367
     },
     "d3": {
       "bakedFeatures": [
@@ -86,6 +109,7 @@
       ],
       "file": "island_d3.glb",
       "grid": "D-3",
+      "hmap": "island_d3.hmap.json",
       "id": "treasury_of_the_coral_king",
       "meshes": [
         "Terrain_Ground",
@@ -96,7 +120,64 @@
       ],
       "name": "Treasury of the Coral King",
       "slips": [],
-      "triangles": 1534
+      "triangles": 1544
+    },
+    "d5": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_d5.glb",
+      "grid": "D-5",
+      "hmap": "island_d5.hmap.json",
+      "id": "gull_rock_cay",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Gull Rock Cay",
+      "slips": [],
+      "triangles": 1844
+    },
+    "d8": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_d8.glb",
+      "grid": "D-8",
+      "hmap": "island_d8.hmap.json",
+      "id": "tumbledown_cay",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Tumbledown Cay",
+      "slips": [],
+      "triangles": 3131
+    },
+    "f12": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_f12.glb",
+      "grid": "F-12",
+      "hmap": "island_f12.hmap.json",
+      "id": "mosswood_isle",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Mosswood Isle",
+      "slips": [],
+      "triangles": 6859
     },
     "f3": {
       "bakedFeatures": [
@@ -104,6 +185,7 @@
       ],
       "file": "island_f3.glb",
       "grid": "F-3",
+      "hmap": "island_f3.hmap.json",
       "id": "gullwing_bay",
       "meshes": [
         "Terrain_Ground",
@@ -114,7 +196,7 @@
       ],
       "name": "Crescent Lagoon",
       "slips": [],
-      "triangles": 7895
+      "triangles": 8623
     },
     "f7": {
       "file": "island_f7.glb",
@@ -135,7 +217,7 @@
         "DockSlip_3",
         "DockSlip_4"
       ],
-      "triangles": 10021
+      "triangles": 10091
     },
     "g10": {
       "bakedFeatures": [
@@ -143,6 +225,7 @@
       ],
       "file": "island_g10.glb",
       "grid": "G-10",
+      "hmap": "island_g10.hmap.json",
       "id": "parrots_perch",
       "meshes": [
         "Terrain_Ground",
@@ -153,7 +236,7 @@
       ],
       "name": "Cannonball Cove",
       "slips": [],
-      "triangles": 6625
+      "triangles": 7039
     },
     "g3": {
       "bakedFeatures": [
@@ -161,6 +244,7 @@
       ],
       "file": "island_g3.glb",
       "grid": "G-3",
+      "hmap": "island_g3.hmap.json",
       "id": "pelican_spit",
       "meshes": [
         "Terrain_Ground",
@@ -171,7 +255,26 @@
       ],
       "name": "Pelican Spit",
       "slips": [],
-      "triangles": 2009
+      "triangles": 2215
+    },
+    "g5": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_g5.glb",
+      "grid": "G-5",
+      "hmap": "island_g5.hmap.json",
+      "id": "crabclaw_cay",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Crabclaw Cay",
+      "slips": [],
+      "triangles": 2882
     },
     "g8": {
       "bakedFeatures": [
@@ -209,6 +312,44 @@
       "slips": [],
       "triangles": 6758
     },
+    "h9": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_h9.glb",
+      "grid": "H-9",
+      "hmap": "island_h9.hmap.json",
+      "id": "parley_rock",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Parley Rock",
+      "slips": [],
+      "triangles": 2125
+    },
+    "i4": {
+      "bakedFeatures": [
+        "palm_grove"
+      ],
+      "file": "island_i4.glb",
+      "grid": "I-4",
+      "hmap": "island_i4.hmap.json",
+      "id": "grog_isle",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Grog Isle",
+      "slips": [],
+      "triangles": 2543
+    },
     "j18": {
       "bakedFeatures": [
         "palm_grove"
@@ -228,7 +369,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 12180
+      "triangles": 12328
     },
     "k11": {
       "bakedFeatures": [
@@ -249,7 +390,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 9223
+      "triangles": 9293
     },
     "l3": {
       "bakedFeatures": [
@@ -257,6 +398,7 @@
       ],
       "file": "island_l3.glb",
       "grid": "L-3",
+      "hmap": "island_l3.hmap.json",
       "id": "treasury_of_the_wild_tide",
       "meshes": [
         "Terrain_Ground",
@@ -267,7 +409,7 @@
       ],
       "name": "Treasury of the Wild Tide",
       "slips": [],
-      "triangles": 1536
+      "triangles": 1546
     },
     "m4": {
       "bakedFeatures": [
@@ -275,6 +417,7 @@
       ],
       "file": "island_m4.glb",
       "grid": "M-4",
+      "hmap": "island_m4.hmap.json",
       "id": "rumblecrag",
       "meshes": [
         "Terrain_Ground",
@@ -285,7 +428,7 @@
       ],
       "name": "Marauder's Arch",
       "slips": [],
-      "triangles": 6679
+      "triangles": 6909
     },
     "m8": {
       "bakedFeatures": [
@@ -301,16 +444,14 @@
         "Props_Structures",
         "Shoals_Water"
       ],
-      "name": "Daggerfang Outpost",
-      "slips": [
-        "DockSlip_0",
-        "DockSlip_1"
-      ],
-      "triangles": 9622
+      "name": "Daggerfang Ridge",
+      "slips": [],
+      "triangles": 6342
     },
     "o3": {
       "file": "island_o3.glb",
       "grid": "O-3",
+      "hmap": "island_o3.hmap.json",
       "id": "scupper_cay",
       "meshes": [
         "Terrain_Ground",
@@ -321,11 +462,46 @@
       ],
       "name": "Scupper Cay",
       "slips": [],
-      "triangles": 3085
+      "triangles": 3245
+    },
+    "o4": {
+      "file": "island_o4.glb",
+      "grid": "O-4",
+      "hmap": "island_o4.hmap.json",
+      "id": "the_salted_ledger",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "The Salted Ledger",
+      "slips": [
+        "DockSlip_0"
+      ],
+      "triangles": 1146
+    },
+    "q3": {
+      "file": "island_q3.glb",
+      "grid": "Q-3",
+      "hmap": "island_q3.hmap.json",
+      "id": "cutthroat_ridge",
+      "meshes": [
+        "Terrain_Ground",
+        "Cliffs_Obstacle",
+        "Dock_Pier",
+        "Props_Structures",
+        "Shoals_Water"
+      ],
+      "name": "Black Water Ridge",
+      "slips": [],
+      "triangles": 3413
     },
     "u4": {
       "file": "island_u4.glb",
       "grid": "U-4",
+      "hmap": "island_u4.hmap.json",
       "id": "frostgate_anchorage",
       "meshes": [
         "Terrain_Ground",
@@ -339,7 +515,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 8933
+      "triangles": 8993
     }
   }
 }
