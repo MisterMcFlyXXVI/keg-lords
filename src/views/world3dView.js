@@ -34,6 +34,8 @@ import { icon } from '../ui/icons.js';
 import * as combat from '../engine/combatEngine.js';
 import { createCombatLayer } from './combatLayer.js';
 import { chopAt } from '../core/seaState.js';
+import { dayState, hourLabel } from '../core/dayCycle.js';
+import { createSkyCycle } from './skyCycle.js';
 import { clamp, lerp, wrapAngle, dist, worldToGrid, CELL } from '../core/mathUtil.js';
 
 const LOAD_RADIUS = 5500;
@@ -227,6 +229,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       <div class="deck3d__top">
         <div class="deck3d__chip" data-ref="where"></div>
         <button class="deck3d__chip deck3d__btn deck3d__btn--home" data-act="disembark" hidden>${icon('ship')} My ship</button>
+        <button class="deck3d__chip deck3d__btn" data-act="tod" data-ref="tod">Time</button>
         <button class="deck3d__chip deck3d__btn" data-act="retro" aria-pressed="false">Retro px</button>
         <button class="deck3d__chip deck3d__btn" data-act="mute">${sfx.isMuted() ? 'Sound off' : 'Sound on'}</button>
       </div>
@@ -287,12 +290,36 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
   scene.fog = new THREE.Fog('#b4e1e6', 500, LOAD_RADIUS);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 12000);
   const hemi = new THREE.HemisphereLight('#ffffff', '#204050', 1.3);
-  const sun = new THREE.DirectionalLight('#fff3d0', 2.0);
+  const sun = new THREE.DirectionalLight('#fff3d0', 2.0); // the key light: the sun by day, the moon by night
   sun.position.set(-0.5, 1, 0.3);
   scene.add(hemi, sun, sun.target);
   const sky = buildSky();
+  const skyCycle = createSkyCycle(sky);
   const ocean = buildOcean();
   scene.add(sky, ocean);
+
+  // ── shadows: one moving shadow map that follows the ship (small on phones; drops out if the device struggles)
+  const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+  const SH = { on: true, extent: phone ? 190 : 300, slow: 0 };
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -SH.extent, right: SH.extent, top: SH.extent, bottom: -SH.extent, near: 1, far: 1400 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5;
+  ocean.receiveShadow = true;
+  const shade = (root) => root.traverse((o) => { if (o.isMesh && !o.userData.noShadow && !(o.material && o.material.transparent && o.material.opacity < 0.6)) { o.castShadow = true; o.receiveShadow = true; } });
+  // time of day: live (12 real hours per day) or a pinned preview hour
+  const TOD = [null, 6.3, 12, 17.7, 0];
+  const TOD_NAME = ['Live', 'Dawn', 'Noon', 'Dusk', 'Night'];
+  let todIdx = 0, todHour = (() => { const q = new URLSearchParams(location.search).get('hour'); return q != null && q !== '' ? Number(q) : null; })();
+  if (todHour != null && Number.isFinite(todHour)) { todIdx = -1; } else todHour = null;
+  const cycleTod = () => { todIdx = (todIdx + 1) % TOD.length; todHour = TOD[todIdx]; };
+  let dayNow = dayState(Date.now(), null), baseHemi = 1.3, todTxt = '';
+  const todEl = container.querySelector('[data-ref="tod"]');
+  const keyDir = new THREE.Vector3(0, 1, 0), keyCol = new THREE.Color(), skyTop = new THREE.Color(), skyHor = new THREE.Color();
+  const NIGHT_TOP = new THREE.Color('#050a1e'), NIGHT_HOR = new THREE.Color('#1a2848'), DUSK_HOR = new THREE.Color('#f08a50'), DUSK_TOP = new THREE.Color('#5a4a7a');
+  const NIGHT_AMB = new THREE.Color('#4d65a8'), NIGHT_GND = new THREE.Color('#0a1220'), DUSK_SUN = new THREE.Color('#ff9a52'), MOON_COL = new THREE.Color('#aebfff');
   const battleLayer = createCombatLayer({ scene, waveY, spawnSplash: (...a) => spawnSplash(...a), explosion: (...a) => explosion(...a), toast });
   const inBattle = () => combat.isLive() && hostKey === 'me';
 
@@ -363,6 +390,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       cannons: SHIPS[type].cannons,
     });
     if (label) { const tag = nameTag(label); tag.position.set(0, obj.dims.masts[0].h + 12, 0); obj.group.add(tag); }
+    shade(obj.group);
     scene.add(obj.group);
     e = { obj, sig, yaw: e?.yaw ?? null };
     fleet.set(key, e);
@@ -433,6 +461,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       const wash = washupAt(l);
       const g = buildIslandAuto(l, worldMap.regions[l.region], { ...(l.type === 'guild_hideout' ? { hideout: hideoutOpts() } : {}), washup: wash });
       g.userData.washKey = wash?.key || null;
+      shade(g);
       islands.set(l.id, g);
       scene.add(g);
     }
@@ -836,6 +865,7 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     if (b.dataset.cook) return galleyStart(b.dataset.cook);
     if (b.dataset.sail) return trimSails(b.dataset.sail);
     switch (b.dataset.act) {
+      case 'tod': cycleTod(); break;
       case 'retro': retro = !retro; localStorage.setItem('keglords.retro', retro ? '1' : '0'); applyDpr(); break;
       case 'mute': { const m = !sfx.isMuted(); sfx.setMuted(m); b.textContent = m ? 'Sound off' : 'Sound on'; if (m) sfx.sizzle(false); break; }
       case 'set-course': setCourse(); break;
@@ -993,18 +1023,24 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     lastPose = pose;
     const w = getWeatherSnapshot(pose.x, pose.z, now);
     const rough = typeof window.__kegRough === "number" ? window.__kegRough : w.stormHere; // __kegRough: test override
+    const override = typeof window.__kegHour === 'number' ? window.__kegHour : todHour;
+    dayNow = dayState(now, override);
+    SH.avg = (SH.avg ?? 0.016) * 0.97 + (nowP - (SH.last ?? nowP - 16)) / 1000 * 0.03; SH.last = nowP; // frame-time average: shadows drop out on a struggling device
+    SH.slow = SH.avg > 0.05 ? SH.slow + dt : 0; if (SH.slow > 4 && SH.on) SH.on = false;
+    nightK = dayNow.night;
     const darkK = Math.max(rough * 0.9, nightK);
 
     // slow work (≈ 2 Hz)
     if (nowP > slowAt) {
       slowAt = nowP + 500;
       syncIslands(pose.x, pose.z);
+      for (const [, g] of islands) { let n = 0; g.traverse(() => { n++; }); if (n !== g.userData.shadeN) { g.userData.shadeN = n; shade(g); } } // island life and the baked GLB arrive after the group is added
       syncBeacons(pose.x, pose.z, now);
       syncFlotsam(pose.x, pose.z, now);
       petHazards(now);
       regionTarget = regionAt(pose.x, pose.z).sky;
       renderLive(now, w, pose);
-      { const dh = new Date(now), hr = dh.getHours() + dh.getMinutes() / 60, ss = (a, b, x) => clamp((x - a) / (b - a), 0, 1); nightK = Math.max(ss(17.5, 20.5, hr), 1 - ss(4.5, 7.5, hr)); } // dusk/night factor for glowing livery runes
+      nightK = dayNow.night; // glowing livery runes follow the real night
       if (ui.station === 'crows_nest') identify(pose);
     }
     pumpBuilds();
@@ -1017,14 +1053,36 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
       const tgt = (hex) => new THREE.Color(hex).lerp(storm, rough * 0.7);
       cur.top.lerp(tgt(regionTarget.top), k); cur.horizon.lerp(tgt(regionTarget.horizon), k); cur.fog.lerp(tgt(regionTarget.fog), k);
       cur.water.lerp(tgt(regionTarget.water_deep), k); cur.ambient.lerp(tgt(regionTarget.ambient), k); cur.sun.lerp(tgt(regionTarget.sun), k);
-      scene.fog.color.copy(cur.fog);
-      scene.fog.far = LOAD_RADIUS * (1 - rough * 0.55);
-      ocean.material.color.copy(cur.water);
-      hemi.color.copy(cur.ambient); sun.color.copy(cur.sun);
-      if (nowP > paintAt) { paintAt = nowP + 250; paintSky(sky, cur.top, cur.horizon); }
+    }
+    {
+      // light the world from wherever the sun or moon is: region palette -> night blue, warm at the horizon
+      const st = dayNow, nk = st.night, dk = 1 - st.day;
+      skyTop.copy(cur.top).lerp(NIGHT_TOP, nk * 0.95); skyHor.copy(cur.horizon).lerp(NIGHT_HOR, nk * 0.92);
+      skyHor.lerp(DUSK_HOR, st.twilight * 0.7 * (1 - rough * 0.6)); skyTop.lerp(DUSK_TOP, st.twilight * 0.22);
+      scene.fog.color.copy(cur.fog).lerp(NIGHT_HOR, nk * 0.92).lerp(DUSK_HOR, st.twilight * 0.55 * (1 - rough * 0.6));
+      scene.fog.far = LOAD_RADIUS * (1 - rough * 0.55) * (1 - 0.25 * nk);
+      ocean.material.color.copy(cur.water).multiplyScalar(1 - 0.35 * nk);
+      hemi.color.copy(cur.ambient).lerp(NIGHT_AMB, nk * 0.85); hemi.groundColor.set('#204050').lerp(NIGHT_GND, nk);
+      const sunCol = keyCol.copy(cur.sun).lerp(DUSK_SUN, clamp(1 - st.sunY * 3.2, 0, 1) * 0.8);
+      const dirv = st.useSun ? st.sun : st.moon;
+      sun.color.copy(st.useSun ? sunCol : MOON_COL);
+      sun.intensity = st.keyI * (1 - rough * 0.55);
+      // shadow frustum follows the ship, snapped to texels so the shadows do not shimmer
+      const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); const ahead = SH.extent * 0.45, tx = pose.x * 0.5 + camera.position.x * 0.5 + fwd.x * ahead, tz = pose.z * 0.5 + camera.position.z * 0.5 + fwd.z * ahead, q = (SH.extent * 2) / sun.shadow.mapSize.x;
+      sun.target.position.set(Math.round(tx / q) * q, 0, Math.round(tz / q) * q);
+      sun.position.set(sun.target.position.x + dirv[0] * 700, dirv[1] * 700, sun.target.position.z + dirv[2] * 700);
+      sun.target.updateMatrixWorld();
+      sun.castShadow = SH.on && sun.intensity > 0.05 && dirv[1] > 0.04 && !retro;
+      skyCycle.update(st, rough);
+      if (nowP > paintAt) { paintAt = nowP + 250; paintSky(sky, skyTop, skyHor); }
+      keyDir.set(dirv[0], dirv[1], dirv[2]);
+      baseHemi = 0.28 + 1.02 * st.day + 0.12 * nk;
+      const lab = typeof window.__kegHour === 'number' ? 'Set' : todIdx === 0 ? 'Live' : todIdx > 0 ? TOD_NAME[todIdx] : 'Set';
+      const txt = `${lab} ${hourLabel(st.hour)}`;
+      if (txt !== todTxt) { todTxt = txt; if (todEl) todEl.textContent = txt; }
     }
     // lightning flicker in storms
-    hemi.intensity = 1.3 + (rough > 0.3 && Math.sin(t * 0.7) > 0.995 ? 3 : 0);
+    hemi.intensity = baseHemi + (rough > 0.3 && Math.sin(t * 0.7) > 0.995 ? 3 : 0);
 
     // ships: yours and every guildmate in sight bob on the same waves
     const stat = getVoyageStatus(now);
@@ -1075,8 +1133,8 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     ocean.position.set(ox, 0, oz);
     { const wu = ocean.userData.water;
       wu.uTime.value = t;
-      wu.uSunView.value.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse);
-      wu.uSunCol.value.copy(cur.sun); wu.uSky.value.copy(cur.horizon); wu.uFoam.value = 0.22 + rough * 0.6; }
+      wu.uSunView.value.copy(keyDir).transformDirection(camera.matrixWorldInverse);
+      wu.uSunCol.value.copy(sun.color).multiplyScalar(Math.min(1, dayNow.keyI / 1.6) * (dayNow.useSun ? 1 : 1.25) * (1 - rough * 0.6)); wu.uSky.value.copy(cur.horizon); wu.uFoam.value = 0.22 + rough * 0.6; }
     const op = ocean.geometry.attributes.position, base = ocean.userData.base;
     const ac = ocean.geometry.attributes.aChop;
     for (let i = 0; i < op.count; i++) { const bx = base[i * 3], bz = base[i * 3 + 2]; op.array[i * 3 + 1] = waveY(ox + bx, oz + bz, t, rough); ac.array[i] = chopAt(ox + bx, oz + bz, t, rough); }
