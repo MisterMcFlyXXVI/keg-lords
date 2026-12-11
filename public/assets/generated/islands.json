@@ -17,7 +17,7 @@
       ],
       "name": "Mournwater Bastion",
       "slips": [],
-      "triangles": 1379
+      "triangles": 1449
     },
     "b11": {
       "bakedFeatures": [
@@ -319,7 +319,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 5921
+      "triangles": 7923
     },
     "f12": {
       "bakedFeatures": [
@@ -359,7 +359,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1104
+      "triangles": 1212
     },
     "f21": {
       "bakedFeatures": [
@@ -457,7 +457,7 @@
       ],
       "name": "Cutlass Canyon",
       "slips": [],
-      "triangles": 7052
+      "triangles": 11594
     },
     "g18": {
       "bakedFeatures": [
@@ -476,7 +476,7 @@
       ],
       "name": "Shrine of Lost Bells",
       "slips": [],
-      "triangles": 1278
+      "triangles": 1480
     },
     "g3": {
       "bakedFeatures": [
@@ -592,7 +592,7 @@
       ],
       "name": "Treasury of Forgotten Kings",
       "slips": [],
-      "triangles": 1640
+      "triangles": 2106
     },
     "h17": {
       "bakedFeatures": [
@@ -613,7 +613,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4130
+      "triangles": 5376
     },
     "h19": {
       "bakedFeatures": [
@@ -632,7 +632,7 @@
       ],
       "name": "The Four Sisters",
       "slips": [],
-      "triangles": 3428
+      "triangles": 3838
     },
     "h5": {
       "bakedFeatures": [
@@ -746,7 +746,7 @@
       ],
       "name": "Splinter Isle",
       "slips": [],
-      "triangles": 2770
+      "triangles": 3578
     },
     "i20": {
       "bakedFeatures": [
@@ -765,7 +765,7 @@
       ],
       "name": "Hermit's Knob",
       "slips": [],
-      "triangles": 2393
+      "triangles": 2945
     },
     "i4": {
       "bakedFeatures": [
@@ -827,7 +827,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 12388
+      "triangles": 14949
     },
     "j6": {
       "bakedFeatures": [
@@ -906,7 +906,7 @@
       ],
       "name": "Shark Bait Cove",
       "slips": [],
-      "triangles": 7527
+      "triangles": 10937
     },
     "k9": {
       "bakedFeatures": [
@@ -965,7 +965,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1146
+      "triangles": 1250
     },
     "l17": {
       "bakedFeatures": [
@@ -984,7 +984,7 @@
       ],
       "name": "Shellback Isle",
       "slips": [],
-      "triangles": 1668
+      "triangles": 1762
     },
     "l20": {
       "bakedFeatures": [
@@ -1003,7 +1003,7 @@
       ],
       "name": "Smugglers' Haven",
       "slips": [],
-      "triangles": 7468
+      "triangles": 11046
     },
     "l3": {
       "bakedFeatures": [
@@ -1081,7 +1081,7 @@
       ],
       "name": "Crooked Hollow",
       "slips": [],
-      "triangles": 6967
+      "triangles": 10711
     },
     "m18": {
       "bakedFeatures": [
@@ -1100,7 +1100,7 @@
       ],
       "name": "Bosun's Whistle",
       "slips": [],
-      "triangles": 3584
+      "triangles": 3586
     },
     "m4": {
       "bakedFeatures": [
@@ -1119,7 +1119,7 @@
       ],
       "name": "Marauder's Arch",
       "slips": [],
-      "triangles": 10693
+      "triangles": 10836
     },
     "m8": {
       "bakedFeatures": [
@@ -1170,7 +1170,7 @@
       ],
       "name": "Bramble Key",
       "slips": [],
-      "triangles": 1915
+      "triangles": 2163
     },
     "n20": {
       "file": "island_n20.glb",
@@ -1186,7 +1186,7 @@
       ],
       "name": "Shrine of the Tidecaller",
       "slips": [],
-      "triangles": 1330
+      "triangles": 1574
     },
     "n6": {
       "file": "island_n6.glb",
@@ -1234,7 +1234,7 @@
       ],
       "name": "Dead Man's Thumb",
       "slips": [],
-      "triangles": 3369
+      "triangles": 3373
     },
     "o17": {
       "file": "island_o17.glb",
@@ -1252,7 +1252,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 4144
+      "triangles": 5488
     },
     "o3": {
       "file": "island_o3.glb",
@@ -1318,7 +1318,7 @@
       ],
       "name": "Lantern Rock Bastion",
       "slips": [],
-      "triangles": 1363
+      "triangles": 1433
     },
     "p19": {
       "file": "island_p19.glb",
@@ -1334,7 +1334,7 @@
       ],
       "name": "Devil's Thirst",
       "slips": [],
-      "triangles": 7394
+      "triangles": 11392
     },
     "p5": {
       "file": "island_p5.glb",
@@ -1405,7 +1405,7 @@
       ],
       "name": "Elder Spires",
       "slips": [],
-      "triangles": 4654
+      "triangles": 8309
     },
     "q3": {
       "file": "island_q3.glb",
@@ -1554,7 +1554,7 @@
       ],
       "name": "Ember Cay",
       "slips": [],
-      "triangles": 3842
+      "triangles": 5648
     },
     "u16": {
       "file": "island_u16.glb",
@@ -1570,7 +1570,7 @@
       ],
       "name": "Blackglass Islet",
       "slips": [],
-      "triangles": 1810
+      "triangles": 1990
     },
     "u20": {
       "file": "island_u20.glb",
@@ -1588,7 +1588,7 @@
       "slips": [
         "DockSlip_0"
       ],
-      "triangles": 1186
+      "triangles": 1308
     },
     "u21": {
       "file": "island_u21.glb",
@@ -1658,7 +1658,7 @@
         "DockSlip_0",
         "DockSlip_1"
       ],
-      "triangles": 6364
+      "triangles": 8636
     },
     "v23": {
       "file": "island_v23.glb",
@@ -1690,7 +1690,7 @@
       ],
       "name": "Old Grumbler Isle",
       "slips": [],
-      "triangles": 6527
+      "triangles": 9831
     },
     "w21": {
       "file": "island_w21.glb",
@@ -1738,7 +1738,7 @@
       ],
       "name": "Sootfall Islet",
       "slips": [],
-      "triangles": 2893
+      "triangles": 3799
     },
     "y12": {
       "file": "island_y12.glb",
@@ -1788,7 +1788,7 @@
       ],
       "name": "Duskfire Isle",
       "slips": [],
-      "triangles": 6400
+      "triangles": 9956
     },
     "y20": {
       "file": "island_y20.glb",
@@ -1804,7 +1804,7 @@
       ],
       "name": "Clinker Cay",
       "slips": [],
-      "triangles": 3017
+      "triangles": 4604
     },
     "z11": {
       "file": "island_z11.glb",
@@ -1838,7 +1838,7 @@
       ],
       "name": "Sizzling Shoal",
       "slips": [],
-      "triangles": 4162
+      "triangles": 6118
     }
   }
 }

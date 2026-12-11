@@ -1101,11 +1101,13 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
     for (let i = 0; i < n; i++) {
       const a = rnd() * TAU, d = Math.sqrt(rnd()) * spread, x = f.dx + Math.cos(a) * d, z = f.dz + Math.sin(a) * d, h = heightAt(loc, x, z);
       if (h < 3) continue;
+      if (biome === 'ash') { life.plant(rnd() < 0.7 ? 'charred' : 'basalt', x, z, 1 + rnd() * 0.5); continue; }
+      if (biome === 'frost') { life.plant('frostpine', x, z, 1 + rnd() * 0.4); continue; }
       if (rnd() < 0.18) life.plant('hibiscus', x, z, 0.9 + rnd() * 0.4); else PLANTS.broadleaf(life, x, h - 0.4, z, 1 + rnd() * 0.5, rnd);
     }
   }
   for (const f of feats) if (f.type === 'palm_grove') {
-    for (let i = 0; i < 8; i++) { const x = f.dx + (rnd() - 0.5) * 80, z = f.dz + (rnd() - 0.5) * 80, h = heightAt(loc, x, z); if (h > 3) PLANTS.palm(life, x, h - 0.5, z, 0.8 + rnd() * 0.5, rnd, fronds); }
+    for (let i = 0; i < 8; i++) { const x = f.dx + (rnd() - 0.5) * 80, z = f.dz + (rnd() - 0.5) * 80, h = heightAt(loc, x, z); if (h > 3) { if (biome === 'ash') life.plant('charred', x, z, 1 + rnd() * 0.4); else if (biome === 'frost') life.plant('frostpine', x, z, 1); else PLANTS.palm(life, x, h - 0.5, z, 0.8 + rnd() * 0.5, rnd, fronds); } }
   }
 
   if (!town) {
@@ -1197,7 +1199,7 @@ export function buildIslandLife(loc, region, { washup = null, maxH = 60, heightF
   // volcanic islands smoke from their summits and run with lava
   if (biome === 'ash' && !town) {
     for (let i = 0, k = 1 + Math.floor(rnd() * 2); i < k; i++) { const p = spot(maxH * 0.35, maxH * 0.95, 10, 60); if (p) life.vents.push(new THREE.Vector3(p.x, p.h + 2 * life.s, p.z)); }
-    for (let i = 0, k = Math.round(2 + rnd() * 3); i < k; i++) { const p = spot(10, maxH * 0.7, 12); if (p) life.plant(rnd() < 0.5 ? 'lavarun' : 'lavapool', p.x, p.z, 1.2); }
+    for (let i = 0, k = Math.round(6 + rnd() * 6); i < k; i++) { const p = spot(8, maxH * 0.8, 12); if (p) life.plant(rnd() < 0.55 ? 'lavarun' : 'lavapool', p.x, p.z, 1.2 + rnd() * 0.6); }
   }
   // surf rolling onto the beaches
   try { const coast = allCoastlines(loc)[0]; if (coast && coast.length > 5) { life.surf = surfRibbon(coast, 1); life.group.add(life.surf); } } catch (e) { /* no coastline: skip surf */ }

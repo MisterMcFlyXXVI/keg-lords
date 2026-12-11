@@ -79,6 +79,18 @@ def noise2(x, z, seed=0, scale=0.05):
     return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz
 
 
+def lava_vein(x, z):
+    """0..1 strength of a winding lava crack through (x, z): thin ridged-noise lines, domain-warped so they meander."""
+    wx = x + (noise2(x, z, 71, 0.02) - 0.5) * 70.0
+    wz = z + (noise2(x, z, 73, 0.02) - 0.5) * 70.0
+    v = 1.0 - abs(2.0 * noise2(wx, wz, 75, 0.017) - 1.0)
+    return max(0.0, (v - 0.94) / 0.06)
+
+
+LAVA = (1.0, 0.36, 0.06)
+LAVA_HOT = (1.0, 0.62, 0.12)
+
+
 def ground_shader(h, dshore, nz, x, z, style='lawn'):
     """Terrain colour: wet dark sand at the waterline, golden beach, dry dune sand, mossy grass lawns, bare rock on steep faces."""
     n = noise2(x, z, 3, 0.04)
@@ -89,13 +101,16 @@ def ground_shader(h, dshore, nz, x, z, style='lawn'):
             return mix(PAL['slush'], PAL['rime'], dshore / 4)
         c = mix(PAL['snow_shade'], PAL['snow'], 0.45 + (n - 0.5) * 1.2)
         return mix(c, PAL['ice_pale'], max(0.0, noise2(x, z, 6, 0.06) - 0.66) * 2.2)
-    if style == 'ash':    # volcanic: black sand, cinder slopes, grey ash drifts, a few mossy patches far from the surf
+    if style == 'ash':    # volcanic: black glassy sand, charred slopes, cooled lava with glowing cracks; nothing green
+        lv = lava_vein(x, z) if (h > 2.5 and dshore > 10) else 0.0
+        if lv > 0.0:
+            return mix(PAL['ash_red'], mix(LAVA, LAVA_HOT, noise2(x, z, 77, 0.2)), min(1.0, lv * 1.6))
         if nz < 0.72:
-            return mix(PAL['ash_dark'], PAL['ash_red'], noise2(x, z, 9, 0.09))
+            return mix(hexc('#14110f'), PAL['ash_red'], noise2(x, z, 9, 0.09) * 0.5)
         if h < 0.55 or dshore < 4:
-            return mix(hexc('#2a2522'), PAL['ash_dark'], dshore / 4)
-        c = mix(PAL['ash_dark'], PAL['ash_grey'], 0.35 + (n - 0.5) * 1.3)
-        return mix(c, PAL['ash_red'], max(0.0, noise2(x, z, 6, 0.05) - 0.62) * 1.8)
+            return mix(hexc('#0d0b0b'), hexc('#1c1816'), dshore / 4)
+        c = mix(hexc('#17130f'), PAL['ash_dark'], 0.3 + (n - 0.5) * 1.3)
+        return mix(c, PAL['ash_red'], max(0.0, noise2(x, z, 6, 0.05) - 0.66) * 1.6)
     if style == 'dry':    # ochre wilds: baked dunes, dry scrub and red-brown rock
         if nz < 0.72:
             return mix(PAL['ochre_dark'], PAL['ochre'], noise2(x, z, 9, 0.09) + 0.1)
@@ -141,7 +156,7 @@ def darkrock_shader(layer, nz, y01, rnd):
     band = [PAL['cliff_grey'], mix(PAL['cliff_grey'], PAL['ochre_dark'], 0.35), mix(PAL['cliff_grey'], (0.1, 0.09, 0.1), 0.35)][layer % 3]
     band = shade(band, 0.55 + 0.25 * y01 + (rnd - 0.5) * 0.12)
     if nz > 0.55:
-        return mix(band, PAL['scrub'], 0.35) if y01 < 0.3 else shade(band, 1.1)
+        return mix(band, hexc('#1a1410'), 0.35) if y01 < 0.3 else shade(band, 1.1)
     return band
 
 
@@ -153,7 +168,7 @@ def iceberg_shader(layer, nz, y01, rnd):
     return shade(mix(band, PAL['rime'], 0.2 * rnd), 0.75 + 0.3 * y01)
 
 
-def massif_shader(h, nz, x, z, rnd, warm=False, ice=False):
+def massif_shader(h, nz, x, z, rnd, warm=False, ice=False, dark=False):
     """Unified-terrain rock colour by slope and height: banded slate risers with rust streaks, mossy low ledges that
     fade to bare grey rock higher up. No snow caps."""
     band = [PAL['cliff_grey'], mix(PAL['cliff_grey'], PAL['ochre_dark'], 0.35), mix(PAL['cliff_grey'], (0.08, 0.07, 0.08), 0.4)][int(h // 7) % 3]
@@ -162,6 +177,13 @@ def massif_shader(h, nz, x, z, rnd, warm=False, ice=False):
             band = [PAL['ice'], PAL['ice_pale'], PAL['ice_deep']][int(h // 9) % 3]
             return shade(mix(band, PAL['rime'], noise2(x, z, 5, 0.1) * 0.4), 0.7 + 0.25 * rnd + min(h, 160) / 160 * 0.12)
         return shade(mix(PAL['snow'], PAL['snow_shade'], noise2(x, z, 7, 0.08)), 0.92 + 0.12 * rnd)
+    if dark:   # volcanic massif: black basalt and cinder, rust streaks, glowing lava cracks; no moss, no grass
+        lv = lava_vein(x, z)
+        if lv > 0.0 and h > 3.0:
+            return mix(PAL['ash_red'], mix(LAVA, LAVA_HOT, noise2(x, z, 77, 0.2)), min(1.0, lv * 1.5))
+        base = mix(hexc('#100e10'), hexc('#2a2428'), noise2(x, z, 5, 0.12))
+        base = mix(base, PAL['ash_red'], max(0.0, noise2(x, z, 6, 0.09) - 0.66) * 1.5)
+        return shade(base, (0.75 + 0.35 * rnd) * (1.0 if nz < 0.76 else 1.15))
     if warm:   # tan / honey sandstone massif
         band = mix([PAL['sandstone'], PAL['sandstone_dark'], PAL['sandstone_pale']][int(h // 7) % 3], PAL['cliff_grey'], 0.25)
     if nz < 0.76:
@@ -599,8 +621,11 @@ def rock_arch(bd, x, z, theta, inner_w=26.0, rise=36.0, thick=16.0, depth=56.0, 
     inner.append((inner_w, base))
     outer.append((inner_w + thick, base))
     jit = lambda pt, a: (pt[0] + (rnd.random() - 0.5) * a, pt[1] + (rnd.random() - 0.5) * a)  # noqa: E731
-    outer = [pt if pt[1] <= base else jit(pt, 5.0) for pt in outer]
-    inner = [pt if pt[1] <= base else jit(pt, 2.5) for pt in inner]
+    skew = lambda pt: (pt[0] + 0.12 * inner_w * math.sin(pt[1] * 0.11 + seed), pt[1] * (0.86 + 0.28 * (pt[0] / (inner_w + thick) * 0.5 + 0.5)))  # noqa: E731  lopsided: one leg taller, crown off-centre
+    outer = [pt if pt[1] <= base else skew(pt) for pt in outer]
+    inner = [pt if pt[1] <= base else skew(pt) for pt in inner]
+    outer = [pt if pt[1] <= base else jit(pt, 9.0) for pt in outer]
+    inner = [pt if pt[1] <= base else jit(pt, 6.0) for pt in inner]
     hd = depth / 2
     n = len(inner)
     ctr = fr.p(0, rise * 0.4, 0)
@@ -759,29 +784,84 @@ def wreck_ribs(bd, a, b, seabed, seed):
             bd.box(fr, (0, seabed + 4 + rnd.random() * 3, 0), (1.0, 1.2, 8.0), wood(rnd.random()), 0.06)
 
 
-def cave_arch(bd, x, z, ground, theta):
-    """Arched cavern portal cut into a cliff: stone frame, dark tunnel and a black back wall. Faces local -lz (south on the chart)."""
-    fr = Frame(x, z, ground, theta, 1.0)
-    W, H, SH, D = 17.0, 26.0, 9.0, -16.0   # D < 0: the tunnel runs into the cliff (north)
-    inner, outer = [], []
-    for i in range(13):
-        ph = math.pi * i / 12
-        inner.append((-W * math.cos(ph), SH + math.sin(ph) * H))
-        outer.append((-(W + 8) * math.cos(ph), SH + math.sin(ph) * (H + 8)))
-    inner = [(-W, -1.0)] + inner + [(W, -1.0)]
-    outer = [(-W - 8, -1.0)] + outer + [(W + 8, -1.0)]
-    rockc = lambda r: shade(mix(PAL['cliff_dark'], PAL['cliff_grey'], r), 0.85)  # noqa: E731
+def cave_arch(bd, x, z, gfn, theta, seed=1):
+    """A cave mouth eroded into a rocky hillside. Faces local -lz (downhill). Irregular, jagged opening (never a clean arch)
+    framed by lumpy rock piers and a broken brow, the mass runs deep into the slope and down below the lowest ground
+    under it, with rubble at its feet. Returns the footing record used by the build-time check."""
+    rnd = random.Random(seed)
+    fr0 = Frame(x, z, 0.0, theta, 1.0)
+    W = 11.0 + rnd.random() * 4.0
+    H = 15.0 + rnd.random() * 6.0
+    D = -34.0
+    pts = [fr0.xz(i * 2.0, j * 2.0) for i in range(-8, 9) for j in range(-6, 12)]
+    g0 = max(gfn(*fr0.xz(0, -2)), 0.0)
+    gmin = min(gfn(px, pz) for px, pz in pts)
+    drop = max(0.0, g0 - gmin) + 5.0
+    fr = Frame(x, z, g0, theta, 1.0)
+    # jagged opening: irregular width, lumpy brow, floor that rises into the dark
+    n = 9
+    op = [(-W * (0.85 + rnd.random() * 0.3), -1.0)]
+    for i in range(1, n):
+        t = i / n
+        ang = math.pi * t
+        rx = W * (0.78 + rnd.random() * 0.4)
+        ry = H * (0.55 + 0.45 * math.sin(ang)) * (0.8 + rnd.random() * 0.35)
+        op.append((-rx * math.cos(ang) * (1.0 + 0.15 * math.sin(i * 2.3 + seed)), 3.0 + ry * math.sin(ang) + (rnd.random() - 0.5) * 3.2))
+    op.append((W * (0.85 + rnd.random() * 0.3), -1.0))
+    rockc = lambda r: shade(mix(PAL['cliff_dark'], PAL['cliff_grey'], r), 0.82)  # noqa: E731
     black = (0.008, 0.007, 0.007)
-    cen = fr.p(0, 12, -D / 2)
-    for i in range(len(inner) - 1):
-        r0 = bd.rnd.random()
-        bd.face([fr.p(outer[i][0], outer[i][1], 0), fr.p(outer[i + 1][0], outer[i + 1][1], 0), fr.p(inner[i + 1][0], inner[i + 1][1], 0),
-                 fr.p(inner[i][0], inner[i][1], 0)], rockc(r0), away=fr.p(0, 12, D))
-        bd.face([fr.p(inner[i][0], inner[i][1], 0), fr.p(inner[i + 1][0], inner[i + 1][1], 0), fr.p(inner[i + 1][0], inner[i + 1][1], D),
-                 fr.p(inner[i][0], inner[i][1], D)], shade(black, 1.0 + r0), away=fr.p(outer[i][0], outer[i][1], D / 2))
-        bd.face([fr.p(outer[i][0], outer[i][1], 0), fr.p(outer[i + 1][0], outer[i + 1][1], 0), fr.p(outer[i + 1][0], outer[i + 1][1], D),
-                 fr.p(outer[i][0], outer[i][1], D)], rockc(r0 * 0.8), away=cen)
-    bd.face([fr.p(px, py, D) for px, py in inner], black, away=fr.p(0, 12, D * 2))
+    hull = []   # the surrounding rock mass: the opening pushed outward by a rough, uneven amount, down below the ground
+    for i, (px, py) in enumerate(op):
+        k = 1.0 + (0.45 + rnd.random() * 0.5) * (0.4 if py < 0 else 1.0)
+        off = 5.0 + rnd.random() * 8.0
+        hull.append((px * k + (off if px > 0 else -off) * 0.7, max(py, 0.0) * k + off * (0.5 if py > 0 else 0.0)))
+    hull[0] = (hull[0][0], -drop)
+    hull[-1] = (hull[-1][0], -drop)
+    hull = [(hx, hy) if hy >= 0 or i in (0, len(hull) - 1) else (hx, 0.0) for i, (hx, hy) in enumerate(hull)]
+    cen = fr.p(0, H * 0.6, -D / 2)
+    for i in range(len(op) - 1):
+        r0 = rnd.random()
+        # front face between hull and opening
+        bd.face([fr.p(hull[i][0], hull[i][1], rnd.random() * 1.5), fr.p(hull[i + 1][0], hull[i + 1][1], rnd.random() * 1.5), fr.p(op[i + 1][0], op[i + 1][1], 0), fr.p(op[i][0], op[i][1], 0)], rockc(r0), away=fr.p(0, H, D))
+        # dark tunnel walls
+        bd.face([fr.p(op[i][0], op[i][1], 0), fr.p(op[i + 1][0], op[i + 1][1], 0), fr.p(op[i + 1][0] * 0.8, op[i + 1][1] * 0.9, D * 0.6), fr.p(op[i][0] * 0.8, op[i][1] * 0.9, D * 0.6)], shade(black, 1.0 + r0), away=fr.p(op[i][0], op[i][1], D / 2))
+        # outer skin running back into the hillside
+        bd.face([fr.p(hull[i][0], hull[i][1], 0), fr.p(hull[i + 1][0], hull[i + 1][1], 0), fr.p(hull[i + 1][0] * 0.9, hull[i + 1][1] * 0.9, D), fr.p(hull[i][0] * 0.9, hull[i][1] * 0.9, D)], rockc(r0 * 0.8), away=cen)
+    bd.face([fr.p(px * 0.8, py * 0.9, D * 0.6) for px, py in op], black, away=fr.p(0, 12, D * 2))
+    # rubble and fallen blocks at the mouth and either side
+    for sgn in (-1, 1):
+        cx, cz = fr.xz(sgn * (W + 9 + rnd.random() * 5), -2 + rnd.random() * 6)
+        crag(bd, cx, cz, min(gfn(cx, cz), g0) - 4.0, 8.0 + rnd.random() * 5, 10.0 + rnd.random() * 10, seed * 5 + sgn, sides=7, rings=3)
+    for k in range(3):
+        cx, cz = fr.xz((rnd.random() - 0.5) * W * 2.4, -9 - rnd.random() * 7)
+        crag(bd, cx, cz, gfn(cx, cz) - 2.5, 2.5 + rnd.random() * 2.5, 3 + rnd.random() * 3.5, seed * 11 + k, sides=6, rings=2)
+    return dict(x=x, z=z, theta=theta, floor=g0, bottom=g0 - drop, W=W, back=fr0.xz(0, 14))
+
+
+def find_cave_site(lm, f):
+    """Best spot on a real hillside near the blueprint's cave point: steep ground with a drop in front. Returns (x, z, theta)."""
+    best, bs = None, -1e9
+    cx, cz = f['dx'], f['dz']
+    for r in range(0, 150, 10):
+        for a in range(0, 360, 15):
+            x, z = cx + math.cos(math.radians(a)) * r, cz + math.sin(math.radians(a)) * r
+            h = lm.height(x, z)
+            if h < 6.0 or h > 70.0:
+                continue
+            gx = (lm.height(x + 5, z) - lm.height(x - 5, z)) / 10.0
+            gz = (lm.height(x, z + 5) - lm.height(x, z - 5)) / 10.0
+            sl = math.hypot(gx, gz)
+            if sl < 0.45:
+                continue
+            dx, dz = -gx / sl, -gz / sl   # downhill
+            front = lm.height(x + dx * 14, z + dz * 14)
+            back = lm.height(x - dx * 12, z - dz * 12)
+            if front > h - 3.0 or back < h + 5.0 or front < 0.0:
+                continue
+            sc = min(sl, 1.2) * 20 - r * 0.12 + (h - front) * 0.4
+            if sc > bs:
+                bs, best = sc, (x, z, math.atan2(-dx, -dz))
+    return best
 
 
 # ------------------------------------------------------------------ materials
@@ -1506,6 +1586,7 @@ class IslandBuild:
         self.deck_top, self.deck_w = 3.4, 10.4
         self.slips, self.deco = [], []
         self.seated = []
+        self.caves = []
         self.tag = f'[island_{slug}]'
 
     # ---- terrain
@@ -1583,7 +1664,7 @@ class IslandBuild:
                 cx, cz = sum(p[0] for p in P) / 3, -sum(p[1] for p in P) / 3
                 hm = sum(p[2] for p in P) / 3
                 if lm.ridges and hm > 9.0:
-                    col = massif_shader(hm, abs(nrm.z), cx, cz, bd.rnd.random(), warm=(self.rock == 'sandstone' or self.style == 'sandstone'), ice=(self.rock == 'ice'))
+                    col = massif_shader(hm, abs(nrm.z), cx, cz, bd.rnd.random(), warm=(self.rock == 'sandstone' or self.style == 'sandstone'), ice=(self.rock == 'ice'), dark=(self.rock == 'dark'))
                     (self.rock_bd if abs(nrm.z) < 0.62 else bd).face(P, col, up=True)
                     continue
                 col = ground_shader(hm, lm.dist(cx, cz, idx), abs(nrm.z), cx, cz, gstyle)
@@ -1767,6 +1848,27 @@ class IslandBuild:
         self.seated.append(dict(cx=cx, cz=cz, theta=theta, k=k, ext=(lx0, lx1, lz0, lz1), bottom=bottom, floor=gmax))
         return gmax
 
+    def check_caves(self):
+        """Fail if a cave mouth is not backed by rising rock or hangs above the ground beneath it."""
+        bad = []
+        for c in self.caves:
+            fr = Frame(c['x'], c['z'], 0.0, c['theta'], 1.0)
+            back = max(self.lm.height(*c['back']), 0.0)
+            if back < c['floor'] + 3.0:
+                bad.append(('unbacked', round(c['x']), round(c['z'])))
+            for i in range(-8, 9):
+                for j in range(-3, 9):
+                    g = max(self.lm.height(*fr.xz(i * 2.0, j * 2.0)), 0.0)
+                    if g < c['bottom'] - 0.01:
+                        bad.append(('floating', round(c['x']), round(c['z'])))
+                        break
+                else:
+                    continue
+                break
+        if bad:
+            sys.exit(f'{self.tag} cave mouths not set into the rock: {bad[:4]}')
+        print(self.tag, 'cave mouths set into rock:', len(self.caves))
+
     def check_seated(self):
         """Fail the build if any seated footprint has ground below its plinth bottom or above its floor (a floating or buried building)."""
         bad = []
@@ -1819,10 +1921,10 @@ class IslandBuild:
                 wreck_ribs(bd, f['from'], f['to'], -1.6, int(abs(f['dx']) * 3 + abs(f['dz'])))
                 continue
             if t == 'cave' and self.arch:
-                ax, az = f['dx'], f['dz']
-                while lm.height(ax, az) > 18.0 and az < f['dz'] + 160:   # walk south down the face to the foot of the cliff
-                    az += 2.0
-                cave_arch(bd, ax, az - 2.0, max(lm.height(ax, az - 2.0), 0.0), -f.get('heading', 0))
+                site = find_cave_site(lm, f)
+                if site:
+                    rec = cave_arch(bd, site[0], site[1], lambda px, pz: max(lm.height(px, pz), 0.0), site[2], int(abs(f['dx']) * 3 + abs(f['dz']) + 5))
+                    self.caves.append(rec)
                 continue
             if t == 'cliff_path' and 'from' in f:   # worn dirt trail with plank treads, hugging the terraces
                 a, b = f['from'], f['to']
@@ -1949,6 +2051,7 @@ class IslandBuild:
                     (docks, mat_solid, 'dock'), (self.build_props(), mat_solid, 'props'), (self.build_shoals(), mat_water, 'water')]
         objs = [bd.to_object(m, kind=k) for bd, m, k in builders]
         self.check_seated()
+        self.check_caves()
         tris = count_tris(objs)
         print(self.tag, 'triangles:', {o.name: len(o.data.loop_triangles) for o in objs}, 'total', tris)
         if tris >= self.budget:
