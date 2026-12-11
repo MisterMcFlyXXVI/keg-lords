@@ -85,7 +85,49 @@ function buildOcean() {
   geo.computeVertexNormals();
   // no depth write: reef aprons and sandbar flats (renderOrder 2) are tinted over the water from below
   const m = new THREE.MeshLambertMaterial({ color: '#13708a', flatShading: true, transparent: true, opacity: 0.84, depthWrite: false });
+  // Light on the water: sun glitter, a fresnel sheen that mirrors the sky at grazing angles, rippling
+  // highlights, crest foam, and translucence that clears when you look straight down. All in the fragment
+  // shader (the wave geometry stays on the CPU), so it is a handful of ALU ops per pixel on phones.
+  const wu = {
+    uTime: { value: 0 }, uSunView: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color('#fff3d0') },
+    uSky: { value: new THREE.Color('#b4e1e6') }, uFoam: { value: 0.25 },
+  };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, wu);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying float vH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvH = transformed.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vWPos;
+varying float vH;
+uniform float uTime, uFoam;
+uniform vec3 uSunView, uSunCol, uSky;
+float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+{
+  vec2 w = vWPos.xz;
+  vec3 V = normalize(vViewPosition);
+  float ndv = clamp(dot(normal, V), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 3.0);
+  float rip = sin(w.x * 0.09 + uTime * 1.7) + sin(w.y * 0.11 - uTime * 1.3) + sin((w.x + w.y) * 0.17 + uTime * 2.3);
+  vec3 Np = normalize(normal + vec3(rip * 0.05, rip * 0.02, rip * 0.04));
+  vec3 H = normalize(uSunView + V);
+  float spec = pow(max(dot(Np, H), 0.0), 60.0);
+  float tw = wHash(floor(w * 0.45) + floor(uTime * 2.5));
+  spec *= 0.55 + 0.9 * step(0.82, tw);
+  vec3 col = gl_FragColor.rgb;
+  col *= 1.0 + rip * 0.035;
+  col = mix(col, uSky, fres * 0.38);
+  col += uSunCol * (spec * 1.1 + pow(max(dot(Np, H), 0.0), 14.0) * 0.12);
+  float crest = smoothstep(2.3, 4.2, vH) * (0.4 + 0.6 * wHash(floor(w * 0.18)));
+  col = mix(col, vec3(0.92, 0.97, 1.0), crest * uFoam);
+  float a = mix(opacity * 0.8, min(1.0, opacity + 0.14), fres) + spec * 0.25 + crest * uFoam * 0.2;
+  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+}`);
+  };
   const ocean = new THREE.Mesh(geo, m);
+  ocean.userData.water = wu;
   ocean.userData.base = Float32Array.from(pos);
   ocean.frustumCulled = false;
   ocean.renderOrder = 1;
@@ -1012,6 +1054,10 @@ export function createWorld3D(container, { toast = () => {} } = {}) {
     // ocean follows the ship (snap to 4u to keep the polar grid from swimming)
     const ox = Math.round(pose.x / 4) * 4, oz = Math.round(pose.z / 4) * 4;
     ocean.position.set(ox, 0, oz);
+    { const wu = ocean.userData.water;
+      wu.uTime.value = t;
+      wu.uSunView.value.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse);
+      wu.uSunCol.value.copy(cur.sun); wu.uSky.value.copy(cur.horizon); wu.uFoam.value = 0.22 + rough * 0.6; }
     const op = ocean.geometry.attributes.position, base = ocean.userData.base;
     for (let i = 0; i < op.count; i++) { const bx = base[i * 3], bz = base[i * 3 + 2]; op.array[i * 3 + 1] = waveY(ox + bx, oz + bz, t, rough); }
     op.needsUpdate = true;

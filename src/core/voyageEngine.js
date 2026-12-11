@@ -21,6 +21,7 @@ import petsData from '../data/pets.json';
 import shipsData from '../data/ships.json';
 import encounters from '../data/encounters.json';
 import * as crewSync from './crewSync.js';
+import { clipRoute } from './seaLanes.js';
 
 /** Find a pet variant (and its species/breed) by variant id. */
 export function findPet(variantId) {
@@ -150,8 +151,12 @@ export function startVoyage({ waypoints, pace = 'half_sail' }) {
   const now = Date.now();
   const start = { x: c.position.x, z: c.position.z };
   const mods = cargoModifiers(c.deck_cargo);
+  const clipped = clipRoute(start, waypoints);
+  const blocked = clipped.blocked;
+  if (!clipped.waypoints.length) throw new Error(blocked ? `Rocks and shoals off ${blocked.name} block that heading. Plot a course round them.` : 'No waypoints');
+  waypoints = clipped.waypoints;
   const plan = planRoute({ start, waypoints, shipType: c.active_ship_type, pace, departAt: now, modifiers: mods });
-  const last = waypoints[waypoints.length - 1];
+  const last = blocked ? { ...waypoints[waypoints.length - 1], location_id: null } : waypoints[waypoints.length - 1];
   const voyage = {
     id: uid('v_'),
     guild_id: c.guild_id,
@@ -174,6 +179,7 @@ export function startVoyage({ waypoints, pace = 'half_sail' }) {
     events: [],
     manifest: c.deck_cargo.map((i) => ({ def_id: i.def_id, value: i.value })),
     storm_peak: 0,
+    blocked,
     created_at: new Date(now).toISOString(),
     completed_at: null,
   };
@@ -185,6 +191,7 @@ export function startVoyage({ waypoints, pace = 'half_sail' }) {
   }, 'depart');
   const dest = voyage.destination_id ? getLocation(voyage.destination_id) : null;
   insertLog({ kind: 'depart', message: `${c.ship_name} set sail${dest ? ` for ${dest.name} (${dest.grid})` : ''}.` });
+  if (blocked) insertLog({ kind: 'depart', message: `Rocks and shoals off ${blocked.name} lie across the course. ${c.ship_name} will hold short of them; plot a way round.` });
   return voyage;
 }
 
@@ -204,7 +211,8 @@ export function setPace(pace) {
 
 function replanFrom(v, pos, now, patch = {}) {
   const c = getCaptain();
-  const waypoints = remainingWaypoints(v.waypoints, pos.leg);
+  const clipped = clipRoute({ x: pos.x, z: pos.z }, remainingWaypoints(v.waypoints, pos.leg));
+  const waypoints = clipped.waypoints.length ? clipped.waypoints : remainingWaypoints(v.waypoints, pos.leg);
   const pace = patch.pace || v.pace;
   const plan = planRoute({
     start: { x: pos.x, z: pos.z }, waypoints, shipType: v.ship_type, pace, departAt: now,
